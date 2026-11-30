@@ -208,7 +208,8 @@ describe("building a preview", () => {
     ).done;
     const p = await previewOf(r.id);
     expect(p).toMatchObject({ status: "failed" });
-    expect(p!.error).toMatch(/Could not resolve "@\/components\/ui\/missing".*save it as a support file/s);
+    // (updated 2026-11-30) PIVOT names the unsaved file before bundling, and spends no build on it
+    expect(p!.error).toMatch(/@\/components\/ui\/missing \(imported by demo\.tsx\).*save it as a support file/is);
     expect(p!.sha256).toBeUndefined();
 
     const ok = await save();
@@ -310,6 +311,112 @@ describe("building after a save (SPEC §1 #38, updated 2026-11-28)", () => {
     const rejected = await save({ review: { verdict: "rejected", notes: "Runs fetched code." } });
     expect(await build.autoBuildComponent(rejected.id)).toBe("skipped");
     expect(await previewOf(rejected.id)).toBeUndefined();
+  });
+});
+
+describe("a component that imports files it doesn't hold (added 2026-11-30)", () => {
+  it("fails at once with their names, then builds when a save brings them", async () => {
+    const card = BADGE.replace(
+      'import { greet } from "fixture-greeting";',
+      'import { greet } from "@/components/ui/greet";',
+    );
+    const files = [
+      { path: "components/ui/badge.tsx", role: "component", language: "tsx", code: card },
+      { path: "demo.tsx", role: "demo", language: "tsx", code: DEMO },
+    ];
+    const r = await save({ files, npmDependencies: [] });
+    expect(await build.autoBuildComponent(r.id)).toBe("skipped");
+    expect(build.isBuilding(r.id)).toBe(false);
+    const failed = (await previewOf(r.id))!;
+    expect(failed).toMatchObject({ status: "failed" });
+    expect(failed.error).toContain("@/components/ui/greet (imported by components/ui/badge.tsx)");
+    expect(failed.error).toContain("save_component");
+    // Build preview says the same, and spends no build
+    expect(await build.startComponentPreviewBuild(r.id)).toMatchObject({ status: "failed" });
+    // the same files again: nothing new to try
+    expect(await build.autoBuildComponent(r.id)).toBe("skipped");
+
+    // a save with the same code that adds the support file builds it (support files aren't in codeSha256)
+    const again = await comps.saveComponent({
+      provider: "21st",
+      providerId: (r.meta.component as { providerId: number }).providerId,
+      name: "Badge",
+      pageUrl: (r.meta.component as { pageUrl: string }).pageUrl,
+      author: { username: "tester" },
+      licence: { spdx: "MIT", source: "component_page" },
+      files: [
+        ...files,
+        {
+          path: "components/ui/greet.ts",
+          role: "support",
+          language: "ts",
+          code: "export const greet = (n: string) => `Hello, ${n}`;",
+        },
+      ],
+      status: "built",
+    });
+    expect(again.outcome).toBe("updated");
+    expect(await build.autoBuildComponent(r.id)).toBe("started");
+    await waitIdle(r.id);
+    const ready = (await previewOf(r.id))!;
+    expect(ready).toMatchObject({ status: "ready" });
+    expect(ready.inputs).toEqual(expect.any(String));
+    expect(ready.inputs).not.toBe(failed.inputs);
+    expect(await build.autoBuildComponent(r.id)).toBe("skipped");
+  });
+});
+
+describe("a component's CSS variables (added 2026-11-30)", () => {
+  it("puts the registry's cssVars on the page, and a save that adds them builds again", async () => {
+    const demo = DEMO.replace('className="flex', 'style={{ padding: "var(--space-24)" }} className="flex');
+    const files = [
+      { path: "components/ui/badge.tsx", role: "component", language: "tsx", code: BADGE },
+      { path: "demo.tsx", role: "demo", language: "tsx", code: demo },
+      { path: "lib/utils.ts", role: "support", language: "ts", code: UTILS },
+    ];
+    const r = await save({ files });
+    await (
+      await build.startComponentPreviewBuild(r.id)
+    ).done;
+    const before = (await previewOf(r.id))!;
+    expect(before).toMatchObject({ status: "ready" });
+
+    const again = await comps.saveComponent({
+      provider: "21st",
+      providerId: (r.meta.component as { providerId: number }).providerId,
+      name: "Badge",
+      pageUrl: (r.meta.component as { pageUrl: string }).pageUrl,
+      author: { username: "tester" },
+      licence: { spdx: "MIT", source: "component_page" },
+      files,
+      cssVars: {
+        light: { "space-24": "6rem", "--surface-x": "oklch(97.8% 0 0)" },
+        dark: { "--surface-x": "oklch(20% 0 0)" },
+      },
+      status: "built",
+    });
+    expect(again.outcome).toBe("updated");
+    expect((again.resource.meta.component as { cssVars?: unknown }).cssVars).toEqual({
+      light: { "--space-24": "6rem", "--surface-x": "oklch(97.8% 0 0)" },
+      dark: { "--surface-x": "oklch(20% 0 0)" },
+    });
+    expect(await build.autoBuildComponent(r.id)).toBe("started");
+    await waitIdle(r.id);
+    const p = (await previewOf(r.id))!;
+    expect(p).toMatchObject({ status: "ready" });
+    expect(p.inputs).not.toBe(before.inputs);
+    const asset = (await preview.findPreviewAsset(p.sha256 as string))!;
+    const html = fs.readFileSync(path.join(tmp, "data", asset.storagePath), "utf8");
+    expect(html).toMatch(/:root\s*\{[^}]*--space-24:\s*6rem/);
+    expect(html).toMatch(/\.dark\s*\{[^}]*--surface-x:\s*oklch\(20% 0 0\)/);
+    expect(html).toContain("Hello, "); // the demo still renders through the entry that imports the variables
+    expect(await build.autoBuildComponent(r.id)).toBe("skipped");
+  });
+
+  it("refuses a value that would end the declaration or load something", async () => {
+    for (const bad of ["red; } body { display: none", "url(https://example.com/x.png)", "a</style>"]) {
+      await expect(save({ cssVars: { light: { "--x": bad } } })).rejects.toThrow();
+    }
   });
 });
 

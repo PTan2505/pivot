@@ -26,7 +26,8 @@ import {
   type DesignFeedbackPin,
   type DesignSessionDetailDTO,
 } from "@pivot/core/types";
-import { missingDependencies } from "@pivot/core/imports";
+import { cssVarsInput, undefinedCssVars } from "@pivot/core/css-vars";
+import { missingDependencies, missingFilesLine, missingLocalFiles } from "@pivot/core/imports";
 import { inlineMockup, MockupRejected } from "./mockups";
 import {
   exactText,
@@ -989,6 +990,11 @@ const saveComponentInput = {
     .optional()
     .describe("npm packages it needs, with registry versions or ranges only."),
   registryDependencies: z.array(z.string().max(300)).max(60).optional().describe("shadcn registry items it needs."),
+  cssVars: cssVarsInput
+    .optional()
+    .describe(
+      "The registry item's cssVars, exactly as it gives them ({ theme?, light?, dark? }: variable name to value). 21st's get_component leaves them out; the install writes them into the project's globals.css. The preview build puts them on the page.",
+    ),
   installCommand: z
     .string()
     .max(1000)
@@ -1083,17 +1089,32 @@ const saveComponent: PivotTool<typeof saveComponentInput> = {
         codeSha256: c.codeSha256,
         scan: c.scan,
         review: c.review ?? null,
+        missingFiles: missingLocalFiles(c.files),
       },
     };
   },
 };
 
-/** What a save left out that PIVOT can tell from the code: the demo 21st gives, and imported npm packages. */
+/**
+ * What a save left out that PIVOT can tell from the code: the demo 21st gives, imported npm packages, and (added
+ * 2026-11-30) the project files the code imports, without which the preview can't build, and the CSS variables it
+ * reads that nothing saved defines.
+ */
 function componentGaps(c: ComponentMeta) {
   const out: string[] = [];
   if (!c.files.some((f) => f.role === "demo"))
     out.push(
       'No demo saved: 21st\'s get_component gives demoCode; save it as a file with role "demo" (e.g. demo.tsx), which a component saved without one accepts without replaceCode.',
+    );
+  const files = missingLocalFiles(c.files);
+  if (files.length)
+    out.push(
+      `${missingFilesLine(files)} 21st's get_component gives only the component and its demo: copy these files from the project you install it into (its install command writes them), or ask the user for them, and save them as support files at those paths. Without them the preview doesn't build.`,
+    );
+  const vars = undefinedCssVars(c.files, c.cssVars);
+  if (vars.length)
+    out.push(
+      `The code reads ${vars.length === 1 ? "a CSS variable" : `${vars.length} CSS variables`} that nothing saved defines: ${vars.slice(0, 8).join(", ")}${vars.length > 8 ? `, and ${vars.length - 8} more` : ""}. A shadcn registry item usually carries them as cssVars, which its install writes into globals.css: save them with cssVars, or the preview draws without them.`,
     );
   const missing = missingDependencies(c.files, c.npmDependencies);
   if (missing.length)
@@ -1153,6 +1174,7 @@ const getSavedComponent: PivotTool<typeof savedInput> = {
         ? `npm: ${c.npmDependencies.map((d) => (d.version ? `${d.name}@${d.version}` : d.name)).join(", ")}`
         : "",
       c.registryDependencies.length ? `Registry: ${c.registryDependencies.join(", ")}` : "",
+      c.cssVars ? `CSS variables (the install adds them to globals.css): ${JSON.stringify(c.cssVars)}` : "",
       CODE_IS_DATA,
     ].filter(Boolean);
     let budget = SAVED_CODE_CHARS;
