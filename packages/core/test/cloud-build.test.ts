@@ -250,16 +250,15 @@ describe("a cloud build", () => {
   });
 
   it("keeps a failed build's error from the builder", async () => {
-    const r = await save(
-      `import { Missing } from "@/components/ui/missing";\nexport function Card() { return <Missing />; }\n`,
-    );
+    // a syntax error: a file PIVOT doesn't hold is caught before any build (preview-build.test.ts)
+    const r = await save(`export function Card() { return <div className="p-4" }\n`);
     await (
       await build.startComponentPreviewBuild(r.id)
     ).done;
     expect(await previewOf(r.id)).toMatchObject({
       status: "failed",
       runner: "cloud",
-      error: expect.stringMatching(/Could not resolve "@\/components\/ui\/missing"/),
+      error: expect.stringMatching(/Bundling failed: Expected ">"/),
     });
   });
 

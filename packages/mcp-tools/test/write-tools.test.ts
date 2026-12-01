@@ -735,6 +735,67 @@ describe("components saved with their code (save_component, get_saved_component)
     expect(clean).not.toMatch(/No demo saved|dependencies don't list/);
   });
 
+  it("save_component names the project files the code imports that aren't saved (added 2026-11-30)", async () => {
+    const { source } = writerSource();
+    const w = source as unknown as PivotWriter;
+    const band =
+      'import { tokens } from "@/components/ui/band-utils/tokens";\nimport { cn } from "@/lib/utils";\n' + CODE;
+    const files = [
+      { path: "components/ui/band.tsx", role: "component" as const, language: "tsx", code: band },
+      { path: "demo.tsx", role: "demo" as const, language: "tsx", code: 'import Band from "@/components/ui/band";' },
+    ];
+    w.saveComponent = async () => ({ outcome: "created", resource: resource(component({ files })) });
+    const res = await runTool(tool("save_component"), source, input);
+    const t = (res.content[0] as { text: string }).text;
+    expect(t).toMatch(
+      /imports a file from the project that isn't saved: @\/components\/ui\/band-utils\/tokens \(imported by components\/ui\/band\.tsx\)\. .*save them as support files/,
+    );
+    expect(t).not.toMatch(/lib\/utils \(imported/);
+    expect(res.structuredContent).toMatchObject({
+      missingFiles: [{ spec: "@/components/ui/band-utils/tokens", from: "components/ui/band.tsx" }],
+    });
+
+    const support = { path: "components/ui/band-utils/tokens.ts", role: "support" as const, language: "ts", code: "" };
+    w.saveComponent = async () => ({
+      outcome: "updated",
+      resource: resource(component({ files: [...files, support] })),
+    });
+    const done = await runTool(tool("save_component"), source, input);
+    expect((done.content[0] as { text: string }).text).not.toMatch(/isn't saved/);
+    expect(done.structuredContent).toMatchObject({ missingFiles: [] });
+  });
+
+  it("save_component names the CSS variables nothing saved defines, and passes cssVars on (added 2026-11-30)", async () => {
+    const { source } = writerSource();
+    const w = source as unknown as PivotWriter;
+    const css = ".band { padding: var(--space-8); color: var(--ink); --ink: var(--text-secondary); }";
+    const files = [
+      { path: "components/ui/band.tsx", role: "component" as const, language: "tsx", code: CODE },
+      { path: "components/ui/band.module.css", role: "support" as const, language: "css", code: css },
+    ];
+    const sent: Record<string, unknown>[] = [];
+    w.saveComponent = async (i: Record<string, unknown>) => {
+      sent.push(i);
+      return { outcome: "created", resource: resource(component({ files })) };
+    };
+    const res = await runTool(tool("save_component"), source, input);
+    expect((res.content[0] as { text: string }).text).toMatch(
+      /reads 2 CSS variables that nothing saved defines: --space-8, --text-secondary\. .*save them with cssVars/,
+    );
+
+    const cssVars = { light: { "--space-8": "2rem", "text-secondary": "oklch(46% 0 0)" } };
+    w.saveComponent = async (i: Record<string, unknown>) => {
+      sent.push(i);
+      return { outcome: "updated", resource: resource(component({ files, cssVars })) };
+    };
+    const done = await runTool(tool("save_component"), source, { ...input, cssVars });
+    expect(sent.at(-1)).toMatchObject({ cssVars });
+    expect((done.content[0] as { text: string }).text).not.toMatch(/CSS variable/);
+    expect(
+      (await runTool(tool("save_component"), source, { ...input, cssVars: { light: { "--x": "url(a)" } } })).isError,
+    ).toBe(true);
+  });
+
   it("save_component refuses on a read-only connection and on an app without the component store", async () => {
     expect((await runTool(tool("save_component"), reader, input)).content[0]).toMatchObject({
       text: expect.stringMatching(/^read_only:/),

@@ -1,5 +1,7 @@
 // Pure, isomorphic definitions shared by the server and the browser.
 
+import type { CssVars } from "./css-vars";
+
 export const RESOURCE_TYPES = [
   "reference",
   "library",
@@ -1169,6 +1171,8 @@ export interface ComponentMeta {
   files: ComponentFile[];
   npmDependencies: { name: string; version?: string }[];
   registryDependencies: string[];
+  /** The registry item's CSS variables (`theme` and `light` on :root, `dark` on .dark), which the preview build puts on the page (added 2026-11-30). */
+  cssVars?: CssVars;
   /** Any api_key value is replaced by the placeholder $API_KEY_21ST. */
   installCommand?: string;
   /** URLs only, never copied: 21st's media stays on 21st. */
@@ -1195,6 +1199,8 @@ export interface PreviewState {
   sha256?: string;
   /** The code it was built from (`codeSha256`), so a refresh of the code shows it is out of date. */
   builtFrom?: string;
+  /** A hash of everything the build read (every file, support files too, and the dependencies), so a save that changes any of it builds again. */
+  inputs?: string;
   builtAt?: string;
   error?: string;
   /** Where the latest build ran: "local" (this machine) or "cloud" (the owner's GitHub Actions builder). */

@@ -1,7 +1,7 @@
 // The npm packages a component's code imports (packages/core/src/imports.ts): the preview build installs them when the
 // saved list leaves them out, and save_component names them.
 import { describe, expect, it } from "vitest";
-import { importedPackages, missingDependencies, packageOf } from "../src/imports";
+import { importedPackages, missingDependencies, missingFilesLine, missingLocalFiles, packageOf } from "../src/imports";
 
 describe("reading the imports", () => {
   it("names the package behind each kind of specifier, scoped ones and subpaths included", () => {
@@ -68,5 +68,53 @@ import {
       "clsx",
       "multi-line-pkg",
     ]);
+  });
+});
+
+describe("project files a save leaves out (added 2026-11-30)", () => {
+  const band = `import { tokens } from "@/components/ui/band-utils/tokens";
+import data from "@/components/ui/band-utils/data";
+import styles from "@/components/ui/band-utils/band.module.css";
+import { cn } from "@/lib/utils";
+import type { Shape } from "@/components/ui/band-utils/types";
+import { helper } from "./helper";
+import { Icon } from "../icons";
+import { motion } from "motion/react";
+export { tokens } from "@/components/ui/band-utils/tokens";`;
+  const files = (more: { path: string; code: string }[] = []) => [
+    { path: "components/ui/band.tsx", code: band },
+    { path: "demo.tsx", code: 'import Band from "@/components/ui/band";\nexport default () => <Band />;' },
+    ...more,
+  ];
+
+  it("names each unsaved import once, with the file that imports it", () => {
+    expect(missingLocalFiles(files())).toEqual([
+      { spec: "@/components/ui/band-utils/tokens", from: "components/ui/band.tsx" },
+      { spec: "@/components/ui/band-utils/data", from: "components/ui/band.tsx" },
+      { spec: "@/components/ui/band-utils/band.module.css", from: "components/ui/band.tsx" },
+      { spec: "./helper", from: "components/ui/band.tsx" },
+      { spec: "../icons", from: "components/ui/band.tsx" },
+    ]);
+  });
+
+  it("finds a saved file by extension, as an index file or as written, and leaves out type-only imports and lib/utils", () => {
+    const all = files([
+      { path: "components/ui/band-utils/tokens.ts", code: "" },
+      { path: "components/ui/band-utils/data/index.tsx", code: "" },
+      { path: "components/ui/band-utils/band.module.css", code: "" },
+      { path: "./components/ui/helper.js", code: "" },
+      { path: "components/icons.tsx", code: "" },
+    ]);
+    expect(missingLocalFiles(all)).toEqual([]);
+  });
+
+  it("says what is missing in one line", () => {
+    expect(missingFilesLine([{ spec: "@/a", from: "x.tsx" }])).toBe(
+      "The code imports a file from the project that isn't saved: @/a (imported by x.tsx).",
+    );
+    const many = Array.from({ length: 10 }, (_, i) => ({ spec: `@/f${i}`, from: "x.tsx" }));
+    expect(missingFilesLine(many)).toMatch(
+      /^The code imports 10 files .* aren't saved: .*@\/f7 \(imported by x\.tsx\), and 2 more\.$/,
+    );
   });
 });

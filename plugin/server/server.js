@@ -2231,8 +2231,8 @@ var require_resolve = __commonJS({
       }
       return count;
     }
-    function getFullPath(resolver, id = "", normalize) {
-      if (normalize !== false)
+    function getFullPath(resolver, id = "", normalize2) {
+      if (normalize2 !== false)
         id = normalizeId(id);
       const p = resolver.parse(id);
       return _getFullPath(resolver, p);
@@ -3861,7 +3861,7 @@ var require_fast_uri = __commonJS({
       }
       return stringScheme;
     }
-    function normalize(uri, options) {
+    function normalize2(uri, options) {
       if (typeof uri === "string") {
         uri = /** @type {T} */
         normalizeString(uri, options);
@@ -4261,7 +4261,7 @@ var require_fast_uri = __commonJS({
     }
     var fastUri = {
       SCHEMES,
-      normalize,
+      normalize: normalize2,
       resolve,
       resolveComponent,
       equal,
@@ -38188,6 +38188,41 @@ function failure2(code, message) {
   return { content: [text2(`${code}: ${message}`)], structuredContent: { error: { code, message } }, isError: true };
 }
 
+// ../../packages/core/src/css-vars.ts
+var CSS_VAR_SCOPES = ["theme", "light", "dark"];
+var MAX_VARS = 400;
+var NAME = /^(?:--)?[A-Za-z_][\w-]{0,99}$/;
+var UNSAFE_VALUE = /[;{}<>\\]|\burl\s*\(|image-set\s*\(|@import/i;
+var scope = external_exports.record(
+  external_exports.string().regex(NAME, "isn't a CSS variable name"),
+  external_exports.string().trim().min(1).max(1e3).refine(
+    (v) => !UNSAFE_VALUE.test(v),
+    "must be a plain CSS value (no ; { } < > \\, url(), image-set() or @import)"
+  )
+).refine((r) => Object.keys(r).length <= MAX_VARS, `holds at most ${MAX_VARS} variables`);
+var cssVarsInput = external_exports.object({ theme: scope.optional(), light: scope.optional(), dark: scope.optional() });
+var prefixed = (name) => name.startsWith("--") ? name : `--${name}`;
+function normalizeCssVars(v) {
+  if (!v) return void 0;
+  const out = {};
+  for (const s of CSS_VAR_SCOPES) {
+    const entries = Object.entries(v[s] ?? {});
+    if (entries.length) out[s] = Object.fromEntries(entries.map(([k, val]) => [prefixed(k), val.trim()]));
+  }
+  return Object.keys(out).length ? out : void 0;
+}
+var VAR_USE = /var\(\s*(--[\w-]+)/g;
+var VAR_DEF = /(?:^|[\s{;,(["'])(--[\w-]+)["'\]]?\s*:/g;
+function undefinedCssVars(files, cssVars) {
+  const defined = /* @__PURE__ */ new Set();
+  for (const f of files) for (const m of f.code.matchAll(VAR_DEF)) defined.add(m[1]);
+  const vars = normalizeCssVars(cssVars);
+  for (const s of CSS_VAR_SCOPES) for (const k of Object.keys(vars?.[s] ?? {})) defined.add(k);
+  const out = /* @__PURE__ */ new Set();
+  for (const f of files) for (const m of f.code.matchAll(VAR_USE)) if (!defined.has(m[1])) out.add(m[1]);
+  return [...out];
+}
+
 // ../../packages/core/src/imports.ts
 var SCRIPT = /\.[cm]?[jt]sx?$/;
 var SPECIFIER = /\bimport\s+(type\s+)?(?:[\w*${}\s,]+?\s+from\s+)?["']([^"'\n]+)["']|\bexport\s+(type\s+)?(?:\*(?:\s+as\s+\w+)?|\{[^}]*\})\s+from\s+["']([^"'\n]+)["']|\bimport\s*\(\s*["']([^"'\n]+)["']\s*\)|\brequire\s*\(\s*["']([^"'\n]+)["']\s*\)/g;
@@ -38219,6 +38254,48 @@ function importedPackages(files) {
 function missingDependencies(files, deps) {
   const have = /* @__PURE__ */ new Set(["react", "react-dom", ...deps.map((d) => d.name)]);
   return importedPackages(files).filter((n) => !have.has(n));
+}
+function normalize(p) {
+  const out = [];
+  for (const part of p.split("/")) {
+    if (!part || part === ".") continue;
+    if (part === "..") out.pop();
+    else out.push(part);
+  }
+  return out.join("/");
+}
+var TRY_EXT = ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json"];
+var TRY_INDEX = ["/index.ts", "/index.tsx", "/index.js", "/index.jsx"];
+var BUILD_PROVIDES = /^@\/lib\/utils$/;
+function missingLocalFiles(files) {
+  const have = new Set(files.map((f) => normalize(f.path)));
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const f of files) {
+    if (!SCRIPT.test(f.path)) continue;
+    const dir = normalize(f.path).split("/").slice(0, -1).join("/");
+    for (const m of f.code.matchAll(SPECIFIER)) {
+      if (m[1] || m[3]) continue;
+      const spec = m[2] ?? m[4] ?? m[5] ?? m[6];
+      let target;
+      if (spec.startsWith("@/")) {
+        if (BUILD_PROVIDES.test(spec)) continue;
+        target = normalize(spec.slice(2));
+      } else if (spec.startsWith("./") || spec.startsWith("../")) target = normalize(`${dir}/${spec}`);
+      else continue;
+      const found = [...TRY_EXT.map((e) => target + e), ...TRY_INDEX.map((e) => target + e)].some((p) => have.has(p));
+      if (!found && !seen.has(spec)) {
+        seen.add(spec);
+        out.push({ spec, from: f.path });
+      }
+    }
+  }
+  return out;
+}
+function missingFilesLine(missing) {
+  const named = missing.slice(0, 8).map((m) => `${m.spec} (imported by ${m.from})`);
+  const more = missing.length > 8 ? `, and ${missing.length - 8} more` : "";
+  return `The code imports ${missing.length === 1 ? "a file" : `${missing.length} files`} from the project that ${missing.length === 1 ? "isn't" : "aren't"} saved: ${named.join(", ")}${more}.`;
 }
 
 // ../../packages/mcp-tools/src/mockups.ts
@@ -39451,6 +39528,9 @@ var saveComponentInput = {
   files: external_exports.array(componentFileInput).min(1).max(30).describe("At least one component file; 1 MB in all."),
   npmDependencies: external_exports.array(external_exports.object({ name: external_exports.string().max(214), version: external_exports.string().max(100).optional() })).max(60).optional().describe("npm packages it needs, with registry versions or ranges only."),
   registryDependencies: external_exports.array(external_exports.string().max(300)).max(60).optional().describe("shadcn registry items it needs."),
+  cssVars: cssVarsInput.optional().describe(
+    "The registry item's cssVars, exactly as it gives them ({ theme?, light?, dark? }: variable name to value). 21st's get_component leaves them out; the install writes them into the project's globals.css. The preview build puts them on the page."
+  ),
   installCommand: external_exports.string().max(1e3).optional().describe("The install command as 21st gave it, with the placeholder $API_KEY_21ST: never a real key."),
   previewImageUrl: external_exports.string().url().optional().describe("The search result's previewUrl (https://cdn.21st.dev/\u2026 only); kept as a link."),
   videoUrl: external_exports.string().url().optional().describe("The search result's videoUrl; kept as a link."),
@@ -39501,7 +39581,8 @@ var saveComponent = {
         status: c.status,
         codeSha256: c.codeSha256,
         scan: c.scan,
-        review: c.review ?? null
+        review: c.review ?? null,
+        missingFiles: missingLocalFiles(c.files)
       }
     };
   }
@@ -39511,6 +39592,16 @@ function componentGaps(c) {
   if (!c.files.some((f) => f.role === "demo"))
     out.push(
       `No demo saved: 21st's get_component gives demoCode; save it as a file with role "demo" (e.g. demo.tsx), which a component saved without one accepts without replaceCode.`
+    );
+  const files = missingLocalFiles(c.files);
+  if (files.length)
+    out.push(
+      `${missingFilesLine(files)} 21st's get_component gives only the component and its demo: copy these files from the project you install it into (its install command writes them), or ask the user for them, and save them as support files at those paths. Without them the preview doesn't build.`
+    );
+  const vars = undefinedCssVars(c.files, c.cssVars);
+  if (vars.length)
+    out.push(
+      `The code reads ${vars.length === 1 ? "a CSS variable" : `${vars.length} CSS variables`} that nothing saved defines: ${vars.slice(0, 8).join(", ")}${vars.length > 8 ? `, and ${vars.length - 8} more` : ""}. A shadcn registry item usually carries them as cssVars, which its install writes into globals.css: save them with cssVars, or the preview draws without them.`
     );
   const missing = missingDependencies(c.files, c.npmDependencies);
   if (missing.length)
@@ -39561,6 +39652,7 @@ var getSavedComponent = {
       c.installCommand ? `Install command: ${c.installCommand}` : "",
       c.npmDependencies.length ? `npm: ${c.npmDependencies.map((d) => d.version ? `${d.name}@${d.version}` : d.name).join(", ")}` : "",
       c.registryDependencies.length ? `Registry: ${c.registryDependencies.join(", ")}` : "",
+      c.cssVars ? `CSS variables (the install adds them to globals.css): ${JSON.stringify(c.cssVars)}` : "",
       CODE_IS_DATA
     ].filter(Boolean);
     let budget = SAVED_CODE_CHARS;

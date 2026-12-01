@@ -4,6 +4,7 @@
 // scan flags, it never blocks or edits. Nothing here fetches anything from 21st: the agent passes what it retrieved.
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { cssVarsInput, normalizeCssVars } from "./css-vars";
 import { filesSha, MAX_FLAGS, NPM_NAME, NPM_VERSION, relativePath, scanFiles, SECRET_PATTERNS } from "./code-files";
 import { getDb } from "./db/client";
 import { resources } from "./db/schema";
@@ -89,6 +90,7 @@ export const componentInput = z.object({
     .max(COMPONENT_LIMITS.deps)
     .optional(),
   registryDependencies: z.array(z.string().trim().min(1).max(300)).max(COMPONENT_LIMITS.deps).optional(),
+  cssVars: cssVarsInput.optional(),
   installCommand: z.string().trim().max(1000).optional(),
   previewImageUrl: httpsOn(["cdn.21st.dev"]).optional(),
   videoUrl: httpsOn(["cdn.21st.dev"]).optional(),
@@ -290,6 +292,7 @@ export async function saveComponent(raw: unknown): Promise<{ outcome: SaveOutcom
       files,
       npmDependencies: input.npmDependencies ?? [],
       registryDependencies: input.registryDependencies ?? [],
+      ...(normalizeCssVars(input.cssVars) ? { cssVars: normalizeCssVars(input.cssVars) } : {}),
       ...(installCommand ? { installCommand } : {}),
       ...(input.previewImageUrl ? { previewImageUrl: input.previewImageUrl } : {}),
       ...(input.videoUrl ? { videoUrl: input.videoUrl } : {}),
@@ -356,6 +359,8 @@ export async function saveComponent(raw: unknown): Promise<{ outcome: SaveOutcom
       codeChanged || !current.registryDependencies.length
         ? (input.registryDependencies ?? current.registryDependencies)
         : current.registryDependencies,
+    // like the dependencies: new code brings its own, and a save fills them while none are kept
+    cssVars: codeChanged || !current.cssVars ? (normalizeCssVars(input.cssVars) ?? current.cssVars) : current.cssVars,
     installCommand:
       current.installCommand && !codeChanged ? current.installCommand : (installCommand ?? current.installCommand),
     previewImageUrl: current.previewImageUrl ?? input.previewImageUrl,

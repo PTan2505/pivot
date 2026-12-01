@@ -52,6 +52,7 @@ export async function setComponentPreview(
   html: string | Buffer,
   opts: {
     builtFrom?: string;
+    inputs?: string;
     runner?: PreviewState["runner"];
     recording?: PreviewRecording;
     recordError?: string;
@@ -104,6 +105,7 @@ export async function setComponentPreview(
     assetId: asset.id,
     sha256: asset.sha256,
     builtFrom: opts.builtFrom ?? c.codeSha256,
+    ...(opts.inputs ? { inputs: opts.inputs } : {}),
     builtAt: new Date().toISOString(),
     ...(opts.runner ? { runner: opts.runner } : {}),
     ...(recording ? { recording } : {}),

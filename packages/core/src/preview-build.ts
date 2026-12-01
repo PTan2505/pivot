@@ -15,6 +15,7 @@ import path from "node:path";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { getAsset, readAssetBytes } from "./assets";
 import { buildKey, runBuildJob, runNpmInstall, type BuildJob } from "./build-page";
+import { withCssVars } from "./css-vars";
 import {
   awaitCloudBuild,
   cloudBuildConfig,
@@ -24,6 +25,7 @@ import {
 } from "./cloud-build";
 import { MAX_PREVIEW_BYTES, PreviewError, previewHolder, setComponentPreview } from "./component-preview";
 import { componentOf } from "./components";
+import { missingFilesLine, missingLocalFiles } from "./imports";
 import { dataDir } from "./config";
 import { getDb } from "./db/client";
 import { resources } from "./db/schema";
@@ -90,7 +92,7 @@ function buildHere(job: BuildJob, current: () => boolean): Promise<string> {
 /** Waits for `work` and stores its page, or its error, unless a newer build of the resource replaced this one. */
 async function finish(
   resourceId: string,
-  from: { codeSha256: string; startedAt: string; runner: "local" | "cloud"; job?: string },
+  from: { codeSha256: string; inputs?: string; startedAt: string; runner: "local" | "cloud"; job?: string },
   work: () => Promise<CloudBuildOutput>,
   current: () => boolean,
 ) {
@@ -101,6 +103,7 @@ async function finish(
       throw new PreviewError("The built preview is over 5 MB; PIVOT doesn't keep it.");
     await setComponentPreview(resourceId, html, {
       builtFrom: from.codeSha256,
+      inputs: from.inputs,
       runner: from.runner,
       recording,
       recordError,
@@ -111,6 +114,7 @@ async function finish(
     await setPreviewState(resourceId, {
       status: "failed",
       builtFrom: from.codeSha256,
+      inputs: from.inputs,
       builtAt: from.startedAt,
       runner: from.runner,
       error: msg.slice(0, ERROR_CHARS),
@@ -119,6 +123,9 @@ async function finish(
     if (current()) latest.delete(resourceId);
   }
 }
+
+/** What a build reads (every file, support files too, and the dependencies), so a save that changes it builds again. */
+const inputsOf = (job: Pick<BuildJob, "files" | "deps">) => buildKey(job.files, job.deps);
 
 function track(resourceId: string) {
   const mine = ++tickets;
@@ -134,6 +141,7 @@ function track(resourceId: string) {
 async function runBuild(resourceId: string, codeSha256: string, job: BuildJob) {
   const current = track(resourceId);
   const startedAt = new Date().toISOString();
+  const inputs = inputsOf(job);
   let cloud: CloudConfig | null = null;
   let jobId: string | undefined;
   try {
@@ -142,7 +150,12 @@ async function runBuild(resourceId: string, codeSha256: string, job: BuildJob) {
     if (cloud) jobId = await startCloudBuild(job, cloud, { record: job.kind === "component" });
   } catch (err) {
     // only the cloud's settings or start can fail here
-    const done = finish(resourceId, { codeSha256, startedAt, runner: "cloud" }, () => Promise.reject(err), current);
+    const done = finish(
+      resourceId,
+      { codeSha256, inputs, startedAt, runner: "cloud" },
+      () => Promise.reject(err),
+      current,
+    );
     await done;
     return { status: "failed" as const, done };
   }
@@ -150,6 +163,7 @@ async function runBuild(resourceId: string, codeSha256: string, job: BuildJob) {
   await setPreviewState(resourceId, {
     status: "building",
     builtFrom: codeSha256,
+    inputs,
     builtAt: startedAt,
     runner,
     ...(jobId ? { job: jobId } : {}),
@@ -157,7 +171,7 @@ async function runBuild(resourceId: string, codeSha256: string, job: BuildJob) {
   const work = cloud
     ? () => awaitCloudBuild(jobId!, cloud, new Date(startedAt))
     : async () => ({ html: await buildHere(job, current) });
-  const done = finish(resourceId, { codeSha256, startedAt, runner, job: jobId }, work, current);
+  const done = finish(resourceId, { codeSha256, inputs, startedAt, runner, job: jobId }, work, current);
   return { status: "building" as const, done };
 }
 
@@ -175,26 +189,54 @@ async function loadComponent(resourceId: string) {
 
 /**
  * Starts building a component's preview (Build preview on its page) and returns at once; the page follows
- * `meta.component.preview.status`. A rejected component is never built.
+ * `meta.component.preview.status`. A rejected component is never built. (added 2026-11-30) A component whose code
+ * imports project files that aren't saved fails at once with their names, without spending a build.
  */
+/** What a component's build reads: its files, led by its CSS variables when it has some (`css-vars.ts`), and its dependencies. */
+const componentJob = (c: ComponentMeta): BuildJob => ({
+  kind: "component",
+  files: withCssVars(c.files, c.cssVars),
+  deps: c.npmDependencies,
+});
+
 export async function startComponentPreviewBuild(resourceId: string) {
   const c = await loadComponent(resourceId);
   if (rejectedNow(c)) throw new PreviewError("This component was rejected in its review; PIVOT doesn't build it.");
-  return runBuild(resourceId, c.codeSha256, { kind: "component", files: c.files, deps: c.npmDependencies });
+  const job = componentJob(c);
+  const missing = missingLocalFiles(c.files);
+  if (missing.length) {
+    track(resourceId); // replaces a build still running, whose page would be older than this save
+    latest.delete(resourceId);
+    await setPreviewState(resourceId, {
+      status: "failed",
+      builtFrom: c.codeSha256,
+      inputs: inputsOf(job),
+      builtAt: new Date().toISOString(),
+      error: `${missingFilesLine(missing)} ${missing.length === 1 ? "Save it as a support file at that path" : "Save them as support files at those paths"} with save_component; the preview builds once ${missing.length === 1 ? "it is" : "they are"} in.`,
+    });
+    return { status: "failed" as const, done: Promise.resolve() };
+  }
+  return runBuild(resourceId, c.codeSha256, job);
 }
 
 /**
- * Builds a component's preview after a save, when the save brought code that isn't built yet (SPEC §1 #38, updated
- * 2026-11-28): not when this code already has a build (ready, building or failed: Rebuild preview tries again), and
- * never for a rejected component.
+ * Builds a component's preview after a save, when the save changed what the build reads (SPEC §1 #38, updated
+ * 2026-11-30): its code, its support files or its dependencies. Not when that already has a build (ready, building or
+ * failed: Rebuild preview tries again), and never for a rejected component.
  */
 export async function autoBuildComponent(resourceId: string): Promise<"started" | "skipped"> {
   const c = await loadComponent(resourceId);
   if (rejectedNow(c)) return "skipped";
   const p = c.preview;
-  if (p && p.status !== "none" && p.builtFrom === c.codeSha256) return "skipped";
-  await startComponentPreviewBuild(resourceId);
-  return "started";
+  if (p && p.status !== "none") {
+    const same = p.inputs
+      ? p.inputs === inputsOf(componentJob(c))
+      : // a build from before inputs were kept: only a good one counts, a failed one may have lacked a support file
+        p.builtFrom === c.codeSha256 && p.status !== "failed";
+    if (same) return "skipped";
+  }
+  const r = await startComponentPreviewBuild(resourceId);
+  return r.status === "failed" ? "skipped" : "started";
 }
 
 // ---- saved designs --------------------------------------------------------------------------------------------------
@@ -249,7 +291,7 @@ export async function resumePreviewBuilds() {
         const job = p.job;
         void finish(
           row.id,
-          { codeSha256, startedAt, runner: "cloud", job },
+          { codeSha256, inputs: p.inputs, startedAt, runner: "cloud", job },
           () => awaitCloudBuild(job, cloud, new Date(startedAt)),
           track(row.id),
         );
