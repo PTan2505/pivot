@@ -15366,6 +15366,28 @@ var RECORD_SIZES = {
 var VIDEO_MS = 6e3;
 var MAX_SHOT_BYTES = 8 * 1024 * 1024;
 var MAX_VIDEO_BYTES = 20 * 1024 * 1024;
+var SETTLE_QUIET_MS = 600;
+var SETTLE_MAX_MS = 8e3;
+var SETTLE = `async ([quietMs, maxMs]) => {
+  const start = performance.now();
+  let last = start;
+  const seen = new MutationObserver(() => { last = performance.now(); });
+  seen.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  const finite = (a) => {
+    const t = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+    return !t || (t.iterations !== Infinity && t.endTime !== Infinity);
+  };
+  try {
+    while (performance.now() - start < maxMs) {
+      await new Promise((r) => setTimeout(r, 100));
+      const moving = document.getAnimations().some((a) => (a.playState === "running" || a.pending) && finite(a));
+      if (!moving && performance.now() - last >= quietMs) return true;
+    }
+    return false;
+  } finally {
+    seen.disconnect();
+  }
+}`;
 var READY_LISTENER = `window.addEventListener("message", (e) => {
   if (e.data && e.data.type === "21st-preview-ready") window.__pivotReady = true;
 });`;
@@ -15390,6 +15412,8 @@ async function recordPage(htmlFile, workDir, opts = {}) {
   try {
     const shot = async (name) => {
       const { ctx: ctx2, page: page2 } = await open(RECORD_SIZES[name], { deviceScaleFactor: 2 });
+      await page2.evaluate(`(${SETTLE})([${SETTLE_QUIET_MS}, ${SETTLE_MAX_MS}])`).catch(() => {
+      });
       const png = await page2.screenshot({ type: "png" });
       await ctx2.close();
       return png;

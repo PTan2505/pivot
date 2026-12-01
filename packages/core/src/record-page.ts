@@ -14,12 +14,41 @@ export const VIDEO_MS = 6000;
 /** At most this big: a larger file isn't kept. */
 export const MAX_SHOT_BYTES = 8 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
+/**
+ * A screenshot waits until the page has settled (added 2026-11-30): no finite CSS or Web animation running (one still
+ * in its delay counts) and no change to the DOM for SETTLE_QUIET_MS, so a count-up or an entrance is pictured where it
+ * ends. A page that never settles (a ticker, a loop that rewrites the DOM) is pictured after SETTLE_MAX_MS.
+ */
+export const SETTLE_QUIET_MS = 600;
+export const SETTLE_MAX_MS = 8000;
 
 export interface Recording {
   desktop: Buffer;
   mobile: Buffer;
   video: Buffer;
 }
+
+// runs in the page: true once it has settled, false when SETTLE_MAX_MS ran out first
+const SETTLE = `async ([quietMs, maxMs]) => {
+  const start = performance.now();
+  let last = start;
+  const seen = new MutationObserver(() => { last = performance.now(); });
+  seen.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  const finite = (a) => {
+    const t = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+    return !t || (t.iterations !== Infinity && t.endTime !== Infinity);
+  };
+  try {
+    while (performance.now() - start < maxMs) {
+      await new Promise((r) => setTimeout(r, 100));
+      const moving = document.getAnimations().some((a) => (a.playState === "running" || a.pending) && finite(a));
+      if (!moving && performance.now() - last >= quietMs) return true;
+    }
+    return false;
+  } finally {
+    seen.disconnect();
+  }
+}`;
 
 // the built page posts this when it has rendered (build-page.ts): at the top level it lands on the page itself
 const READY_LISTENER = `window.addEventListener("message", (e) => {
@@ -28,7 +57,7 @@ const READY_LISTENER = `window.addEventListener("message", (e) => {
 
 /**
  * Opens `htmlFile` in Chromium (`channel` "chrome" uses the installed Google Chrome) and returns the two screenshots
- * (device scale 2) and a WebM video at 1440×900: the page as it opens, scrolled slowly to the bottom when it is taller
+ * (device scale 2, each once the page has settled) and a WebM video at 1440×900: the page as it opens, scrolled slowly to the bottom when it is taller
  * than the window. `workDir` holds the video while it is written.
  */
 export async function recordPage(
@@ -58,6 +87,7 @@ export async function recordPage(
   try {
     const shot = async (name: keyof typeof RECORD_SIZES) => {
       const { ctx, page } = await open(RECORD_SIZES[name], { deviceScaleFactor: 2 });
+      await page.evaluate(`(${SETTLE})([${SETTLE_QUIET_MS}, ${SETTLE_MAX_MS}])`).catch(() => {});
       const png = await page.screenshot({ type: "png" });
       await ctx.close();
       return png;
