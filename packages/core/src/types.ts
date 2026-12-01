@@ -1,5 +1,7 @@
 // Pure, isomorphic definitions shared by the server and the browser.
 
+import type { CssVars } from "./css-vars";
+
 export const RESOURCE_TYPES = [
   "reference",
   "library",
@@ -505,6 +507,13 @@ export type AssetRole =
    * as a page on PIVOT's own origin (its file is stored as text/plain).
    */
   | "component-preview"
+  /**
+   * PIVOT's own screenshot of a built preview, desktop or phone (`meta.component.preview.recording` says which), taken
+   * by the cloud builder (record-page.ts). The desktop one is the card's cover unless the owner chose another.
+   */
+  | "preview-shot"
+  /** PIVOT's own short video of a built preview (WebM), taken with the screenshots. */
+  | "preview-video"
   /** One of a saved design's own files that isn't code (SVG, font, model, image); its path is in `meta.myDesign.assets`. */
   | "design-asset"
   /** A screenshot of a saved design as it looked when saved (`meta.viewport` on the link's asset: desktop or mobile). */
@@ -665,8 +674,6 @@ export interface SearchRequest {
   collectionId?: string;
   /** Only resources saved from this source (a source resource id). */
   sourceId?: string;
-  /** Only the owner's designs marked as work of this organisation (any case). */
-  organisation?: string;
   /** `relevance` (the default with a query) ranks title, then tag, then description matches; otherwise recently edited. */
   sort?: SearchSort;
   /** 1–50, default 20. */
@@ -689,8 +696,8 @@ export interface SearchHit {
   /** Facets first, then plain tags; at most 8. */
   facets: { kind: TagKind; name: string }[];
   hasScreenshot: boolean;
-  /** One of the owner's designs: its kind, and whose work it is (never its code). */
-  myDesign?: { kind: MyDesignKind; ownership: Ownership; organisation?: string };
+  /** One of the owner's designs: its kind (never its code). */
+  myDesign?: { kind: MyDesignKind };
   createdAt: string;
   updatedAt: string;
 }
@@ -1164,6 +1171,8 @@ export interface ComponentMeta {
   files: ComponentFile[];
   npmDependencies: { name: string; version?: string }[];
   registryDependencies: string[];
+  /** The registry item's CSS variables (`theme` and `light` on :root, `dark` on .dark), which the preview build puts on the page (added 2026-11-30). */
+  cssVars?: CssVars;
   /** Any api_key value is replaced by the placeholder $API_KEY_21ST. */
   installCommand?: string;
   /** URLs only, never copied: 21st's media stays on 21st. */
@@ -1180,15 +1189,28 @@ export interface ComponentMeta {
   preview?: PreviewState;
 }
 
-/** A live preview built on this machine and served by the preview origin (`preview-build.ts`). */
+/**
+ * A live preview, built on this machine or on GitHub Actions (`preview-build.ts`, `cloud-build.ts`) and served by the
+ * preview origin.
+ */
 export interface PreviewState {
   status: "none" | "building" | "ready" | "failed";
   assetId?: string;
   sha256?: string;
   /** The code it was built from (`codeSha256`), so a refresh of the code shows it is out of date. */
   builtFrom?: string;
+  /** A hash of everything the build read (every file, support files too, and the dependencies), so a save that changes any of it builds again. */
+  inputs?: string;
   builtAt?: string;
   error?: string;
+  /** Where the latest build ran: "local" (this machine) or "cloud" (the owner's GitHub Actions builder). */
+  runner?: "local" | "cloud";
+  /** A cloud build's job id, so PIVOT picks the build up again after a restart. */
+  job?: string;
+  /** PIVOT's screenshots and video of this build (asset ids; a component's cloud build takes them). */
+  recording?: { desktop: string; mobile: string; video: string };
+  /** Why this build has no pictures, when taking them failed (the build itself is fine). */
+  recordError?: string;
 }
 
 // ---- My designs (added 2026-11-24, docs/my-designs-plan.md) -----------------------------------------------------
@@ -1208,8 +1230,6 @@ export type MyDesignKind = (typeof MY_DESIGN_KINDS)[number];
 /** `component`: the design itself; `demo`: a page that shows it; `style`: CSS and tokens it needs; `support`: helpers. */
 export const MY_DESIGN_FILE_ROLES = ["component", "demo", "style", "support"] as const;
 export type MyDesignFileRole = (typeof MY_DESIGN_FILE_ROLES)[number];
-export const OWNERSHIPS = ["personal", "company"] as const;
-export type Ownership = (typeof OWNERSHIPS)[number];
 
 export interface MyDesignFile {
   path: string;
@@ -1229,9 +1249,6 @@ export interface MyDesignAsset {
 /** `meta.myDesign` of a `my_design` resource. Written only by PIVOT (`packages/core/src/my-designs.ts`). */
 export interface MyDesignMeta {
   kind: MyDesignKind;
-  ownership: Ownership;
-  /** The company, for company work ("ODIN", "The Pulse"). */
-  organisation?: string;
   files: MyDesignFile[];
   /** Exact versions, read from the source project. */
   dependencies: { name: string; version: string }[];

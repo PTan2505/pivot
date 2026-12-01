@@ -4,7 +4,7 @@
 // preview stage and its controls, the live preview on the preview origin, the read-only code viewer with file tabs, and
 // the copy button. Moved out of component-detail.tsx unchanged (docs/my-designs-plan.md, Phase 3).
 import { useQuery } from "@tanstack/react-query";
-import { Check, Copy, FileCode, ImageOff, RotateCcw } from "lucide-react";
+import { Check, Copy, FileCode, ImageOff, RotateCcw, XCircle } from "lucide-react";
 import { Fragment, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { previewMessage, previewOriginFor } from "@pivot/core/preview-messages";
@@ -18,7 +18,17 @@ export type CodeFile = { path: string; role: string; code: string };
 
 export const baseName = (p: string) => p.split("/").pop() ?? p;
 
+/** The height of a stage that has nothing to preview (an empty or failed state). */
 export const STAGE_H = "h-[min(46vh,420px)]";
+
+/**
+ * The preview stage: a screen's proportions (16:10 from sm up, 4:5 on phones) and never taller than 75% of the window,
+ * so a preview keeps its own shape instead of being squeezed into a strip or cropped.
+ */
+export const STAGE = "aspect-[4/5] max-h-[75vh] w-full sm:aspect-[16/10]";
+
+/** A wide stage at least this many px shows a page at its `viewport` width, scaled down to fit. */
+const SCALE_FROM = 640;
 
 /** The stage's controls: over its top-right corner from sm up, a row under it on phones (the owner's change). */
 export function StageControls({ children }: { children: React.ReactNode }) {
@@ -36,12 +46,13 @@ export function LivePreview({
   sha256,
   title,
   extra,
-  open,
+  viewport,
 }: {
   sha256: string;
   title: string;
   extra?: React.ReactNode;
-  open?: React.ReactNode;
+  /** Render at this width (a page designed for a desktop screen) and scale it down to the stage; phones show it as is. */
+  viewport?: number;
 }) {
   const { data, isError } = useQuery({
     queryKey: ["preview-origin"],
@@ -52,6 +63,16 @@ export function LivePreview({
   const ref = useRef<HTMLIFrameElement>(null);
   const [run, setRun] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !viewport) return;
+    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [viewport]);
+  const scale = viewport && size && size.w >= SCALE_FROM && size.w < viewport ? size.w / viewport : 1;
   useEffect(() => {
     if (!origin) return;
     const on = (e: MessageEvent) => {
@@ -62,7 +83,7 @@ export function LivePreview({
   }, [origin]);
   return (
     <div className="relative rounded-[14px] bg-surface p-3">
-      <div className={cn("relative overflow-hidden rounded-[10px] bg-canvas", STAGE_H)}>
+      <div ref={box} className={cn("relative overflow-hidden rounded-[10px] bg-canvas", STAGE)}>
         {origin && (
           <iframe
             key={run}
@@ -73,7 +94,17 @@ export function LivePreview({
             referrerPolicy="no-referrer"
             title={`Live preview of ${title}`}
             onLoad={() => setLoaded(true)}
-            className="block size-full border-0"
+            className={cn("block border-0", scale === 1 && "size-full")}
+            style={
+              scale === 1
+                ? undefined
+                : {
+                    width: viewport,
+                    height: size!.h / scale,
+                    transform: `scale(${scale})`,
+                    transformOrigin: "0 0",
+                  }
+            }
           />
         )}
         {(!loaded || isError) && (
@@ -94,7 +125,6 @@ export function LivePreview({
           <RotateCcw /> Reload
         </Button>
         {extra}
-        {open}
       </StageControls>
     </div>
   );
@@ -316,14 +346,62 @@ export function CodeView({
 
 export const CHIP = "inline-flex h-6 items-center gap-1.5 rounded-full bg-ink/8 px-2.5 text-xs font-medium text-ink";
 
-export function PanelGroup({ title, children }: { title: string; children: React.ReactNode }) {
+/** The first useful line of a build error, for the one-line summary (the raw text stays behind "Show details"). */
+function summariseBuildError(error: string) {
+  const unresolved = error.match(/Could not resolve/g)?.length ?? 0;
+  if (unresolved)
+    return `${unresolved} ${unresolved === 1 ? "import" : "imports"} couldn’t be found. A file it imports may not be saved.`;
+  const first = error.split(/\n|; /)[0]?.trim() ?? "";
+  return first || "No reason given.";
+}
+
+/** A failed preview build: one line that says what went wrong, the raw bundler output behind "Show details". */
+/** Where a preview build runs, for its status line. */
+export const buildsWhere = (runner?: "local" | "cloud") =>
+  runner === "cloud" ? "on GitHub Actions" : "on this machine";
+
+export function BuildFailed({ error }: { error?: string }) {
+  const [open, setOpen] = useState(false);
   const id = useId();
+  const raw = error?.trim() ?? "";
   return (
-    <section aria-labelledby={id} className="space-y-3 rounded-[14px] bg-surface p-4">
-      <h2 id={id} className="text-xs text-ink-subtle">
-        {title}
-      </h2>
-      {children}
-    </section>
+    <div role="status" className="mt-2 rounded-[10px] bg-surface px-3 py-2.5">
+      <div className="flex items-start gap-2 text-xs">
+        <XCircle className="mt-px size-4 shrink-0 text-danger" aria-hidden />
+        <p className="min-w-0 flex-1 pt-0.5 text-ink-secondary">
+          <span className="font-medium text-danger">The preview build failed:</span>{" "}
+          {raw ? summariseBuildError(raw) : "No reason given."}
+        </p>
+        {raw && (
+          <Button
+            variant="ghost"
+            size="xs"
+            aria-expanded={open}
+            aria-controls={id}
+            onClick={() => setOpen((o) => !o)}
+            className="shrink-0 text-ink-muted max-sm:h-11"
+          >
+            {open ? "Hide details" : "Show details"}
+          </Button>
+        )}
+      </div>
+      {raw && (
+        <pre id={id} hidden={!open} className="mt-2 font-mono text-xs break-words whitespace-pre-wrap text-ink-muted">
+          {raw}
+        </pre>
+      )}
+    </div>
   );
+}
+
+/** The warning row's one line, shown whenever PIVOT's scan has flags (null when it found nothing). */
+export function scanWarning(scan?: { flags?: { kind: string; what: string }[] }) {
+  const flags = scan?.flags ?? [];
+  if (!flags.length) return null;
+  if (flags.every((f) => f.kind === "host")) {
+    const hosts = [...new Set(flags.map((f) => f.what))];
+    const more = hosts.length - 1;
+    return `Reaches ${hosts[0]}${more ? ` and ${more} other ${more === 1 ? "host" : "hosts"}` : ""}`;
+  }
+  return `PIVOT’s scan: ${flags.length} ${flags.length === 1 ? "flag" : "flags"}`;
 }
