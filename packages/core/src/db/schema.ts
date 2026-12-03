@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   doublePrecision,
   index,
   integer,
@@ -316,7 +317,19 @@ export const designMockups = pgTable(
     /** The version number inside the round, from 1. */
     n: integer("n").notNull(),
     title: text("title").notNull(),
-    html: text("html").notNull(),
+    /**
+     * The HTML, for a version still held in the database. Null once it lives in the blob store (mockup-store.ts, added
+     * 2026-12-03): then `htmlKey`, `htmlStorage`, `htmlParts` and `htmlBytes` say where and how to rebuild it.
+     */
+    html: text("html"),
+    /** The gzipped skeleton's key in the blob store: the HTML with its large base64 payloads cut out. */
+    htmlKey: text("html_key"),
+    /** Which store holds it (`local` or `r2`), like an asset's `storage`. */
+    htmlStorage: text("html_storage"),
+    /** Where each cut-out payload goes back, in order: an offset in the skeleton and the blob's sha256. */
+    htmlParts: jsonb("html_parts").$type<{ at: number; sha256: string }[]>(),
+    /** The HTML's size in bytes. */
+    htmlBytes: integer("html_bytes"),
     /** Whether the version runs its own scripts (an interactive prototype); static versions never do. */
     interactive: boolean("interactive").notNull().default(false),
     /** The version's content identity, `mockupDigest(html, interactive)`: what an approval is bound to. */
@@ -325,7 +338,10 @@ export const designMockups = pgTable(
     roundDigest: text("round_digest").notNull(),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("design_mockups_version_idx").on(t.sessionId, t.round, t.n)],
+  (t) => [
+    uniqueIndex("design_mockups_version_idx").on(t.sessionId, t.round, t.n),
+    check("design_mockups_html_held", sql`${t.html} IS NOT NULL OR ${t.htmlKey} IS NOT NULL`),
+  ],
 );
 
 /**

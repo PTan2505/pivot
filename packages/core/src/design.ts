@@ -2,6 +2,14 @@ import crypto from "node:crypto";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "./db/client";
 import { designDecisions, designMockups, designRounds, designSessions, designSnapshots } from "./db/schema";
+import {
+  mockupDigest,
+  mockupHtml,
+  mockupHtmlOrNull,
+  MockupStoreError,
+  storeMockupHtml,
+  type StoredMockupHtml,
+} from "./mockup-store";
 import { authorizeOwner } from "./owner-approval";
 import {
   DESIGN_QA_DETECTOR,
@@ -25,16 +33,8 @@ import {
 
 export class DesignError extends Error {}
 
-/**
- * A mockup version's content identity: its HTML and whether it runs scripts. An approval stores it, so it names
- * exactly what the owner saw. The migration that added it computes the same value in SQL for older versions.
- */
-export function mockupDigest(html: string, interactive = false) {
-  return crypto
-    .createHash("sha256")
-    .update(`pivot-mockup:v1:${interactive ? "interactive" : "static"}:${html}`)
-    .digest("hex");
-}
+// a version's content identity; defined with the mockup storage that checks it (mockup-store.ts)
+export { mockupDigest };
 
 export const DESIGN_SYSTEM_LIMITS = { summary: 300, markdown: 100_000 } as const;
 
@@ -112,6 +112,16 @@ const MOCKUP_COLUMNS = {
   interactive: designMockups.interactive,
   digest: designMockups.digest,
   createdAt: designMockups.createdAt,
+};
+
+/** What reading a version's HTML needs: the column for a version in the database, the rest for a stored one. */
+export const MOCKUP_CONTENT_COLUMNS = {
+  html: designMockups.html,
+  htmlKey: designMockups.htmlKey,
+  htmlStorage: designMockups.htmlStorage,
+  htmlParts: designMockups.htmlParts,
+  interactive: designMockups.interactive,
+  digest: designMockups.digest,
 };
 
 function mockupDTO(r: Omit<DesignMockupDTO, "createdAt"> & { createdAt: Date }): DesignMockupDTO {
@@ -325,17 +335,14 @@ export async function saveDesignBrief(input: {
 async function verifiedDigest(sessionId: string, mockupId: string, seen?: string) {
   const db = await getDb();
   const [m] = await db
-    .select({
-      sessionId: designMockups.sessionId,
-      html: designMockups.html,
-      interactive: designMockups.interactive,
-      digest: designMockups.digest,
-    })
+    .select({ sessionId: designMockups.sessionId, ...MOCKUP_CONTENT_COLUMNS })
     .from(designMockups)
     .where(eq(designMockups.id, mockupId))
     .limit(1);
   if (!m || m.sessionId !== sessionId) throw new DesignError(`No mockup version ${mockupId} in this session.`);
-  if (mockupDigest(m.html, m.interactive) !== m.digest)
+  const html = await mockupHtmlOrNull(m);
+  if (html === null) throw new DesignError(`Mockup version ${mockupId}'s stored files are missing.`);
+  if (mockupDigest(html, m.interactive) !== m.digest)
     throw new DesignError(`Mockup version ${mockupId} no longer matches the content it was saved with.`);
   const want = seen?.trim().toLowerCase();
   if (want !== undefined && (want.length < 12 || !m.digest.startsWith(want)))
@@ -573,13 +580,17 @@ export async function getDesignSession(id: string): Promise<DesignSessionDetailD
   const boundIds = [...new Set(decisions.flatMap((d) => (d.mockupId ? [d.mockupId] : [])))];
   const checked = boundIds.length
     ? await db
-        .select({ id: designMockups.id, html: designMockups.html, interactive: designMockups.interactive })
+        .select({ id: designMockups.id, ...MOCKUP_CONTENT_COLUMNS })
         .from(designMockups)
         // only this session's versions: an approval can't be confirmed by another session's mockup
         .where(and(eq(designMockups.sessionId, id), inArray(designMockups.id, boundIds)))
     : [];
   const digests = new Map(mockups.map((m) => [m.id, m.digest]));
-  for (const c of checked) digests.set(c.id, mockupDigest(c.html, c.interactive));
+  for (const c of checked) {
+    // a version whose stored files are gone can't be confirmed: it shows as changed
+    const html = await mockupHtmlOrNull(c).catch(() => null);
+    digests.set(c.id, html === null ? "missing" : mockupDigest(html, c.interactive));
+  }
   const current = await approvalState(id);
   return {
     ...sessionDTO(s),
@@ -690,6 +701,16 @@ export async function saveDesignMockups(input: {
       .limit(1);
     snapshotId = snap?.id ?? null;
   }
+  // each version's HTML goes to the blob store; if that fails, it is kept in the database as before
+  const stored: (StoredMockupHtml | null)[] = [];
+  for (const m of mockups) {
+    stored.push(
+      await storeMockupHtml(m.html).catch((err) => {
+        console.warn(`[pivot] a mockup stays in the database: ${err instanceof Error ? err.message : err}`);
+        return null;
+      }),
+    );
+  }
   const rows = await db
     .insert(designMockups)
     .values(
@@ -699,7 +720,8 @@ export async function saveDesignMockups(input: {
         round,
         n: i + 1,
         title: m.title.trim(),
-        html: m.html,
+        html: stored[i] ? null : m.html,
+        ...(stored[i] ?? {}),
         interactive: m.interactive === true,
         digest: mockupDigest(m.html, m.interactive === true),
         roundDigest: digest,
@@ -725,11 +747,16 @@ export async function saveDesignMockups(input: {
 export async function getDesignMockupHtml(id: string) {
   const db = await getDb();
   const [m] = await db
-    .select({ html: designMockups.html, title: designMockups.title })
+    .select({ title: designMockups.title, ...MOCKUP_CONTENT_COLUMNS })
     .from(designMockups)
     .where(eq(designMockups.id, id))
     .limit(1);
-  return m ?? null;
+  if (!m) return null;
+  try {
+    return { title: m.title, html: await mockupHtml(m) };
+  } catch (err) {
+    throw err instanceof MockupStoreError ? new DesignError(err.message) : err;
+  }
 }
 
 /**
