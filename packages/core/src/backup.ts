@@ -8,6 +8,7 @@ import { resolveWriteTarget, WriteTargetError } from "./write-target";
 import { writeStore } from "./storage";
 import { getDb } from "./db/client";
 import { designSystemDigest, mockupDigest } from "./design";
+import { mockupHtmlOrNull, storeMockupHtml } from "./mockup-store";
 import {
   appSettings,
   assetAnnotations,
@@ -54,7 +55,12 @@ export interface BackupData {
   designSnapshots: Rows<typeof designSnapshots>;
   designDecisions: Rows<typeof designDecisions>;
   /** Missing in backups made before mockups were stored in PIVOT; `digest` and `interactive` before approval binding. */
-  designMockups?: (Omit<Rows<typeof designMockups>[number], "digest" | "interactive"> & {
+  designMockups?: (Omit<
+    Rows<typeof designMockups>[number],
+    "digest" | "interactive" | "html" | "htmlKey" | "htmlStorage" | "htmlParts" | "htmlBytes"
+  > & {
+    /** Always the whole HTML: a version kept in the blob store is rebuilt for the backup (added 2026-12-03). */
+    html: string;
     digest?: string;
     interactive?: boolean;
   })[];
@@ -108,13 +114,23 @@ export async function createBackup({ targetDir }: { targetDir?: string } = {}) {
     designSessions: await db.select().from(designSessions),
     designSnapshots: await db.select().from(designSnapshots),
     designDecisions: await db.select().from(designDecisions),
-    designMockups: await db.select().from(designMockups),
+    designMockups: [],
     designRounds: await db.select().from(designRounds),
     designFeedback: await db.select().from(designFeedback),
     suggestions: inIds(await db.select().from(resourceSuggestions).where(eq(resourceSuggestions.status, "pending"))),
     settings: await db.select().from(appSettings),
   };
   let missing = 0;
+  // every version with its whole HTML, so a backup doesn't depend on the blob store's mockup files
+  for (const row of await db.select().from(designMockups)) {
+    const { htmlKey: _k, htmlStorage: _s, htmlParts: _p, htmlBytes: _b, ...rest } = row;
+    const html = await mockupHtmlOrNull(row).catch(() => null);
+    if (html === null) {
+      missing++;
+      continue;
+    }
+    data.designMockups!.push({ ...rest, html });
+  }
   for (const row of assetRows) {
     const bytes = await readAssetBytes(row);
     if (!bytes) {
@@ -501,13 +517,35 @@ export async function restoreBackup(
       .values({ ...d, createdAt: new Date(d.createdAt) })
       .onConflictDoNothing();
   }
-  for (const m of data.designMockups ?? []) {
+  for (const raw of data.designMockups ?? []) {
+    // where a version's files are is never taken from the file: only its HTML, stored again here
+    const {
+      htmlKey: _k,
+      htmlStorage: _s,
+      htmlParts: _p,
+      htmlBytes: _b,
+      ...m
+    } = raw as typeof raw & {
+      htmlKey?: unknown;
+      htmlStorage?: unknown;
+      htmlParts?: unknown;
+      htmlBytes?: unknown;
+    };
+    if (typeof m.html !== "string") continue;
     // The digest is recomputed from the HTML, never taken from the file: backups made before it existed have none, and
     // an approval in the backup still names the digest it was given, so a changed version shows as changed.
     const interactive = m.interactive === true;
+    const stored = await storeMockupHtml(m.html).catch(() => null);
     await db
       .insert(designMockups)
-      .values({ ...m, interactive, digest: mockupDigest(m.html, interactive), createdAt: new Date(m.createdAt) })
+      .values({
+        ...m,
+        html: stored ? null : m.html,
+        ...(stored ?? {}),
+        interactive,
+        digest: mockupDigest(m.html, interactive),
+        createdAt: new Date(m.createdAt),
+      })
       .onConflictDoNothing();
   }
   for (const r of data.designRounds ?? []) {

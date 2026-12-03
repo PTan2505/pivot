@@ -4,7 +4,8 @@ import { MAX_EDGE } from "./agent-images";
 import { elementsHtml, MAX_FULL_PAGE_HEIGHT, renderHtml, type RenderedElement } from "./capture";
 import { getDb } from "./db/client";
 import { designFeedback, designMockups, designSessions } from "./db/schema";
-import { DesignError } from "./design";
+import { DesignError, MOCKUP_CONTENT_COLUMNS } from "./design";
+import { mockupHtml, MockupStoreError, type MockupContentRow } from "./mockup-store";
 import { OwnerAuthError } from "./owner-approval";
 import { storeFor, writeStore, type StorageKind } from "./storage";
 import type { DesignFeedbackDTO, DesignFeedbackElement, DesignFeedbackPin } from "./types";
@@ -373,15 +374,25 @@ const checkWidth = (width: number) => {
 async function versionRow(mockupId: string) {
   const db = await getDb();
   const [m] = await db
-    .select({ html: designMockups.html, digest: designMockups.digest })
+    .select(MOCKUP_CONTENT_COLUMNS)
     .from(designMockups)
     .where(eq(designMockups.id, mockupId))
     .limit(1);
   return m ?? null;
 }
 
+/** A version's HTML as it was saved (a stored version is rebuilt and checked against its digest). */
+async function contentOf(m: MockupContentRow) {
+  try {
+    return await mockupHtml(m);
+  } catch (err) {
+    throw err instanceof MockupStoreError ? new DesignError(err.message) : err;
+  }
+}
+
 async function versionHtml(mockupId: string) {
-  return (await versionRow(mockupId))?.html ?? null;
+  const m = await versionRow(mockupId);
+  return m ? contentOf(m) : null;
 }
 
 /** Renders a version with its element map and keeps both, so a picture and its map always come from one layout. */
@@ -418,7 +429,7 @@ export async function renderMockup(
     const meta = await sharp(cached, { limitInputPixels: false }).metadata();
     return { data: cached, width: meta.width ?? width, height: meta.height ?? 0 };
   }
-  const shot = await renderAndStore(m, width, viewportHeight);
+  const shot = await renderAndStore({ html: await contentOf(m), digest: m.digest }, width, viewportHeight);
   return { data: shot.data, width: shot.width, height: shot.height };
 }
 
@@ -440,7 +451,7 @@ export async function mockupElements(
     .get(elementsKey(m.digest, width, viewportHeight))
     .catch(() => null);
   if (cached) return JSON.parse(cached.toString("utf8")) as RenderedElement[];
-  return (await renderAndStore(m, width, viewportHeight)).elements ?? [];
+  return (await renderAndStore({ html: await contentOf(m), digest: m.digest }, width, viewportHeight)).elements ?? [];
 }
 
 /** The pin's number in a round marker, drawn over the crop. */
