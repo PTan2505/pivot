@@ -155,3 +155,18 @@ Tried on a scratch PIVOT restored from a backup of the real one (taken through t
 | Script guards              | refuses with no `PIVOT_DATA_DIR`, with `~/.pivot`, with `DATABASE_URL` or R2 keys set, and an unknown step |
 
 Phase 2 has not started: nothing touched Neon or R2.
+
+### Phase 2: rollout on the real PIVOT (2026-12-03 to 2026-12-04)
+
+Each step was run with the owner's go-ahead, and its result was reported before the next one.
+
+| Step       | Result                                                                                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Restart | 0014 applied to Neon on `dev` (6599b17); 216 versions still inline, all served byte-identical                                                  |
+| 2. Backup  | a full backup through the app; 216 versions match their digests, 258 asset files match their sha256                                            |
+| 3. Copy    | 216 copied to R2 and read back byte for byte, none failed (about 12 minutes)                                                                   |
+| 4. Verify  | 216 rebuilt from R2 without the cache, all identical to the database and their digests                                                         |
+| 5. Clear   | 216 cleared and vacuumed: `design_mockups` went from 90 MB to 288 kB, the database from 106 MB to 17 MB                                        |
+| After      | the real PIVOT serves all 216 byte-identical to the backup; 44 sessions read with no version missing; an approved version still shows Approved |
+
+The first `--real` run stopped before writing anything: `postgres` doesn't resolve from the repo root. The script now loads it from `packages/core`.
