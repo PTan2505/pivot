@@ -9,6 +9,7 @@
 // With --real it reads the repo's .env and works on the real database and bucket. It never applies a migration
 // there: start PIVOT on this code first (that applies 0014), and run each writing step only with the owner's go-ahead.
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,7 +36,10 @@ if (real) {
   if (!process.env.DATABASE_URL) fail("--real needs DATABASE_URL in .env");
   if (!process.env.R2_ACCESS_KEY_ID || !process.env.R2_BUCKET) fail("--real needs the R2 keys in .env");
   // never let this script migrate the real database: 0014 must already be there
-  const { default: postgres } = await import("postgres");
+  // postgres is a dependency of packages/core, not of the repo root
+  const postgres = createRequire(path.join(root, "packages/core/package.json"))(
+    "postgres",
+  ) as typeof import("postgres");
   const url = new URL(process.env.DATABASE_URL!);
   url.searchParams.delete("channel_binding");
   const sql = postgres(url.toString(), { max: 1, onnotice: () => {} });
