@@ -148,3 +148,42 @@ describe("assets on R2", () => {
     expect(await local.get("assets/2026-10/legacy.txt")).toBeNull();
   });
 });
+
+describe("mockups on R2", () => {
+  it("keeps a version's HTML in R2 and gives back the exact bytes, also after a move", async () => {
+    const design = await import("../src/design");
+    const move = await import("../src/mockup-move");
+    const { designMockups } = await import("../src/db/schema");
+    const { eq } = await import("drizzle-orm");
+    const db = await core.db.getDb();
+    const font = Buffer.alloc(4000, 7).toString("base64");
+    const html = `<style>@font-face{src:url(data:font/woff2;base64,${font})}</style><p>R2 ✓</p>`;
+    const { sessionId } = await design.saveDesignBrief({ title: "R2", milestone: "initial", markdown: "## R2" });
+    const { ids } = await design.saveDesignMockups({ sessionId, mockups: [{ title: "A", html }] });
+    const [row] = await db.select().from(designMockups).where(eq(designMockups.id, ids[0]));
+    expect(row).toMatchObject({ html: null, htmlStorage: "r2" });
+    expect((await core.storage.writeStore().size(row.htmlKey!))!).toBeGreaterThan(0);
+    await expect(fs.access(path.join(process.env.PIVOT_DATA_DIR!, row.htmlKey!))).rejects.toThrow();
+    expect((await design.getDesignMockupHtml(ids[0]))!.html).toBe(html);
+
+    // a version saved before the blob store moves to R2 the same way
+    const old = `<p>old</p><img src="data:image/png;base64,${Buffer.alloc(3000, 1).toString("base64")}">`;
+    const [r] = await db
+      .insert(designMockups)
+      .values({
+        sessionId,
+        round: 1,
+        n: 2,
+        title: "Old",
+        html: old,
+        digest: design.mockupDigest(old, false),
+        roundDigest: "old",
+      })
+      .returning({ id: designMockups.id });
+    expect(await move.moveMockups("copy")).toMatchObject({ done: 1, failed: [] });
+    expect(await move.moveMockups("clear", { vacuum: false })).toMatchObject({ done: 1, failed: [] });
+    const [moved] = await db.select().from(designMockups).where(eq(designMockups.id, r.id));
+    expect(moved).toMatchObject({ html: null, htmlStorage: "r2" });
+    expect((await design.getDesignMockupHtml(r.id))!.html).toBe(old);
+  });
+});
