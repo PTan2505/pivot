@@ -59,6 +59,7 @@ function sessionDTO(r: SessionRow): DesignSessionDTO {
     surface: r.surface,
     status: r.status as DesignStatus,
     approvalResetAt: r.approvalResetAt?.toISOString() ?? null,
+    stack: r.stack ?? null,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
   };

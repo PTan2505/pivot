@@ -20,6 +20,11 @@ import type {
   SearchRequest,
   SourceCategory,
   TagDTO,
+  DesignSkillDTO,
+  ResolvedStackDTO,
+  SessionStackDTO,
+  SkillLabel,
+  StackRoles,
 } from "@pivot/core/types";
 import type { MotionTrack } from "@pivot/core/motion-track";
 import type { ImagePart, PageSlices } from "./images";
@@ -81,6 +86,20 @@ export interface PivotSource {
   findMyDesign?(q: { id?: string; name?: string }): Promise<ResourceDetailDTO | null>;
   /** A stored file's bytes, exactly as saved (a design's SVG, font or model); null when it is gone. */
   assetData?(assetId: string): Promise<Buffer | null>;
+  /**
+   * The skill that fills each specialist role for a project (and a session). Optional: an app from before skill stacks
+   * makes `get_design_stack` say it needs an update.
+   */
+  designStack?(q: { targetProject?: string; sessionId?: string }): Promise<ResolvedStackDTO>;
+}
+
+/** What a skill sync changed, and the skills that need a label (docs/skill-stack-plan.md). */
+export interface SkillSyncResult {
+  added: number;
+  updated: number;
+  missing: number;
+  needsLabel: DesignSkillDTO[];
+  syncedAt: string;
 }
 
 /** One file going to a saved design: a non-code file with its path, a screenshot or a video. */
@@ -207,6 +226,20 @@ export interface PivotWriter {
   ): Promise<{ outcome: "created" | "updated" | "unchanged"; resource: ResourceDetailDTO }>;
   /** Adds a file, screenshot or video to a saved design. */
   addMyDesignAsset?(id: string, upload: MyDesignUploadInput): Promise<ResourceDetailDTO>;
+  /** Rescans the global and plugin skills, plus one project's own skills when given. Optional, like designStack. */
+  syncSkills?(input: {
+    projectSkills?: {
+      project: string;
+      skills: { name: string; description: string; path: string; hash: string }[];
+    };
+  }): Promise<SkillSyncResult>;
+  /** Labels from Claude Code (/pivot:skills); never over the owner's. */
+  classifySkills?(items: { name: string; project?: string; label: SkillLabel; reason: string }[]): Promise<{
+    labelled: { name: string; project: string; label: SkillLabel }[];
+    skipped: { name: string; why: string }[];
+  }>;
+  /** Records the stack the user chose for a session at the options checkpoint, with their words. */
+  setSessionStack?(sessionId: string, input: { roles: StackRoles; userWords: string }): Promise<SessionStackDTO>;
   saveReference(input: {
     url: string;
     type?: string;

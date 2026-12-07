@@ -1,10 +1,13 @@
 "use client";
 
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   CollectionDTO,
+  DesignSkillDTO,
+  DesignStackDTO,
   DirectProviderInfo,
   ExternalResult,
+  ResolvedStackDTO,
   ExternalSearchPage,
   ResourceDetailDTO,
   SkillPackDTO,
@@ -51,6 +54,10 @@ export const keys = {
   external: (q: string, limit: number) => ["external-search", q, limit] as const,
   providers: ["search-providers"] as const,
   uiSettings: ["ui-settings"] as const,
+  designSkills: ["design-skills"] as const,
+  designStacks: ["design-stacks"] as const,
+  /** The resolved stack for a project ("" for the default) or a session. */
+  designStack: (project: string, session?: string) => ["design-stack", project, session ?? ""] as const,
 };
 
 export interface ResourceQuery {
@@ -371,4 +378,50 @@ export function useSaveExternal() {
       qc.invalidateQueries({ queryKey: ["external-search"] });
     },
   });
+}
+
+// ---- Skill stack (Settings › Design stack, docs/skill-stack-plan.md) ----
+
+export interface DesignStacks {
+  default: DesignStackDTO;
+  projects: DesignStackDTO[];
+  knownProjects: string[];
+}
+
+export function useDesignSkills(enabled = true) {
+  return useQuery({
+    queryKey: keys.designSkills,
+    enabled,
+    queryFn: () => api<{ skills: DesignSkillDTO[]; syncedAt: string | null }>("/api/design/skills"),
+  });
+}
+
+export function useDesignStacks() {
+  return useQuery({ queryKey: keys.designStacks, queryFn: () => api<DesignStacks>("/api/design/stacks") });
+}
+
+/** The skill that fills each role for a project ("" for the default stack), or for a session when given. */
+export function useResolvedStack(project: string, session?: string, enabled = true) {
+  return useQuery({
+    queryKey: keys.designStack(project, session),
+    enabled,
+    // switching scope keeps the last stack on screen until the next one arrives
+    placeholderData: keepPreviousData,
+    queryFn: () => {
+      const q = new URLSearchParams();
+      if (project) q.set("project", project);
+      if (session) q.set("session", session);
+      return api<ResolvedStackDTO>(`/api/design/stack?${q}`);
+    },
+  });
+}
+
+/** After a sync, a label or a stack change: everything that shows the stack reads it again. */
+export function useInvalidateStack() {
+  const qc = useQueryClient();
+  return () => {
+    qc.invalidateQueries({ queryKey: keys.designSkills });
+    qc.invalidateQueries({ queryKey: keys.designStacks });
+    qc.invalidateQueries({ queryKey: ["design-stack"] });
+  };
 }

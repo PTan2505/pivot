@@ -9,12 +9,12 @@ A redesign changes how something **that already exists** looks and is laid out. 
 
 **Design documents live in PIVOT, never in the target project.** Briefs, decisions and session notes are not written into the project's repository.
 
-**Specialists review Minor and Major redesigns.** Other installed skills advise at set steps; they never approve anything:
+**Specialists review Minor and Major redesigns.** Other installed skills advise at set steps; they never approve anything. Each fills a role of the owner's skill stack (`get_design_stack`, one skill per role; `pivot:design`'s table and `specialists.md` §0):
 
-- `ui-ux-pro-max`: UX structure and patterns;
-- `design-taste-frontend`: visual direction, for public web pages only;
-- `impeccable`: a technical QA audit;
-- a motion specialist, when the change is about motion.
+- `ux` (default `ui-ux-pro-max`): UX structure and patterns;
+- `visual` (default `design-taste-frontend`): visual direction, for public web pages only when the skill says so (Taste does);
+- `qa` (default `impeccable`): a technical QA audit;
+- `motion` (default `animate`), when the change is about motion.
 
 You run them yourself, through the `pivot:specialist` agent (`specialists.md` §1); the user doesn't invoke them. A specialist never replaces this skill's approval, design-system or impact rules.
 
@@ -26,8 +26,8 @@ You run them yourself, through the `pivot:specialist` agent (`specialists.md` §
 Required defaults by risk (`specialists.md` §2):
 
 - **Small fix:** none, unless the user asks.
-- **Minor:** one design-stage specialist, the one that owns the problem (`ui-ux-pro-max` for UX or an app screen, Taste for a public page's look).
-- **Major:** `ui-ux-pro-max` on the brief, always; plus Taste for a public web page; plus `animate` when motion changes. At QA, an `impeccable` audit through `pivot:specialist` after the slop check.
+- **Minor:** one design-stage specialist, the role that owns the problem (`ux` for UX or an app screen, `visual` for a public page's look).
+- **Major:** the `ux` skill on the brief, always; plus the `visual` skill for a public web page; plus the `motion` skill when motion changes. At QA, the `qa` skill's audit through `pivot:specialist` after the slop check.
 - **"None" at Minor or Major** only when the user said not to use specialists (quote their words). The project's design system or tokens are never the reason: they decide how it looks, not whether the structure works.
 - A required specialist that can't run is reported as `unavailable` (or `consulted`) and doesn't block the work.
 
@@ -55,7 +55,7 @@ Pick a **path** and a **risk level**, and say both in one line before doing anyt
 
 If it's unclear which component or page to match ("make it look like the rest of the app"), ask, then take path A.
 
-**Options.** For a Minor or Major redesign, ask the user the `pivot:design` §1 options checkpoint right after this classification, with the same tool, skip and record rules: motion level, screen priority, pages, and specialists always; motion technology when the redesign changes motion; directions only for a Major redesign; reference sources only on path A. Small fixes skip it.
+**Options.** For a Minor or Major redesign, ask the user the `pivot:design` §1 options checkpoint right after this classification, with the same tool, skip and record rules: motion level, screen priority, pages, and specialists always; motion technology when the redesign changes motion; directions only for a Major redesign; reference sources only on path A. Small fixes skip it. The Specialists question offers the stack from `get_design_stack` (with `targetProject`), and a role the user changes is recorded with `set_design_stack` once the session is open.
 
 **Motion.** Add the motion level to the classification line, from `pivot:design`'s [motion.md](../design/motion.md) §2 (`Motion: none | standard | advanced — <reason>`). Changing how anything moves (adding, removing or retiming motion) is an **interaction** change, so it is **Major**, with motion.md's brief block, preview and approval rules. A Minor redesign keeps the existing motion exactly as it is, and its checks confirm that.
 
@@ -177,7 +177,7 @@ If the write tools fail or the connection is read-only, say so in one line and s
 
 **Slop check** (Minor and Major): always run `pivot:design` §10's slop check on the changed files and the after screenshots. That is the detector when `impeccable` is installed, the checklist, and for Major the critique. It runs whatever the specialist checkpoint said.
 
-**Specialist audits** (the QA checkpoint, then `specialists.md`): Major gets an `impeccable` audit through `pivot:specialist`; other audits are optional additions at the Minor and Major levels. They never replace these checks. Report their functional and aesthetic findings separately. Pre-existing or out-of-scope findings are follow-ups, not deviations (`pivot:design` §10).
+**Specialist audits** (the QA checkpoint, then `specialists.md`): Major gets the `qa` skill's audit (default `impeccable`) through `pivot:specialist`; other audits are optional additions at the Minor and Major levels. They never replace these checks. Report their functional and aesthetic findings separately. Pre-existing or out-of-scope findings are follow-ups, not deviations (`pivot:design` §10).
 
 **Small fix: minimal.** Check the changed thing where it's used, at the widths it affects, and that nothing next to it moved. No screenshot matrix, no session.
 

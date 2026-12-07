@@ -4,7 +4,13 @@ import path from "node:path";
 import { appOutdated, missingAppFeatures, REQUIRED_APP_FEATURES, UPDATE_APP } from "@pivot/mcp-tools/app-compat";
 import type { MotionTrack } from "@pivot/core/motion-track";
 import type { ImagePart, PageSlices } from "@pivot/mcp-tools/images";
-import { ToolError, type MyDesignUploadInput, type PivotSource, type PivotWriter } from "@pivot/mcp-tools/source";
+import {
+  ToolError,
+  type MyDesignUploadInput,
+  type PivotSource,
+  type PivotWriter,
+  type SkillSyncResult,
+} from "@pivot/mcp-tools/source";
 import type { ApiFeature } from "@pivot/core/capabilities";
 import type {
   DesignCandidateDTO,
@@ -24,6 +30,9 @@ import type {
   SourceCategory,
   TagDTO,
   UiSettings,
+  ResolvedStackDTO,
+  SessionStackDTO,
+  StackRoles,
 } from "@pivot/core/types";
 
 /**
@@ -253,6 +262,31 @@ export class HttpSource implements PivotSource, PivotWriter {
     const res = await this.call(`/api/design/candidates/${encodeURIComponent(candidateId)}/preview`);
     if (!res) return null;
     return { data: Buffer.from(await res.arrayBuffer()), mimeType: res.headers.get("content-type") ?? "image/webp" };
+  }
+
+  async designStack(q: { targetProject?: string; sessionId?: string }) {
+    await this.requireFeature("design.stack");
+    const sp = new URLSearchParams();
+    if (q.targetProject) sp.set("project", q.targetProject);
+    if (q.sessionId) sp.set("session", q.sessionId);
+    return (await this.json<ResolvedStackDTO>(`/api/design/stack?${sp}`))!;
+  }
+
+  async syncSkills(input: Parameters<NonNullable<PivotWriter["syncSkills"]>>[0]) {
+    await this.requireFeature("design.stack");
+    return this.post<SkillSyncResult>("/api/design/skills/sync", input);
+  }
+
+  async classifySkills(items: Parameters<NonNullable<PivotWriter["classifySkills"]>>[0]) {
+    await this.requireFeature("design.stack");
+    return this.post<Awaited<ReturnType<NonNullable<PivotWriter["classifySkills"]>>>>("/api/design/skills/classify", {
+      items,
+    });
+  }
+
+  async setSessionStack(sessionId: string, input: { roles: StackRoles; userWords: string }) {
+    await this.requireFeature("design.stack");
+    return this.post<SessionStackDTO>(`/api/design/sessions/${encodeURIComponent(sessionId)}/stack`, input, "PUT");
   }
 
   recordDesignQa(sessionId: string, input: DesignQaInput) {
