@@ -135,9 +135,10 @@ The token is what lets the extension write to PIVOT; regenerate it in Settings i
 The `pivot` Claude Code plugin (in [`plugin/`](plugin)) contains:
 
 - **The `pivot` MCP server:** the tools Claude uses to search and look at your library, and to keep a design session's brief and decisions in PIVOT.
-- **Two skills:**
+- **Three skills:**
   - `/pivot:design` for new screens and components;
-  - `/pivot:redesign` for UI that already exists.
+  - `/pivot:redesign` for UI that already exists;
+  - `/pivot:skills` to sync and label your installed skills for the design stack (you run it after installing skills).
 - **The `pivot:specialist` agent:** read-only; the skills use it to run specialist skills.
 - **A session-start check** that tells you when PIVOT isn't running.
 
@@ -145,7 +146,9 @@ If PIVOT runs on another port, set the plugin's **PIVOT address** option (`/plug
 
 ### Specialist skills (optional)
 
-The design skills get a second opinion from other Claude Code skills when you have them installed: `ui-ux-pro-max` (UX structure), `design-taste-frontend` (public web pages), `impeccable` (QA audit; `claude plugin marketplace add pbakaus/impeccable`) and `animate` (motion). Without them, PIVOT still works and reports each one as unavailable.
+The design skills get a second opinion from other Claude Code skills when you have them installed. Each fills a role of your **design stack**, one skill per role: `ux` (default `ui-ux-pro-max`), `visual` (default `design-taste-frontend`, public web pages), `motion` (default `animate`) and `qa` (default `impeccable`; `claude plugin marketplace add pbakaus/impeccable`). Without them, PIVOT still works and reports each one as unavailable.
+
+To use other skills you installed, run `/pivot:skills` in Claude Code (inside a project, it also picks up the project's own `.claude/skills`): it syncs them into PIVOT and labels the ones PIVOT doesn't recognise. Then choose a skill per role in **Settings › Design stack**, for all projects or one; a design session can change a role at its options question.
 
 ### Tools (the plugin's `pivot` MCP server)
 
@@ -158,6 +161,10 @@ The design skills get a second opinion from other Claude Code skills when you ha
 | `search_external`        | read  | Free public component catalogs (Magic UI, React Bits, shadcn/ui), only when the library falls short         |
 | `get_design_session`     | read  | Read a session to continue earlier work, or the approval you made in PIVOT                                  |
 | `get_feedback_images`    | read  | Look at the pins you placed on a mockup: the area around each one, with your note                           |
+| `get_design_stack`       | read  | Which skill fills each specialist role (ux, visual, motion, qa) for this project or session                 |
+| `sync_skills`            | write | Sync your installed skills (and the project's own) into PIVOT; only from `/pivot:skills`                    |
+| `classify_skills`        | write | Label the skills PIVOT doesn't recognise; never over a label you chose                                      |
+| `set_design_stack`       | write | Record the roles you changed for one session, with your words (your default and project stacks are yours)   |
 | `propose_references`     | write | Put the 6–10 recommended references on the session's page, numbered, for you to pick from                   |
 | `select_references`      | write | Record which of them you picked, in your own words                                                          |
 | `save_design_brief`      | write | Store the brief at a milestone: `initial` (opens a design session), `approved`, `major_change`              |

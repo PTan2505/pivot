@@ -15,6 +15,7 @@ import type {
 } from "@pivot/core/types";
 import { DesignCandidates } from "@/components/design-candidates";
 import { DesignMockups, directionOf, useMockupNav } from "@/components/design-mockups";
+import { SessionStackRows } from "@/components/design-stack-section";
 import { Markdown } from "@/components/markdown";
 import { elementName } from "@/components/mockup-feedback";
 import {
@@ -247,6 +248,7 @@ function StatusBar({
               <dd className="[overflow-wrap:anywhere] text-ink-secondary">{s.targetProject}</dd>
             </>
           )}
+          <SessionStackRows sessionId={s.id} project={s.targetProject} userWords={s.stack?.userWords} open={details} />
           <dt className="text-ink-muted">Started</dt>
           <dd className="text-ink-secondary">{shortDate(s.createdAt)}</dd>
         </dl>
