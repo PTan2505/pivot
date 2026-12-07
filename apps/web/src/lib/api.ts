@@ -1,6 +1,14 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
+import {
+  keepPreviousData,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from "@tanstack/react-query";
 import type {
   CollectionDTO,
   DesignSkillDTO,
@@ -168,12 +176,38 @@ export function useCollectionCovers(ids: string[]) {
   });
 }
 
+const noSubscribe = () => () => {};
+
+/**
+ * False while React hydrates server HTML, true afterwards (and on every render that isn't a hydration). The server
+ * renders queries without data; a page's content hydrates in its own Suspense pass after the shell, and by then a
+ * query the shell started may already have answered. Rendering that data during hydration wouldn't match the
+ * server's HTML (React error #418), so the queries the shell and pages share show it one render later.
+ */
+export function useHydrated() {
+  return useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  );
+}
+
+/** A query whose data is held back while its component hydrates (see `useHydrated`). */
+function useHydrationSafe<T>(q: UseQueryResult<T>): UseQueryResult<T> {
+  const hydrated = useHydrated();
+  return hydrated ? q : ({ ...q, data: undefined } as UseQueryResult<T>);
+}
+
 export function useCollections() {
-  return useQuery({ queryKey: keys.collections, queryFn: () => api<CollectionDTO[]>("/api/collections") });
+  return useHydrationSafe(
+    useQuery({ queryKey: keys.collections, queryFn: () => api<CollectionDTO[]>("/api/collections") }),
+  );
 }
 
 export function useCounts() {
-  return useQuery({ queryKey: keys.counts, queryFn: () => api<Record<string, number>>("/api/counts") });
+  return useHydrationSafe(
+    useQuery({ queryKey: keys.counts, queryFn: () => api<Record<string, number>>("/api/counts") }),
+  );
 }
 
 export interface Settings {
@@ -196,7 +230,9 @@ export function useSettings() {
 }
 
 export function useUiSettings() {
-  return useQuery({ queryKey: keys.uiSettings, queryFn: () => api<UiSettings>("/api/settings/ui"), staleTime: 60_000 });
+  return useHydrationSafe(
+    useQuery({ queryKey: keys.uiSettings, queryFn: () => api<UiSettings>("/api/settings/ui"), staleTime: 60_000 }),
+  );
 }
 
 /** Whether the types outside design (Knowledge, Skills, Export, Share package) are shown. False until it has loaded. */
