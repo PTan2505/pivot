@@ -5,6 +5,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { attachAsset, deleteOrphanAssets, saveAsset, type AssetRow } from "./assets";
 import { componentOf } from "./components";
+import { imageType } from "./fidelity";
 import { getDb } from "./db/client";
 import { MAX_PAGE_BYTES } from "./build-page";
 import { PreviewError } from "./preview-error";
@@ -40,12 +41,16 @@ export interface PreviewRecording {
 }
 
 const RECORDING_ROLES = ["preview-shot", "preview-video"] as const;
+// (added 2026-12-09) the fidelity check's two pictures (fidelity.ts)
+const CHECK_ROLES = ["preview-check", "preview-reference"] as const;
 
 /**
  * Stores a preview for a component or a saved design (replacing the one it had) and records it in
  * `meta.component.preview` or `meta.myDesign.preview`. With a `recording` (added 2026-11-28), PIVOT's screenshots and
  * video of it are stored too (roles `preview-shot` and `preview-video`) and the desktop screenshot becomes the card's
- * cover unless the owner chose another; a build without one drops the pictures of the earlier build.
+ * cover unless the owner chose another; a build without one drops the pictures of the earlier build. With a
+ * `fidelity` report and its `checkShots` (added 2026-12-09), the check's screenshot and 21st's image are stored as
+ * well (roles `preview-check` and `preview-reference`), their ids in `fidelity.images`; they too follow the latest build.
  */
 export async function setComponentPreview(
   resourceId: string,
@@ -57,6 +62,7 @@ export async function setComponentPreview(
     recording?: PreviewRecording;
     recordError?: string;
     fidelity?: PreviewState["fidelity"];
+    checkShots?: { pivot?: Buffer; reference?: Buffer };
   } = {},
 ) {
   const data = Buffer.isBuffer(html) ? html : Buffer.from(html, "utf8");
@@ -77,14 +83,40 @@ export async function setComponentPreview(
     ];
     recording = { desktop: desktop.id, mobile: mobile.id, video: video.id };
   }
-  const keep = new Set([asset.id, ...Object.values(recording ?? {})]);
+  let fidelity = opts.fidelity;
+  if (fidelity && opts.checkShots) {
+    const { pivot, reference } = opts.checkShots;
+    const refType = reference && imageType(reference);
+    const images = {
+      ...(pivot
+        ? { pivot: (await saveAsset({ data: pivot, fileName: "preview-check.png", mimeType: "image/png" })).id }
+        : {}),
+      ...(reference && refType
+        ? {
+            reference: (
+              await saveAsset({
+                data: reference,
+                fileName: `21st-preview.${refType.slice("image/".length)}`,
+                mimeType: refType,
+              })
+            ).id,
+          }
+        : {}),
+    };
+    if (images.pivot || images.reference) fidelity = { ...fidelity, images };
+  }
+  const keep = new Set([
+    asset.id,
+    ...Object.values(recording ?? {}),
+    ...Object.values(fidelity?.images ?? {}).filter((id): id is string => !!id),
+  ]);
   const old = await db
     .select({ assetId: resourceAssets.assetId })
     .from(resourceAssets)
     .where(
       and(
         eq(resourceAssets.resourceId, resourceId),
-        inArray(resourceAssets.role, ["component-preview", ...RECORDING_ROLES]),
+        inArray(resourceAssets.role, ["component-preview", ...RECORDING_ROLES, ...CHECK_ROLES]),
       ),
     );
   for (const o of old.filter((o) => !keep.has(o.assetId))) {
@@ -98,6 +130,8 @@ export async function setComponentPreview(
     await attachAsset(resourceId, recording.mobile, "preview-shot");
     await attachAsset(resourceId, recording.video, "preview-video");
   }
+  if (fidelity?.images?.pivot) await attachAsset(resourceId, fidelity.images.pivot, "preview-check");
+  if (fidelity?.images?.reference) await attachAsset(resourceId, fidelity.images.reference, "preview-reference");
   // the cover follows PIVOT's latest desktop screenshot, unless the owner picked a cover of their own
   const coverWasOurs = !row.coverAssetId || old.some((o) => o.assetId === row.coverAssetId);
   const coverAssetId = coverWasOurs ? (recording?.desktop ?? null) : row.coverAssetId;
@@ -111,7 +145,7 @@ export async function setComponentPreview(
     ...(opts.runner ? { runner: opts.runner } : {}),
     ...(recording ? { recording } : {}),
     ...(opts.recordError ? { recordError: opts.recordError.slice(0, 600) } : {}),
-    ...(opts.fidelity ? { fidelity: opts.fidelity } : {}),
+    ...(fidelity ? { fidelity } : {}),
   };
   await db
     .update(resources)

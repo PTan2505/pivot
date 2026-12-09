@@ -121,12 +121,12 @@ function buildHere(job: BuildJob, current: () => boolean, check?: { reference?: 
         const file = path.join(dir, "__pivot_check.html");
         await fs.writeFile(file, html);
         const ref = await buildDeps.referenceImage(check.reference);
-        const fidelity = await fidelityOf(job.files, html, file, {
+        const { report, shot } = await fidelityOf(job.files, html, file, {
           reference: ref.reference,
           referenceNote: ref.note,
           page: (f, o) => buildDeps.checkPage(f, o),
         });
-        return { html, fidelity };
+        return { html, fidelity: report, checkShots: { pivot: shot, reference: ref.reference } };
       } catch (err) {
         console.error("[pivot] the fidelity check failed:", err instanceof Error ? err.message : err);
         return { html };
@@ -142,13 +142,26 @@ function buildHere(job: BuildJob, current: () => boolean, check?: { reference?: 
 /** Waits for `work` and stores its page, or its error, unless a newer build of the resource replaced this one. */
 async function finish(
   resourceId: string,
-  from: { codeSha256: string; inputs?: string; startedAt: string; runner: "local" | "cloud"; job?: string },
+  from: {
+    codeSha256: string;
+    inputs?: string;
+    startedAt: string;
+    runner: "local" | "cloud";
+    job?: string;
+    /** 21st's preview image, which PIVOT keeps with a cloud build's check (the builder doesn't send it back). */
+    reference?: string;
+  },
   work: () => Promise<CloudBuildOutput>,
   current: () => boolean,
 ) {
   try {
-    const { html, recording, recordError, fidelity } = await work();
+    const { html, recording, recordError, fidelity, checkShots } = await work();
     if (!current()) return;
+    let shots = checkShots;
+    if (fidelity && !shots?.reference && from.reference) {
+      const ref = await buildDeps.referenceImage(from.reference).catch(() => ({ reference: undefined }));
+      if (ref.reference) shots = { ...shots, reference: ref.reference };
+    }
     if (Buffer.byteLength(html) > MAX_PREVIEW_BYTES)
       throw new PreviewError("The built preview is over 5 MB; PIVOT doesn't keep it.");
     await setComponentPreview(resourceId, html, {
@@ -158,6 +171,7 @@ async function finish(
       recording,
       recordError,
       fidelity,
+      checkShots: fidelity ? shots : undefined,
     });
   } catch (err) {
     if (!current() || err instanceof Superseded) return;
@@ -220,7 +234,12 @@ async function runBuild(resourceId: string, codeSha256: string, job: BuildJob, c
     ...(jobId ? { job: jobId } : {}),
   });
   const work = cloud ? () => awaitCloudBuild(jobId!, cloud, new Date(startedAt)) : () => buildHere(job, current, check);
-  const done = finish(resourceId, { codeSha256, inputs, startedAt, runner, job: jobId }, work, current);
+  const done = finish(
+    resourceId,
+    { codeSha256, inputs, startedAt, runner, job: jobId, reference: check?.reference },
+    work,
+    current,
+  );
   return { status: "building" as const, done };
 }
 
@@ -341,7 +360,14 @@ export async function resumePreviewBuilds() {
         const job = p.job;
         void finish(
           row.id,
-          { codeSha256, inputs: p.inputs, startedAt, runner: "cloud", job },
+          {
+            codeSha256,
+            inputs: p.inputs,
+            startedAt,
+            runner: "cloud",
+            job,
+            reference: row.type === "component" ? (holder.value as ComponentMeta).previewImageUrl : undefined,
+          },
           () => awaitCloudBuild(job, cloud, new Date(startedAt)),
           track(row.id),
         );

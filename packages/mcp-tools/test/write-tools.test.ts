@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { inlineMockup } from "../src/mockups";
 import type { PivotSource, PivotWriter } from "../src/source";
-import { runTool } from "../src/tools";
+import { runTool, TOOLS } from "../src/tools";
 import { WRITE_TOOLS } from "../src/write-tools";
 
 const ID = "11111111-2222-4333-8444-555555555555";
@@ -880,6 +880,139 @@ describe("components saved with their code (save_component, get_saved_component)
     }
     expect((await runTool(tool("get_saved_component"), none, {})).content[0]).toMatchObject({
       text: expect.stringMatching(/^invalid_input:/),
+    });
+  });
+
+  describe("the preview check (docs/preview-fidelity-plan.md, Phase 2)", () => {
+    const REF = "22222222-2222-4333-8444-555555555555";
+    const SHOT = "33333333-2222-4333-8444-555555555555";
+    const fidelity = (over: Record<string, unknown> = {}) => ({
+      verdict: "check",
+      reasons: [
+        "2 classes produced no CSS: shadow-glow, bg-brand-9.",
+        "1 request refused, since the preview has no network: images.example.com (1).",
+      ],
+      signals: { errors: [], blocked: [], unstyled: [], undefinedVars: [], empty: false },
+      score: 0.72,
+      reference: { width: 1164, height: 872 },
+      images: { pivot: SHOT, reference: REF },
+      checkedAt: "2026-12-09T08:00:00.000Z",
+      ...over,
+    });
+    const withPreview = (preview: Record<string, unknown>) =>
+      component({ preview: { status: "ready", builtFrom: "a".repeat(64), ...preview } });
+    const textOf = (r: { content: unknown[] }) => (r.content[0] as { text: string }).text;
+
+    it("get_saved_component gives the verdict and its reasons, and says to compare and tell the user on check", async () => {
+      const src: PivotSource = {
+        ...reader,
+        findComponent: async () => resource(withPreview({ fidelity: fidelity() })),
+      };
+      const res = await runTool(tool("get_saved_component"), src, { providerId: 1411 });
+      const t = textOf(res);
+      expect(t).toContain(
+        "Preview check: PIVOT's preview may look different from 21st's. Similarity to 21st's picture: 0.72",
+      );
+      expect(t).toContain("- 2 classes produced no CSS: shadow-glow, bg-brand-9.");
+      expect(t).toContain(`get_reference_images with id ${ID} and which "preview" shows both pictures`);
+      expect(t).toMatch(/Tell the user what differs .* then go on \(a warning, not a stop\)/);
+      expect(t).toMatch(/never hide one/);
+      expect(res.structuredContent).toMatchObject({ component: { preview: { fidelity: { verdict: "check" } } } });
+    });
+
+    it("says clean in one line, waits while building, marks a check of older code, and says nothing without one", async () => {
+      const lineOf = async (c: Record<string, unknown>) =>
+        textOf(
+          await runTool(
+            tool("get_saved_component"),
+            { ...reader, findComponent: async () => resource(c) },
+            { providerId: 1 },
+          ),
+        )
+          .split("\n")
+          .filter((l) => l.startsWith("Preview check"));
+      expect(await lineOf(withPreview({ fidelity: fidelity({ verdict: "clean", reasons: [] }) }))).toEqual([
+        expect.stringMatching(/^Preview check: clean\. .*0\.72.* which "preview" shows both pictures/),
+      ]);
+      expect(await lineOf(component({ preview: { status: "building" } }))).toEqual([
+        expect.stringMatching(/building the preview and will check it.*before the first edit/),
+      ]);
+      expect(
+        await lineOf(withPreview({ builtFrom: "b".repeat(64), fidelity: fidelity({ verdict: "clean", reasons: [] }) })),
+      ).toEqual([expect.stringMatching(/^Preview check \(of the preview built from older code\): clean/)]);
+      expect(
+        await lineOf(
+          withPreview({
+            fidelity: fidelity({ verdict: "unknown", reasons: [], note: "No browser.", images: undefined }),
+          }),
+        ),
+      ).toEqual(["Preview check: unknown. No browser."]);
+      expect(await lineOf(withPreview({}))).toEqual([]);
+    });
+
+    it("save_component carries the check of the preview it kept, and points to it while a new one builds", async () => {
+      const { source } = writerSource();
+      const w = source as unknown as PivotWriter;
+      w.saveComponent = async () => ({
+        outcome: "unchanged",
+        resource: resource(withPreview({ fidelity: fidelity() })),
+      });
+      let res = await runTool(tool("save_component"), source, input);
+      expect(textOf(res)).toContain("- 1 request refused, since the preview has no network: images.example.com (1).");
+      expect(res.structuredContent).toMatchObject({ previewCheck: { verdict: "check", stale: false } });
+      w.saveComponent = async () => ({
+        outcome: "updated",
+        resource: resource(component({ preview: { status: "building", runner: "local" } })),
+      });
+      res = await runTool(tool("save_component"), source, input);
+      expect(textOf(res)).toMatch(
+        /checks it against 21st's picture: read the check with get_saved_component before the first edit/,
+      );
+      expect(textOf(res)).not.toContain("Preview check");
+      expect(res.structuredContent).toMatchObject({ previewCheck: null });
+    });
+
+    it("get_reference_images with which \"preview\" sends 21st's picture, then PIVOT's, with the verdict", async () => {
+      const asked: string[] = [];
+      const detail = (preview: Record<string, unknown>, assets = [REF, SHOT]) =>
+        ({
+          ...(resource(withPreview(preview)) as Record<string, unknown>),
+          deletedAt: null,
+          assets: assets.map((id) => ({
+            id,
+            role: id === REF ? "preview-reference" : "preview-check",
+            missing: false,
+          })),
+        }) as Record<string, unknown>;
+      const src = (d: unknown): PivotSource => ({
+        ...reader,
+        getResource: async () => d as never,
+        agentImage: async (id) => (
+          asked.push(id),
+          { data: Buffer.from(id), mimeType: "image/jpeg", width: 1164, height: 872 }
+        ),
+      });
+      const look = TOOLS.find((t) => t.name === "get_reference_images")!;
+      const res = await runTool(look, src(detail({ fidelity: fidelity() })), { id: ID, which: "preview" });
+      expect(asked).toEqual([REF, SHOT]);
+      expect(res.content.map((c) => (c as { type: string }).type)).toEqual(["text", "image", "image"]);
+      const t = textOf(res);
+      expect(t).toMatch(
+        /21st's preview picture .*\n.*PIVOT's preview as checked \(light theme, offline, at 21st's picture size 1164×872\)/,
+      );
+      expect(t).toContain("- 2 classes produced no CSS");
+      expect(t).toMatch(/Before the first edit to the project, compare the two pictures\. Tell the user/);
+      expect(t).not.toContain('which "preview" shows');
+      expect(t).toMatch(/mid-animation, inside its frame, or in another theme/);
+      expect(res.structuredContent).toMatchObject({ which: "preview", verdict: "check", score: 0.72 });
+
+      // nothing to show: building, or a preview from before the check
+      const building = await runTool(look, src(detail({ status: "building" }, [])), { id: ID, which: "preview" });
+      expect(textOf(building)).toMatch(/still building/);
+      const old = await runTool(look, src(detail({}, [])), { id: ID, which: "preview" });
+      expect(textOf(old)).toMatch(/built before PIVOT checked previews/);
+      const notComponent = await runTool(look, src({ ...detail({}), type: "reference" }), { id: ID, which: "preview" });
+      expect(textOf(notComponent)).toMatch(/isn't a saved component/);
     });
   });
 

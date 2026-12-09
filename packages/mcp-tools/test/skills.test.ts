@@ -45,8 +45,8 @@ describe("skills name real MCP tools and values", () => {
   const whichValues = new Set(
     [...(/which: z\s*\.enum\(\[([^\]]*)\]/.exec(src)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]),
   );
-  it("get_reference_images offers keyframes, states, motion filmstrips and a saved design's shots", () => {
-    expect([...whichValues]).toEqual(["cover", "fullpage", "all", "keyframes", "states", "motion", "shots"]);
+  it("get_reference_images offers keyframes, states, motion filmstrips, a saved design's shots and a component's preview check", () => {
+    expect([...whichValues]).toEqual(["cover", "fullpage", "all", "keyframes", "states", "motion", "shots", "preview"]);
   });
   const milestones = enumValues("DESIGN_MILESTONES");
   const kinds = enumValues("DESIGN_DECISION_KINDS");
@@ -827,6 +827,17 @@ describe("components saved with their code (component store, phase 2)", () => {
     expect(build).toMatch(/`concerns_accepted` with the user's words quoted exactly/);
     expect(build).toMatch(/\$API_KEY_21ST/);
     expect(build).toMatch(/npm view <name>@<version>/);
+  });
+  it("§9's review compares PIVOT's preview with 21st's picture, and a check warns without stopping (added 2026-12-09)", () => {
+    expect(
+      ordered(build, [
+        "Review the code before the first edit",
+        "compare PIVOT's preview with 21st's picture",
+        "**clean:** build it",
+      ]),
+    ).toBe(true);
+    expect(build).toMatch(/`get_reference_images` and `which: "preview"`/);
+    expect(build).toMatch(/it is a warning, not a stop\. A difference nothing explains is reported, not hidden/);
   });
   it("§2 proposes saved components first, and the rules keep components from being collected", () => {
     expect(d).toMatch(/\*\*Components already saved in PIVOT come first\.\*\*/);

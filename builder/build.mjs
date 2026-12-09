@@ -15657,7 +15657,8 @@ async function checkPage(htmlFile, opts = {}) {
       empty: measured.empty,
       ...measured.score !== void 0 ? { score: Math.round(measured.score * 1e3) / 1e3 } : {},
       ...reference ? { reference } : {},
-      ...note ? { note } : {}
+      ...note ? { note } : {},
+      shot
     };
   } finally {
     await browser.close();
@@ -15682,6 +15683,7 @@ function fidelityReasons(s) {
   if (s.empty) out.push("The preview rendered almost nothing.");
   return out;
 }
+var MAX_CHECK_SHOT_BYTES = 8 * 1024 * 1024;
 async function fidelityOf(files, html3, htmlFile, opts = {}) {
   const unstyled = unstyledClasses(files, html3);
   const vars = undefinedVars(files, html3);
@@ -15701,7 +15703,7 @@ async function fidelityOf(files, html3, htmlFile, opts = {}) {
     empty: seen?.empty ?? false
   };
   const reasons = fidelityReasons(signals);
-  return {
+  const report = {
     verdict: reasons.length ? "check" : seen ? "clean" : "unknown",
     reasons,
     signals,
@@ -15710,6 +15712,8 @@ async function fidelityOf(files, html3, htmlFile, opts = {}) {
     ...note ? { note } : {},
     checkedAt: (/* @__PURE__ */ new Date()).toISOString()
   };
+  const shot = seen?.shot && seen.shot.byteLength <= MAX_CHECK_SHOT_BYTES ? seen.shot : void 0;
+  return { report, ...shot ? { shot } : {} };
 }
 var REFERENCE_HOST = "cdn.21st.dev";
 var MAX_REFERENCE_BYTES = 6 * 1024 * 1024;
@@ -15782,12 +15786,17 @@ async function runWireJob(jobUrl, opts) {
         const file = path4.join(opts.workDir, "__pivot_check.html");
         await fs3.writeFile(file, page);
         const ref = await referenceImage(f, wire.check.reference);
-        done.fidelity = await fidelityOf(job.files, page.toString("utf8"), file, {
+        const checked = await fidelityOf(job.files, page.toString("utf8"), file, {
           reference: ref.reference,
           referenceNote: ref.note,
           channel: process.env.PIVOT_RECORD_CHANNEL || void 0,
           page: opts.checkPage
         });
+        done.fidelity = checked.report;
+        if (checked.shot && wire.upload.check) {
+          await upload(f, wire.upload.check, checked.shot, SHOT_TYPE);
+          done.checkShot = checked.shot.byteLength;
+        }
       } catch (err) {
         console.error("[pivot] the fidelity check failed:", err instanceof Error ? err.message : err);
       }

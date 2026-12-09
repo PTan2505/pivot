@@ -1,6 +1,6 @@
 # Preview fidelity: know when a component's preview doesn't look like 21st's
 
-Approved on 2026-12-09 with the recommended answers below. Phase 1 built on 2026-12-09 (see Progress).
+Approved on 2026-12-09 with the recommended answers below. Phase 1 built on 2026-12-09; Phase 2's MCP and skill parts built the same day, its UI waits for an approved design (see Progress).
 
 ## Why
 
@@ -84,12 +84,12 @@ Each gap is its own small fix, decided from what Phase 1 reports on real compone
 
 ## Progress
 
-| Phase                           | State    |
-| ------------------------------- | -------- |
-| 1. Signals from every build     | built    |
-| 2. Tell the agent and the owner | proposed |
-| 3. Regression set               | proposed |
-| 4. Close the gaps               | proposed |
+| Phase                           | State                                                |
+| ------------------------------- | ---------------------------------------------------- |
+| 1. Signals from every build     | built                                                |
+| 2. Tell the agent and the owner | MCP and skill built; UI waits for an approved design |
+| 3. Regression set               | proposed                                             |
+| 4. Close the gaps               | proposed                                             |
 
 ### Phase 1 report (2026-12-09)
 
@@ -108,3 +108,10 @@ Each gap is its own small fix, decided from what Phase 1 reports on real compone
   | Rail (broken copy)    | check   | 0.723 | 2 unstyled classes, 1 undefined variable, 1 refused host: all found           |
 
   The broken copy scores like the real one: the score can't be the judge, as planned.
+
+### Phase 2 report (2026-12-09): MCP and skill
+
+- **Built:** the check keeps its two pictures (`preview-check`, PIVOT's screenshot as checked; `preview-reference`, 21st's image) in `fidelity.images`, on local and cloud builds (the builder uploads `check.png`; PIVOT fetches 21st's image itself). `get_saved_component` and `save_component` give the verdict and its reasons; `get_reference_images` with `which: "preview"` sends both pictures with the verdict (`packages/mcp-tools/src/preview-check.ts`). `pivot:design` §9 step 3 compares them before the first edit. SPEC §21 "Fidelity check".
+- **Tested:** core (the pictures stored, replaced by the next build, kept after a failed one; the cloud screenshot through R2), MCP (every verdict, building, older code, no check, both pictures in order, nothing to show), the skill step. `pnpm check` passes.
+- **On scratch,** through the built MCP server: the broken Rail copy answers `check` with its three reasons and the instruction to compare and tell the user; `which: "preview"` returns 21st's picture (caught mid-transition between two panels) and PIVOT's settled one.
+- **Not built yet:** the quiet line under the preview on the component's page and the side-by-side view. It is new UI, so it goes through mockups in PIVOT and the owner's approval first.

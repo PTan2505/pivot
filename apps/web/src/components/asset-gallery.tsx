@@ -66,6 +66,8 @@ const ROLE_LABEL: Record<AssetDTO["role"], string> = {
   "component-preview": "Component preview",
   "preview-shot": "PIVOT screenshot",
   "preview-video": "PIVOT recording",
+  "preview-check": "PIVOT preview check",
+  "preview-reference": "21st preview",
   "design-asset": "Design file",
   "design-shot": "Design screenshot",
   "design-video": "Design recording",
