@@ -275,6 +275,48 @@ describe("building a preview", () => {
     expect(css).toContain(".p-4");
     expect(css).toContain(".dark\\:bg-red-500");
   });
+
+  it("keeps arbitrary values and variants whole, with their parentheses, commas, = and >", async () => {
+    const code = [
+      "<div className={`isolate grid grid-cols-[auto_minmax(0,1fr)] ${className}`}>",
+      '<ul className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2">',
+      "<button className={cn('data-[state=open]:bg-muted [&>svg]:size-5', a)} />",
+      '<p className="bg-(color:--brand) rounded-(--radius-card) active:scale-(--press)">',
+      "const x = buttonRefs.current[ids[next]!]?.focus();",
+    ].join("\n");
+    const candidates = build.candidatesOf([{ code }]);
+    const classes = [
+      "grid-cols-[auto_minmax(0,1fr)]",
+      "grid-cols-[repeat(auto-fit,minmax(150px,1fr))]",
+      "data-[state=open]:bg-muted",
+      "[&>svg]:size-5",
+      "bg-(color:--brand)",
+      "rounded-(--radius-card)",
+      "active:scale-(--press)",
+    ];
+    expect(candidates).toEqual(expect.arrayContaining([...classes, "isolate", "gap-2"]));
+    const css = await build.tailwindCss(candidates);
+    expect(css).toContain("grid-template-columns: auto minmax(0,1fr)");
+    expect(css).toContain("grid-template-columns: repeat(auto-fit,minmax(150px,1fr))");
+    expect(css).toContain(".data-\\[state\\=open\\]\\:bg-muted");
+    expect(css).toContain(".\\[\\&\\>svg\\]\\:size-5");
+    expect(css).toContain("background-color: var(--brand)");
+    expect(css).toContain("border-radius: var(--radius-card)");
+  });
+
+  it("styles shadcn's chart and sidebar colours, light and dark", async () => {
+    const css = await build.tailwindCss([
+      "bg-chart-2",
+      "bg-sidebar",
+      "text-sidebar-foreground",
+      "border-sidebar-border",
+    ]);
+    for (const cls of [".bg-chart-2", ".bg-sidebar", ".text-sidebar-foreground", ".border-sidebar-border"]) {
+      expect(css).toContain(cls);
+    }
+    expect(css).toMatch(/:root\s*\{[^}]*--chart-2:/);
+    expect(css).toMatch(/\.dark\s*\{[^}]*--sidebar:/);
+  });
 });
 
 describe("building after a save (SPEC §1 #38, updated 2026-11-28)", () => {
