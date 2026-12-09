@@ -177,10 +177,10 @@ describe("a saved design's live preview", () => {
     ).done;
     const p = await stateOf(resource.id);
     expect(p).toMatchObject({ status: "ready" });
-    // the saved exact versions, React included, never a range
+    // the saved exact versions, React included, never a range; react-dom follows react's
     expect(lastPackage!.dependencies).toEqual({
       react: "19.2.0",
-      "react-dom": "^19",
+      "react-dom": "19.2.0",
       "fixture-greeting": "1.0.0",
     });
     const html = await pageOf(p!.sha256!);
