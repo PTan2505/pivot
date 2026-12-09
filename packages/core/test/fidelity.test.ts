@@ -92,7 +92,7 @@ describe("the verdict", () => {
   const html = "<style>.flex{}.p-4{}</style>";
 
   it("is clean with no signal, and keeps the score and the reference size", async () => {
-    const r = await fidelityOf(files, html, "/x.html", {
+    const { report: r } = await fidelityOf(files, html, "/x.html", {
       page: async () => ({ ...quiet, score: 0.91, reference: { width: 1600, height: 1154 } }),
     });
     expect(r).toMatchObject({ verdict: "clean", reasons: [], score: 0.91, reference: { width: 1600, height: 1154 } });
@@ -100,7 +100,7 @@ describe("the verdict", () => {
   });
 
   it("is check with any signal, each in plain words", async () => {
-    const r = await fidelityOf(
+    const { report: r } = await fidelityOf(
       [
         {
           path: "demo.tsx",
@@ -131,10 +131,10 @@ describe("the verdict", () => {
     const broken = async () => {
       throw new Error("Executable doesn't exist");
     };
-    const r = await fidelityOf(files, html, "/x.html", { page: broken });
+    const { report: r } = await fidelityOf(files, html, "/x.html", { page: broken });
     expect(r).toMatchObject({ verdict: "unknown", reasons: [] });
     expect(r.note).toContain("couldn't be opened");
-    const withSignal = await fidelityOf(
+    const { report: withSignal } = await fidelityOf(
       [{ path: "demo.tsx", code: 'const x = <div className="flex p-4 bg-chart-9" />;' }],
       html,
       "/x.html",
@@ -144,7 +144,7 @@ describe("the verdict", () => {
   });
 
   it("says why there is no score", async () => {
-    const r = await fidelityOf(files, html, "/x.html", {
+    const { report: r } = await fidelityOf(files, html, "/x.html", {
       referenceNote: "There is no 21st preview image to compare with.",
       page: async () => quiet,
     });
@@ -222,11 +222,14 @@ describe.skipIf(!chromium.installed)("opening the page in Chromium", () => {
     );
     expect(same.empty).toBe(false);
     expect(same.reference).toEqual({ width: 1164, height: 872 });
+    // PIVOT's screenshot of the page as checked, at the size of 21st's image
+    expect(await sharp(same.shot!).metadata()).toMatchObject({ format: "png", width: 1164, height: 872 });
     // an image over 1400 px wide is taken at device scale 2: the frame is half its size, and the score still holds
     const retina = await checkPage(file, { reference: await picture(1600, 1154, "row") });
     const other = await checkPage(file, { reference: await picture(1164, 872, "column") });
     expect(same.score!).toBeGreaterThan(0.9);
     expect(retina.score!).toBeGreaterThan(0.9);
+    expect(await sharp(retina.shot!).metadata()).toMatchObject({ width: 1600, height: 1154 });
     expect(other.score!).toBeLessThan(same.score! - 0.2);
   }, 60_000);
 

@@ -149,6 +149,8 @@ export interface PageCheck {
   score?: number;
   reference?: { width: number; height: number };
   note?: string;
+  /** PIVOT's screenshot of the page as checked (PNG), kept so the agent and the owner can compare it with 21st's. */
+  shot?: Buffer;
 }
 
 // runs in a blank page: the natural size of an image
@@ -213,7 +215,7 @@ const COMPARE = `async ({ shot, ref, emptyShare }) => {
 }`;
 
 /** The MIME type of an image by its first bytes (21st's previews are WebP; PNG and JPEG too). */
-function imageType(b: Buffer) {
+export function imageType(b: Buffer) {
   if (b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP")
     return "image/webp";
   if (b[0] === 0x89 && b[1] === 0x50) return "image/png";
@@ -297,6 +299,7 @@ export async function checkPage(
       ...(measured.score !== undefined ? { score: Math.round(measured.score * 1000) / 1000 } : {}),
       ...(reference ? { reference } : {}),
       ...(note ? { note } : {}),
+      shot,
     };
   } finally {
     await browser.close();
@@ -325,6 +328,15 @@ export function fidelityReasons(s: FidelitySignals): string[] {
   return out;
 }
 
+/** A check's report, with PIVOT's screenshot of the page when Chromium took one. */
+export interface FidelityResult {
+  report: FidelityReport;
+  shot?: Buffer;
+}
+
+/** PIVOT keeps a check's screenshot up to this size. */
+export const MAX_CHECK_SHOT_BYTES = 8 * 1024 * 1024;
+
 /**
  * The fidelity report of a component's built page: the code-and-page signals, and what Chromium saw. When the page
  * can't be opened, the verdict is `unknown` unless a code-and-page signal already makes it `check`.
@@ -334,7 +346,7 @@ export async function fidelityOf(
   html: string,
   htmlFile: string,
   opts: { reference?: Buffer; referenceNote?: string; channel?: string; page?: typeof checkPage } = {},
-): Promise<FidelityReport> {
+): Promise<FidelityResult> {
   const unstyled = unstyledClasses(files, html);
   const vars = undefinedVars(files, html);
   let seen: PageCheck | null = null;
@@ -353,7 +365,7 @@ export async function fidelityOf(
     empty: seen?.empty ?? false,
   };
   const reasons = fidelityReasons(signals);
-  return {
+  const report: FidelityReport = {
     verdict: reasons.length ? "check" : seen ? "clean" : "unknown",
     reasons,
     signals,
@@ -362,6 +374,8 @@ export async function fidelityOf(
     ...(note ? { note } : {}),
     checkedAt: new Date().toISOString(),
   };
+  const shot = seen?.shot && seen.shot.byteLength <= MAX_CHECK_SHOT_BYTES ? seen.shot : undefined;
+  return { report, ...(shot ? { shot } : {}) };
 }
 
 /** 21st's preview images live on this host only (the component schema allows nothing else). */

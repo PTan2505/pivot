@@ -82,7 +82,12 @@ async function fakeFetch(url: string, init: RequestInit = {}) {
             npmInstall: fakeInstall,
             record: github.record,
             // the fidelity check's browser step (fidelity.test.ts drives the real one)
-            checkPage: async () => ({ errors: [], blocked: [{ host: "images.example", count: 2 }], empty: false }),
+            checkPage: async () => ({
+              errors: [],
+              blocked: [{ host: "images.example", count: 2 }],
+              empty: false,
+              shot: Buffer.from("check shot"),
+            }),
           })
           .finally(() => Object.assign(run, { status: "completed", conclusion: "success" })),
       );
@@ -211,6 +216,9 @@ describe("a cloud build", () => {
       note: "There is no 21st preview image to compare with.",
     });
     expect((p.fidelity as { reasons: string[] }).reasons[0]).toContain("images.example (2)");
+    // its screenshot came back through R2 and is kept with the component
+    const checkShot = (p.fidelity as { images: { pivot: string } }).images.pivot;
+    expect((await assets.readAssetBytes((await assets.getAsset(checkShot))!))!.toString()).toBe("check shot");
 
     // PIVOT's pictures of it: stored, linked, and the desktop one is the card's cover
     const rec = p.recording as { desktop: string; mobile: string; video: string };
@@ -258,7 +266,9 @@ describe("a cloud build", () => {
     const p = (await previewOf(r.id))!;
     expect(p).toMatchObject({ status: "ready", recordError: "Chrome crashed" });
     expect(p.recording).toBeUndefined();
-    expect((await resources.getResource(r.id))!.assets.filter((a) => a.role.startsWith("preview-"))).toEqual([]);
+    // the recording's pictures are gone; the fidelity check ran and keeps its own screenshot
+    const left = (await resources.getResource(r.id))!.assets.map((a) => a.role).filter((x) => x.startsWith("preview-"));
+    expect(left).toEqual(["preview-check"]);
     expect((await resources.getResource(r.id))!.coverAssetId).toBe(own.id);
   });
 

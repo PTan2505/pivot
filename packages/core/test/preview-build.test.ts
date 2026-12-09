@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let tmp: string;
@@ -40,6 +41,8 @@ beforeAll(async () => {
   db = await import("../src/db/client");
   // the fidelity check's browser step: a test of its own drives Chromium (fidelity.test.ts)
   build.buildDeps.checkPage = async () => ({ errors: [], blocked: [], empty: false });
+  // and its fetch of 21st's image: never the network in a test
+  build.buildDeps.referenceImage = async () => ({ note: "There is no 21st preview image to compare with." });
   // offline npm: React and React DOM from this checkout, and a fake package standing in for an npm dependency
   build.buildDeps.npmInstall = async (dir: string) => {
     installs.push(dir);
@@ -139,6 +142,65 @@ describe("building a preview", () => {
     expect(html).toContain("21st-preview-ready");
     // the build folder is removed after the build
     expect(fs.existsSync(installs.at(-1)!)).toBe(false);
+  });
+
+  it("checks the build against 21st's image and keeps both pictures, which follow the latest build (added 2026-12-09)", async () => {
+    const png = (v: number) =>
+      sharp({ create: { width: 8, height: 6, channels: 3, background: { r: v, g: v, b: v } } })
+        .png()
+        .toBuffer();
+    const fetched: (string | undefined)[] = [];
+    const [first, second, ref] = [await png(10), await png(20), await png(200)];
+    let shot = first;
+    build.buildDeps.checkPage = async () => ({ errors: [], blocked: [], empty: false, score: 0.8, shot });
+    build.buildDeps.referenceImage = async (url) => (fetched.push(url), { reference: ref });
+    try {
+      const r = await save({ previewImageUrl: "https://cdn.21st.dev/tester/badge/preview.png" });
+      await (
+        await build.startComponentPreviewBuild(r.id)
+      ).done;
+      expect(fetched).toEqual(["https://cdn.21st.dev/tester/badge/preview.png"]);
+      const p = (await previewOf(r.id))!;
+      const f = p.fidelity as { verdict: string; score: number; images: { pivot: string; reference: string } };
+      expect(f).toMatchObject({ verdict: "clean", score: 0.8 });
+      const roles = () =>
+        resources
+          .getResource(r.id)
+          .then((d) => Object.fromEntries(d!.assets.map((a) => [a.id, { role: a.role, mime: a.mimeType }])));
+      expect(await roles()).toMatchObject({
+        [f.images.pivot]: { role: "preview-check", mime: "image/png" },
+        [f.images.reference]: { role: "preview-reference", mime: "image/png" },
+      });
+
+      // a new build's screenshot replaces the old one; 21st's image, unchanged, stays
+      shot = second;
+      await (
+        await build.startComponentPreviewBuild(r.id)
+      ).done;
+      const again = ((await previewOf(r.id))!.fidelity as typeof f).images;
+      expect(again.pivot).not.toBe(f.images.pivot);
+      expect(again.reference).toBe(f.images.reference);
+      const now = await roles();
+      expect(now[f.images.pivot]).toBeUndefined();
+      expect(Object.values(now).filter((a) => a.role === "preview-check")).toHaveLength(1);
+
+      // a failed build keeps the report and the pictures of the page still showing
+      build.buildDeps.npmInstall = (async () => {
+        throw new preview.PreviewError("Installing the npm packages failed: E404 fixture");
+      }) as typeof build.buildDeps.npmInstall;
+      try {
+        await (
+          await build.startComponentPreviewBuild(r.id)
+        ).done;
+      } finally {
+        build.buildDeps.npmInstall = installStub;
+      }
+      expect(await previewOf(r.id)).toMatchObject({ status: "failed", fidelity: { images: again } });
+      expect((await roles())[again.pivot]).toMatchObject({ role: "preview-check" });
+    } finally {
+      build.buildDeps.checkPage = async () => ({ errors: [], blocked: [], empty: false });
+      build.buildDeps.referenceImage = async () => ({ note: "There is no 21st preview image to compare with." });
+    }
   });
 
   it("supplies shadcn's lib/utils when a component imports it and didn't save it", async () => {

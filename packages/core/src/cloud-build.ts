@@ -119,6 +119,7 @@ const jobKeys = (id: string) => ({
   desktop: `build-jobs/${id}/desktop.png`,
   mobile: `build-jobs/${id}/mobile.png`,
   video: `build-jobs/${id}/video.webm`,
+  check: `build-jobs/${id}/check.png`,
 });
 
 /** A finished cloud build: its page, and PIVOT's pictures of it when the job asked for them and they were taken. */
@@ -128,6 +129,8 @@ export interface CloudBuildOutput {
   recordError?: string;
   /** (added 2026-12-09) How far the page may be from 21st's preview (fidelity.ts); a component's build only. */
   fidelity?: FidelityReport;
+  /** The pictures behind it: PIVOT's screenshot as checked, and 21st's image when PIVOT could read it. */
+  checkShots?: { pivot?: Buffer; reference?: Buffer };
 }
 
 function r2Store(): R2Store {
@@ -181,6 +184,9 @@ export async function startCloudBuild(
             mobile: await store.presign(keys.mobile, "PUT", { expiresIn: LINK_SECONDS, contentType: SHOT_TYPE }),
             video: await store.presign(keys.video, "PUT", { expiresIn: LINK_SECONDS, contentType: VIDEO_TYPE }),
           }
+        : {}),
+      ...(opts.check
+        ? { check: await store.presign(keys.check, "PUT", { expiresIn: LINK_SECONDS, contentType: SHOT_TYPE }) }
         : {}),
     },
     ...(opts.check ? { check: opts.check } : {}),
@@ -271,6 +277,10 @@ export async function awaitCloudBuild(id: string, cfg: CloudConfig, startedAt: D
           else out.recordError = "The cloud build's pictures are missing from R2.";
         } else if (result.recordError) out.recordError = result.recordError;
         if (result.fidelity) out.fidelity = result.fidelity;
+        if (result.checkShot) {
+          const shot = await store.get(keys.check);
+          if (shot) out.checkShots = { pivot: shot };
+        }
         return out;
       }
       if (Date.now() > deadline) {

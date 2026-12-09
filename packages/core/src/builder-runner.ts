@@ -101,12 +101,17 @@ export async function runWireJob(jobUrl: string, opts: RunnerOptions): Promise<W
         const file = path.join(opts.workDir, "__pivot_check.html");
         await fs.writeFile(file, page);
         const ref = await referenceImage(f, wire.check.reference);
-        done.fidelity = await fidelityOf(job.files, page.toString("utf8"), file, {
+        const checked = await fidelityOf(job.files, page.toString("utf8"), file, {
           reference: ref.reference,
           referenceNote: ref.note,
           channel: process.env.PIVOT_RECORD_CHANNEL || undefined,
           page: opts.checkPage,
         });
+        done.fidelity = checked.report;
+        if (checked.shot && wire.upload.check) {
+          await upload(f, wire.upload.check, checked.shot, SHOT_TYPE);
+          done.checkShot = checked.shot.byteLength;
+        }
       } catch (err) {
         console.error("[pivot] the fidelity check failed:", err instanceof Error ? err.message : err);
       }

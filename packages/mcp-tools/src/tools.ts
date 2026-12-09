@@ -25,6 +25,7 @@ import {
   type SearchHit,
 } from "@pivot/core/types";
 import { imageTokens, type ImagePart } from "./images";
+import { previewCheckImages } from "./preview-check";
 import { ToolError, type PivotSource } from "./source";
 
 // The PIVOT MCP tools, independent of transport: a server registers TOOLS and calls runTool with its PivotSource.
@@ -569,10 +570,10 @@ const listFacets: PivotTool<Record<string, never>> = {
 const imagesInput = {
   id: idInput.id,
   which: z
-    .enum(["cover", "fullpage", "all", "keyframes", "states", "motion", "shots"])
+    .enum(["cover", "fullpage", "all", "keyframes", "states", "motion", "shots", "preview"])
     .optional()
     .describe(
-      "cover: the first screen as saved (default). fullpage: the whole page, top to bottom, in slices. all: both. keyframes: stills from PIVOT's scroll recording, in scroll order (motion evidence). states: stills of interaction states. motion: filmstrips of motion-table items (the frames of one motion, cropped to where it happens, side by side with their times); pass item for one. shots: the screenshots of one of the owner's saved designs (desktop and phone), to compare a rebuild with.",
+      "cover: the first screen as saved (default). fullpage: the whole page, top to bottom, in slices. all: both. keyframes: stills from PIVOT's scroll recording, in scroll order (motion evidence). states: stills of interaction states. motion: filmstrips of motion-table items (the frames of one motion, cropped to where it happens, side by side with their times); pass item for one. shots: the screenshots of one of the owner's saved designs (desktop and phone), to compare a rebuild with. preview: for a saved 21st component, 21st's preview picture and PIVOT's preview as its check saw it, to compare before building (get_saved_component gives the check).",
     ),
   item: z
     .string()
@@ -627,6 +628,7 @@ const getReferenceImages: PivotTool<typeof imagesInput> = {
     }
     if (which === "motion") return motionStrips(source, r, item, fromSlice, maxImages);
     if (which === "shots") return designShots(source, r, fromSlice, maxImages);
+    if (which === "preview") return previewCheckImages(source, r);
     if (which === "keyframes" || which === "states") {
       const motion = motionEvidenceOf(r);
       const total = which === "keyframes" ? motion.keyframesTotal : motion.statesTotal;

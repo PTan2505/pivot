@@ -514,6 +514,13 @@ export type AssetRole =
   | "preview-shot"
   /** PIVOT's own short video of a built preview (WebM), taken with the screenshots. */
   | "preview-video"
+  /**
+   * (added 2026-12-09) PIVOT's screenshot of a component's preview as the fidelity check saw it: light theme, at the
+   * size of 21st's image (`meta.component.preview.fidelity.images.pivot`).
+   */
+  | "preview-check"
+  /** (added 2026-12-09) 21st's own preview image of a component, kept to compare with (`fidelity.images.reference`). */
+  | "preview-reference"
   /** One of a saved design's own files that isn't code (SVG, font, model, image); its path is in `meta.myDesign.assets`. */
   | "design-asset"
   /** A screenshot of a saved design as it looked when saved (`meta.viewport` on the link's asset: desktop or mobile). */
@@ -1323,6 +1330,11 @@ export interface FidelityReport {
   reference?: { width: number; height: number };
   /** Why the page couldn't be checked, or why there is no score. */
   note?: string;
+  /**
+   * (added 2026-12-09) The two pictures behind it, as assets of the component: PIVOT's screenshot of the page as checked
+   * (role `preview-check`) and 21st's preview image (role `preview-reference`), when each was there.
+   */
+  images?: { pivot?: string; reference?: string };
   checkedAt: string;
 }
 

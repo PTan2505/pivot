@@ -526,7 +526,15 @@ export interface WireJob {
   version: typeof WIRE_VERSION;
   id: string;
   job: Omit<BuildJob, "binary"> & { binary?: { path: string; data: string }[] };
-  upload: { page: string; result: string; desktop?: string; mobile?: string; video?: string };
+  upload: {
+    page: string;
+    result: string;
+    desktop?: string;
+    mobile?: string;
+    video?: string;
+    /** (added 2026-12-09) Where the fidelity check's screenshot goes (PNG), with `check`. */
+    check?: string;
+  };
   /**
    * (added 2026-12-09) Check the built component against 21st's preview (fidelity.ts): `reference` is that image's
    * link on cdn.21st.dev. A builder from before this ignores it, and its result has no `fidelity`.
@@ -546,6 +554,8 @@ export type WireResult =
       recorded?: { desktop: number; mobile: number; video: number };
       recordError?: string;
       fidelity?: FidelityReport;
+      /** The bytes of the check's screenshot, uploaded to `upload.check`. */
+      checkShot?: number;
     }
   | { ok: false; error: string; ms: number };
 
