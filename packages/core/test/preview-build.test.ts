@@ -38,6 +38,8 @@ beforeAll(async () => {
   server = await import("../src/preview-server");
   resources = await import("../src/resources");
   db = await import("../src/db/client");
+  // the fidelity check's browser step: a test of its own drives Chromium (fidelity.test.ts)
+  build.buildDeps.checkPage = async () => ({ errors: [], blocked: [], empty: false });
   // offline npm: React and React DOM from this checkout, and a fake package standing in for an npm dependency
   build.buildDeps.npmInstall = async (dir: string) => {
     installs.push(dir);

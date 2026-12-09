@@ -56,6 +56,7 @@ export async function setComponentPreview(
     runner?: PreviewState["runner"];
     recording?: PreviewRecording;
     recordError?: string;
+    fidelity?: PreviewState["fidelity"];
   } = {},
 ) {
   const data = Buffer.isBuffer(html) ? html : Buffer.from(html, "utf8");
@@ -110,6 +111,7 @@ export async function setComponentPreview(
     ...(opts.runner ? { runner: opts.runner } : {}),
     ...(recording ? { recording } : {}),
     ...(opts.recordError ? { recordError: opts.recordError.slice(0, 600) } : {}),
+    ...(opts.fidelity ? { fidelity: opts.fidelity } : {}),
   };
   await db
     .update(resources)

@@ -601,11 +601,11 @@ var require_boolbase = __commonJS({
 });
 
 // src/builder-main.ts
-import path4 from "node:path";
+import path5 from "node:path";
 
 // src/builder-runner.ts
 import fs3 from "node:fs/promises";
-import path3 from "node:path";
+import path4 from "node:path";
 
 // src/build-page.ts
 import { spawn } from "node:child_process";
@@ -15365,6 +15365,9 @@ function decodeJob(wire) {
   };
 }
 
+// src/fidelity.ts
+import path3 from "node:path";
+
 // src/record-page.ts
 import fs2 from "node:fs/promises";
 import path2 from "node:path";
@@ -15452,8 +15455,289 @@ async function recordPage(htmlFile, workDir, opts = {}) {
   }
 }
 
+// src/fidelity.ts
+var FIDELITY_LIMITS = { errors: 5, errorChars: 200, classes: 20, vars: 20, hosts: 10 };
+var DEFAULT_FRAME = { width: 1280, height: 800 };
+var EMPTY_SHARE = 0.05;
+var SCRIPT2 = /\.(?:tsx|ts|jsx|js|mjs|cjs)$/;
+var STRING = /"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g;
+var CLASSY = /^!?-?(?:[a-z@*]|\[|\()[^\s]*$/;
+var MARKERS = /* @__PURE__ */ new Set(["group", "peer", "dark", "light", "not-prose"]);
+var ROOTS = "bg text border rounded p px py pt pr pb pl ps pe m mx my mt mr mb ml ms me w h size min-w min-h max-w max-h flex grid gap space col row items justify content self place order grow shrink basis font leading tracking line-clamp shadow ring outline opacity z inset top right bottom left start end translate rotate scale skew origin transition duration delay ease animate overflow object aspect fill stroke divide from via to decoration underline cursor select pointer-events backdrop blur brightness contrast grayscale saturate drop-shadow mask columns break box whitespace list accent caret scroll snap touch will-change appearance resize perspective transform filter mix-blend bg-blend indent align sr hyphens wrap float clear isolation auto-cols auto-rows grid-cols grid-rows field-sizing".split(" ");
+var STANDALONE = new Set(
+  "block inline inline-block inline-flex inline-grid hidden contents table flow-root static fixed absolute relative sticky visible invisible collapse truncate italic not-italic underline overline line-through no-underline uppercase lowercase capitalize normal-case antialiased subpixel-antialiased sr-only not-sr-only isolate container grow shrink".split(" ")
+);
+function utilityOf(token) {
+  let depth = 0;
+  let cut = 0;
+  for (let i = 0; i < token.length; i++) {
+    const c = token[i];
+    if (c === "[" || c === "(") depth++;
+    else if (c === "]" || c === ")") depth = Math.max(0, depth - 1);
+    else if (c === ":" && depth === 0) cut = i + 1;
+  }
+  return token.slice(cut).replace(/^!|!$/g, "").replace(/^-/, "");
+}
+function isUtility(token) {
+  const u = utilityOf(token).split("/")[0];
+  if (u.startsWith("[")) return true;
+  return STANDALONE.has(u) || ROOTS.some((r) => u === r || u.startsWith(r + "-"));
+}
+function classSelector(token) {
+  return "." + token.replace(/[^\w-]/g, (c) => "\\" + c);
+}
+function cssOf(html3) {
+  const parts = [];
+  for (const m of html3.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) parts.push(m[1]);
+  for (const m of html3.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi))
+    for (const s of m[1].matchAll(STRING)) {
+      const t = s[1] ?? s[2] ?? s[3] ?? "";
+      if (t.includes("{") && t.includes("}") && t.includes(":")) parts.push(t);
+    }
+  return parts.join("\n");
+}
+function hasSelector(css2, selector) {
+  for (let i = css2.indexOf(selector); i >= 0; i = css2.indexOf(selector, i + 1)) {
+    const next2 = css2[i + selector.length];
+    if (next2 === void 0 || !/[\w\\-]/.test(next2)) return true;
+  }
+  return false;
+}
+function unstyledClasses(files, html3) {
+  const css2 = cssOf(html3);
+  const out = /* @__PURE__ */ new Set();
+  const styled = (t) => MARKERS.has(t.split("/")[0]) || hasSelector(css2, classSelector(t));
+  for (const f of files) {
+    if (!SCRIPT2.test(f.path)) continue;
+    for (const m of f.code.matchAll(STRING)) {
+      const text3 = (m[1] ?? m[2] ?? m[3] ?? "").replace(/\$\{[^}]*\}/g, " ");
+      const words = [...new Set(text3.split(/\s+/).filter((t) => t && CLASSY.test(t) && !/[-:]$/.test(t)))];
+      if (words.length < 2) continue;
+      const missing = words.filter((t) => !styled(t));
+      const found = words.length - missing.length;
+      if (found < 2 || found / words.length < 0.5) continue;
+      for (const t of missing) if (isUtility(t)) out.add(t);
+    }
+  }
+  return [...out].slice(0, FIDELITY_LIMITS.classes);
+}
+var VAR_USE = /var\(\s*(--[\w-]+)\s*\)|-\((?:[\w-]+:)?(--[\w-]+)\)/g;
+var VAR_DEF = /(?:^|[\s{;,(["'`])(--[\w-]+)["'`\]]?\s*:|setProperty\(\s*["'`](--[\w-]+)|["'`](--[\w-]+)["'`]/g;
+function undefinedVars(files, html3) {
+  const defined = /* @__PURE__ */ new Set();
+  for (const text3 of [html3, ...files.map((f) => f.code)])
+    for (const m of text3.matchAll(VAR_DEF)) defined.add(m[1] ?? m[2] ?? m[3]);
+  const out = /* @__PURE__ */ new Set();
+  for (const f of files)
+    for (const m of f.code.matchAll(VAR_USE)) {
+      const v = m[1] ?? m[2];
+      if (!v.startsWith("--tw-") && !defined.has(v)) out.add(v);
+    }
+  return [...out].slice(0, FIDELITY_LIMITS.vars);
+}
+var SIZE_OF = `(src) => new Promise((ok, no) => {
+  const i = new Image();
+  i.onload = () => ok({ width: i.naturalWidth, height: i.naturalHeight });
+  i.onerror = () => no(new Error("unreadable image"));
+  i.src = src;
+})`;
+var COMPARE = `async ({ shot, ref, emptyShare }) => {
+  const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("unreadable image")); i.src = src; });
+  const read = (img) => {
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0);
+    return { c, d: g.getImageData(0, 0, c.width, c.height).data };
+  };
+  // a thin frame along the edges (21st draws a dashed one on some pictures) is left out: the scan starts 1% in, and
+  // the background is the colour found there
+  const box = ({ c, d }) => {
+    const w = c.width, h = c.height, m = Math.round(Math.min(w, h) * 0.01) + 2;
+    const b = (m * w + m) * 4;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = m; y < h - m; y += 2) for (let x = m; x < w - m; x += 2) {
+      const i = (y * w + x) * 4;
+      if (Math.max(Math.abs(d[i] - d[b]), Math.abs(d[i + 1] - d[b + 1]), Math.abs(d[i + 2] - d[b + 2])) > 18) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+    return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  };
+  const thumb = (p, b) => {
+    const t = document.createElement("canvas"); t.width = 96; t.height = 72;
+    const g = t.getContext("2d");
+    g.drawImage(p.c, b.x, b.y, b.w, b.h, 0, 0, 96, 72);
+    const d = g.getImageData(0, 0, 96, 72).data, out = new Float64Array(96 * 72);
+    for (let i = 0; i < out.length; i++) out[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+    return out;
+  };
+  const ssim = (a, b) => {
+    const n = a.length; let ma = 0, mb = 0;
+    for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; }
+    ma /= n; mb /= n;
+    let va = 0, vb = 0, cov = 0;
+    for (let i = 0; i < n; i++) { va += (a[i] - ma) ** 2; vb += (b[i] - mb) ** 2; cov += (a[i] - ma) * (b[i] - mb); }
+    va /= n; vb /= n; cov /= n;
+    const c1 = (0.01 * 255) ** 2, c2 = (0.03 * 255) ** 2;
+    return ((2 * ma * mb + c1) * (2 * cov + c2)) / ((ma * ma + mb * mb + c1) * (va + vb + c2));
+  };
+  const s = read(await load(shot));
+  const sb = box(s);
+  const empty = !sb || (sb.w * sb.h) / (s.c.width * s.c.height) < emptyShare;
+  if (!ref || !sb) return { empty };
+  const r = read(await load(ref));
+  const rb = box(r);
+  if (!rb) return { empty };
+  return { empty, score: Math.max(0, ssim(thumb(s, sb), thumb(r, rb))) };
+}`;
+function imageType(b) {
+  if (b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP")
+    return "image/webp";
+  if (b[0] === 137 && b[1] === 80) return "image/png";
+  if (b[0] === 255 && b[1] === 216) return "image/jpeg";
+  return null;
+}
+async function checkPage(htmlFile, opts = {}) {
+  const { chromium } = await import("playwright");
+  const browser = await chromium.launch(opts.channel ? { channel: opts.channel } : {});
+  try {
+    const blank = await browser.newPage();
+    const type = opts.reference && imageType(opts.reference);
+    const refUrl = type ? `data:${type};base64,${opts.reference.toString("base64")}` : null;
+    let note;
+    let reference;
+    if (opts.reference && !refUrl) note = "21st's preview image isn't a WebP, PNG or JPEG.";
+    if (refUrl)
+      reference = await blank.evaluate(`(${SIZE_OF})(${JSON.stringify(refUrl)})`).then(
+        (r) => r,
+        () => {
+          note = "21st's preview image couldn't be read.";
+          return void 0;
+        }
+      );
+    const dpr = reference && reference.width > 1400 ? 2 : 1;
+    const viewport = reference ? { width: Math.round(reference.width / dpr), height: Math.round(reference.height / dpr) } : DEFAULT_FRAME;
+    const ctx = await browser.newContext({ viewport, deviceScaleFactor: dpr, colorScheme: "light" });
+    const blocked = /* @__PURE__ */ new Map();
+    await ctx.route("**/*", (r) => {
+      const url2 = r.request().url();
+      if (/^(file|data|blob):/.test(url2)) return r.continue();
+      let host = "";
+      try {
+        host = new URL(url2).host;
+      } catch {
+      }
+      host ||= url2.slice(0, 60);
+      blocked.set(host, (blocked.get(host) ?? 0) + 1);
+      return r.abort("blockedbyclient");
+    });
+    await ctx.addInitScript(READY_LISTENER);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => {
+      if (m.type() === "error" && !/^Failed to load resource/.test(m.text())) errors.push(m.text());
+    });
+    await page.goto(`file://${path3.resolve(htmlFile)}?theme=light`, { waitUntil: "load", timeout: 3e4 });
+    await page.waitForFunction("window.__pivotReady === true", null, { timeout: 15e3 }).catch(() => {
+    });
+    await page.evaluate(`(${SETTLE})([${SETTLE_QUIET_MS}, ${SETTLE_MAX_MS}])`).catch(() => {
+    });
+    const shot = await page.screenshot({ type: "png" });
+    await ctx.close();
+    const args = { shot: `data:image/png;base64,${shot.toString("base64")}`, ref: reference ? refUrl : null };
+    const measured = await blank.evaluate(
+      `(${COMPARE})(${JSON.stringify({ ...args, emptyShare: EMPTY_SHARE })})`
+    );
+    if (reference && measured.score === void 0) note ??= "Nothing to compare: one of the two pictures is blank.";
+    return {
+      errors: errors.slice(0, FIDELITY_LIMITS.errors).map((e) => e.slice(0, FIDELITY_LIMITS.errorChars)),
+      blocked: [...blocked].map(([host, count]) => ({ host, count })).sort((a, b) => b.count - a.count).slice(0, FIDELITY_LIMITS.hosts),
+      empty: measured.empty,
+      ...measured.score !== void 0 ? { score: Math.round(measured.score * 1e3) / 1e3 } : {},
+      ...reference ? { reference } : {},
+      ...note ? { note } : {}
+    };
+  } finally {
+    await browser.close();
+  }
+}
+var plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+function fidelityReasons(s) {
+  const out = [];
+  if (s.errors.length) out.push(`The page threw ${plural(s.errors.length, "error")}: ${s.errors[0]}`);
+  if (s.blocked.length) {
+    const n = s.blocked.reduce((a, b) => a + b.count, 0);
+    out.push(
+      `${plural(n, "request")} refused, since the preview has no network: ${s.blocked.map((b) => `${b.host} (${b.count})`).join(", ")}.`
+    );
+  }
+  if (s.unstyled.length)
+    out.push(`${plural(s.unstyled.length, "class", "classes")} produced no CSS: ${s.unstyled.join(", ")}.`);
+  if (s.undefinedVars.length)
+    out.push(
+      `${plural(s.undefinedVars.length, "CSS variable")} used but never defined: ${s.undefinedVars.join(", ")}.`
+    );
+  if (s.empty) out.push("The preview rendered almost nothing.");
+  return out;
+}
+async function fidelityOf(files, html3, htmlFile, opts = {}) {
+  const unstyled = unstyledClasses(files, html3);
+  const vars = undefinedVars(files, html3);
+  let seen = null;
+  let note = opts.referenceNote;
+  try {
+    seen = await (opts.page ?? checkPage)(htmlFile, { reference: opts.reference, channel: opts.channel });
+    note = seen.note ?? note;
+  } catch (err) {
+    note = `The page couldn't be opened to check it: ${(err instanceof Error ? err.message : String(err)).slice(0, 200)}`;
+  }
+  const signals = {
+    errors: seen?.errors ?? [],
+    blocked: seen?.blocked ?? [],
+    unstyled,
+    undefinedVars: vars,
+    empty: seen?.empty ?? false
+  };
+  const reasons = fidelityReasons(signals);
+  return {
+    verdict: reasons.length ? "check" : seen ? "clean" : "unknown",
+    reasons,
+    signals,
+    ...seen?.score !== void 0 ? { score: seen.score } : {},
+    ...seen?.reference ? { reference: seen.reference } : {},
+    ...note ? { note } : {},
+    checkedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+}
+var REFERENCE_HOST = "cdn.21st.dev";
+var MAX_REFERENCE_BYTES = 6 * 1024 * 1024;
+function isReferenceUrl(url2) {
+  if (!url2) return false;
+  try {
+    const u = new URL(url2);
+    return u.protocol === "https:" && u.hostname === REFERENCE_HOST;
+  } catch {
+    return false;
+  }
+}
+
 // src/builder-runner.ts
 var ERROR_CHARS = 1200;
+async function referenceImage(f, url2) {
+  if (!url2) return { note: "There is no 21st preview image to compare with." };
+  if (!isReferenceUrl(url2)) return { note: "The 21st preview image's link isn't on cdn.21st.dev." };
+  try {
+    const res = await f(url2, { signal: AbortSignal.timeout(15e3) });
+    if (!res.ok) return { note: `21st's preview image didn't load (HTTP ${res.status}).` };
+    const body = Buffer.from(await res.arrayBuffer());
+    if (body.byteLength > MAX_REFERENCE_BYTES) return { note: "21st's preview image is over 6 MB." };
+    return { reference: body };
+  } catch {
+    return { note: "21st's preview image didn't load." };
+  }
+}
 async function upload(f, url2, body, type) {
   const res = await f(url2, { method: "PUT", body: new Uint8Array(body), headers: { "Content-Type": type } });
   if (!res.ok) throw new Error(`Uploading to R2 failed (HTTP ${res.status}).`);
@@ -15468,7 +15752,8 @@ async function runWireJob(jobUrl, opts) {
     throw new Error(`This builder reads job version ${WIRE_VERSION}; update it with pivot-studio builder setup.`);
   let result;
   try {
-    const page = Buffer.from(await runBuildJob(opts.workDir, decodeJob(wire.job), opts.npmInstall), "utf8");
+    const job = decodeJob(wire.job);
+    const page = Buffer.from(await runBuildJob(opts.workDir, job, opts.npmInstall), "utf8");
     if (page.byteLength > MAX_PAGE_BYTES) throw new Error("The built preview is over 5 MB; PIVOT doesn't keep it.");
     await upload(f, wire.upload.page, page, PAGE_TYPE);
     const done = { ok: true, bytes: page.byteLength, ms: Date.now() - started };
@@ -15476,7 +15761,7 @@ async function runWireJob(jobUrl, opts) {
     const { desktop, mobile, video } = wire.upload;
     if (desktop && mobile && video) {
       try {
-        const file = path3.join(opts.workDir, "__pivot_page.html");
+        const file = path4.join(opts.workDir, "__pivot_page.html");
         await fs3.writeFile(file, page);
         const record = opts.record ?? ((html3, dir) => recordPage(html3, dir, { channel: process.env.PIVOT_RECORD_CHANNEL || void 0 }));
         const r = await record(file, opts.workDir);
@@ -15489,6 +15774,22 @@ async function runWireJob(jobUrl, opts) {
         done.recorded = { desktop: r.desktop.byteLength, mobile: r.mobile.byteLength, video: r.video.byteLength };
       } catch (err) {
         done.recordError = (err instanceof Error ? err.message : String(err)).slice(0, ERROR_CHARS);
+      }
+      done.ms = Date.now() - started;
+    }
+    if (wire.check && job.kind === "component") {
+      try {
+        const file = path4.join(opts.workDir, "__pivot_check.html");
+        await fs3.writeFile(file, page);
+        const ref = await referenceImage(f, wire.check.reference);
+        done.fidelity = await fidelityOf(job.files, page.toString("utf8"), file, {
+          reference: ref.reference,
+          referenceNote: ref.note,
+          channel: process.env.PIVOT_RECORD_CHANNEL || void 0,
+          page: opts.checkPage
+        });
+      } catch (err) {
+        console.error("[pivot] the fidelity check failed:", err instanceof Error ? err.message : err);
       }
       done.ms = Date.now() - started;
     }
@@ -15509,7 +15810,7 @@ if (!url) {
   console.error("PIVOT_JOB_URL is not set: this script runs from the builder workflow.");
   process.exit(1);
 }
-runWireJob(url, { workDir: path4.resolve("work") }).then(
+runWireJob(url, { workDir: path5.resolve("work") }).then(
   (r) => console.log(r.ok ? `Built the preview (${r.bytes} bytes, ${r.ms} ms).` : `The build failed: ${r.error}`),
   (err) => {
     console.error(err instanceof Error ? err.message : err);

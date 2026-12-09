@@ -1293,6 +1293,37 @@ export interface PreviewState {
   recording?: { desktop: string; mobile: string; video: string };
   /** Why this build has no pictures, when taking them failed (the build itself is fine). */
   recordError?: string;
+  /** (added 2026-12-09) How far this build may be from 21st's own preview (`fidelity.ts`); components only. */
+  fidelity?: FidelityReport;
+}
+
+/** What a component's build tells about its look (`fidelity.ts`, docs/preview-fidelity-plan.md Phase 1). */
+export interface FidelitySignals {
+  /** Errors the page threw or logged while it loaded (the first few, trimmed). */
+  errors: string[];
+  /** Requests the preview's no-network rule refused, by host. */
+  blocked: { host: string; count: number }[];
+  /** Classes in the code's class strings that produced no CSS. */
+  unstyled: string[];
+  /** CSS variables the code reads (with no fallback) that nothing defines. */
+  undefinedVars: string[];
+  /** The page rendered almost nothing: its content covers under 5% of the frame. */
+  empty: boolean;
+}
+
+export interface FidelityReport {
+  /** `check`: at least one signal (see `reasons`); `clean`: none; `unknown`: the page couldn't be opened to check it. */
+  verdict: "clean" | "check" | "unknown";
+  /** Each signal in plain words. */
+  reasons: string[];
+  signals: FidelitySignals;
+  /** Similarity to 21st's preview image (0 to 1), light theme at that image's size; it explains, it never decides. */
+  score?: number;
+  /** The size of 21st's preview image the score compared with. */
+  reference?: { width: number; height: number };
+  /** Why the page couldn't be checked, or why there is no score. */
+  note?: string;
+  checkedAt: string;
 }
 
 // ---- My designs (added 2026-11-24, docs/my-designs-plan.md) -----------------------------------------------------

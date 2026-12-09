@@ -10,6 +10,7 @@ import path from "node:path";
 import * as cheerio from "cheerio";
 import { importedPackages } from "./imports";
 import { PreviewError } from "./preview-error";
+import type { FidelityReport } from "./types";
 
 /** A code file to build from: a component's or a saved design's. */
 export type BuildFile = { path: string; role: string; code: string };
@@ -526,6 +527,11 @@ export interface WireJob {
   id: string;
   job: Omit<BuildJob, "binary"> & { binary?: { path: string; data: string }[] };
   upload: { page: string; result: string; desktop?: string; mobile?: string; video?: string };
+  /**
+   * (added 2026-12-09) Check the built component against 21st's preview (fidelity.ts): `reference` is that image's
+   * link on cdn.21st.dev. A builder from before this ignores it, and its result has no `fidelity`.
+   */
+  check?: { reference?: string };
 }
 
 /**
@@ -539,6 +545,7 @@ export type WireResult =
       ms: number;
       recorded?: { desktop: number; mobile: number; video: number };
       recordError?: string;
+      fidelity?: FidelityReport;
     }
   | { ok: false; error: string; ms: number };
 

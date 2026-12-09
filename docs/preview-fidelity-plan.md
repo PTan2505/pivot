@@ -1,0 +1,110 @@
+# Preview fidelity: know when a component's preview doesn't look like 21st's
+
+Approved on 2026-12-09 with the recommended answers below. Phase 1 built on 2026-12-09 (see Progress).
+
+## Why
+
+The owner wants PIVOT's preview of a saved 21st.dev component to look like the preview on 21st.dev. On 2026-12-09 two components the owner picked (Rail Panel Sidebar, Chat Sidebar) rendered differently: one with its columns stacked, one with no colours and then no preview at all. #186 fixed the four causes, and an audit of the five saved components showed the first cause in three of them. Each was found only because the owner noticed.
+
+PIVOT can't promise that every preview matches, because some differences come from things PIVOT doesn't control:
+
+- 21st renders in its own sandbox, with its own fonts, theme and frame size.
+- 21st's image is sometimes taken in the middle of an animation, or inside 21st's dashed frame.
+- PIVOT's preview has no network on purpose (third-party code), so remote images and web fonts don't load.
+
+What PIVOT can do is **notice a difference as soon as a build finishes** and say so to the owner and to the agent, before the component is built into a project. It should also catch a regression in the build itself before it ships.
+
+## What a pixel score can and can't do (tried on 2026-12-09)
+
+A prototype rendered each preview in the light theme at the size of 21st's image, trimmed both pictures to their content, and compared small grey thumbnails (SSIM):
+
+| Component          | Before #186                 | After #186 |
+| ------------------ | --------------------------- | ---------- |
+| Rail Panel Sidebar | 0.714                       | 0.825      |
+| Chat Sidebar       | 0.002 (no colours, trimmed) | 0.322      |
+
+The score ranks a broken build below a fixed one, but its level depends too much on the component to set one threshold. So the score only orders and explains. **Deterministic signals** decide when PIVOT warns, and **the agent looks at both pictures**, which it already can.
+
+## Phase 1: signals from every build
+
+Recorded on the preview state (`meta.component.preview.fidelity`), on local and cloud builds alike. This covers the build in `build-page.ts` and the pictures in `record-page.ts`, so the cloud builder gets the same code through `builder/build.mjs`.
+
+Signals:
+
+- **Runtime errors:** `pageerror` and `console.error` while the page loads and settles (first 5, trimmed).
+- **Blocked requests:** URLs the preview's no-network rule refused (images, fonts, scripts), by host.
+- **Unstyled classes:** class candidates that look like Tailwind (a utility prefix, a variant, or brackets) but produced no CSS. Tailwind already says which candidates it used, so this is the list it didn't.
+- **Undefined CSS variables:** `undefinedCssVars` already finds them on save. The build records them too.
+- **Empty or tiny render:** the settled page's content box is under 5% of the frame, or the page shows one colour.
+- **Score:** the comparison above, when 21st's image can be read, in the light theme at the image's size. It is shown as a number and never decides alone.
+
+The verdict is one of:
+
+- `clean`: no signal;
+- `check`: at least one signal, each listed in plain words ("3 classes produced no CSS: `…`", "2 images blocked from images.unsplash.com");
+- `unknown`: no 21st image, or the build failed.
+
+## Phase 2: tell the agent and the owner
+
+- **MCP:**
+  - `save_component` and `get_saved_component` return the verdict, its signals, and links to both pictures (PIVOT's light screenshot at 21st's size, and 21st's image).
+  - the two pictures themselves, as images, the way `get_reference_images` returns a reference's screenshots, so the agent can look at them.
+  - On `check`, the result says: look at both pictures before building, and tell the user what differs.
+- **Skill** (`pivot:design` §9 step 3, the code review): one more step. Compare PIVOT's preview with 21st's image, and on `check` name the differences to the user before the first edit to the project. A difference the build can't explain is reported, not hidden.
+- **UI, component page:** a quiet line under the preview when the verdict is `check` (for example "Looks different from 21st's preview · 3 classes unstyled"), opening a side-by-side view of the two pictures with the signals listed. This is a new UI element, so it goes through the design workflow first: mockups in PIVOT and the owner's approval before any build.
+
+## Phase 3: a regression set
+
+`scripts/qa/preview-fidelity/` builds a fixed set of components and checks their verdicts and scores against stored expectations:
+
+- the five saved components (their code copied into fixtures with their licence noted, or read from a scratch PIVOT);
+- **mutated copies** that must come out as `check`: a class removed from the theme, an arbitrary-value class, a pinned `react`, a blocked image. These need no 21st retrievals.
+
+It runs against a scratch PIVOT only (`scratch-guard.mjs`), before each release, and in CI when Chromium is available there.
+
+## Phase 4: close the gaps the signals find
+
+Each gap is its own small fix, decided from what Phase 1 reports on real components. Known candidates:
+
+- **Registry CSS:** the registry item's `css` and `tailwind` fields (keyframes, custom animations), if 21st returns them. Check what `get_component` gives first; #174 saves every field it gives.
+- **`tw-animate-css`:** for shadcn's `animate-in`, `fade-in`, `zoom-in`… classes.
+- **Remote images:** inline images at build time from a fixed list of hosts. This weakens the no-network rule, so it is the owner's call (see below).
+
+## The owner's decisions (2026-12-09)
+
+1. **On `check`:** warn only. The agent tells the user what differs and goes on; it doesn't stop to ask.
+2. **Remote images:** the preview stays fully offline for now.
+3. **Regression set:** saved components and mutated copies only, no 21st retrievals spent.
+
+## Not in scope
+
+- Matching 21st's frame, fonts and animation timing pixel for pixel.
+- Re-fetching a component from 21st automatically when its preview differs.
+- Changing how a component is built into a project. The project's own design system still decides that (`pivot:design` §9).
+
+## Progress
+
+| Phase                           | State    |
+| ------------------------------- | -------- |
+| 1. Signals from every build     | built    |
+| 2. Tell the agent and the owner | proposed |
+| 3. Regression set               | proposed |
+| 4. Close the gaps               | proposed |
+
+### Phase 1 report (2026-12-09)
+
+- **Built:** `packages/core/src/fidelity.ts` (signals, score, verdict), run after every component build: locally in `preview-build.ts`, on the cloud builder in `builder-runner.ts` (the job's optional `check`, the result's optional `fidelity`). Stored as `meta.component.preview.fidelity`; SPEC §21 "Fidelity check".
+- **Changed from the plan:** unstyled classes are read from the code's class strings against the page's CSS, rather than from Tailwind's unused candidates: Tailwind's candidate list is every token in the code, prose included, so it can't tell a class from a word. Only Tailwind utilities are reported. Undefined variables are found the same way at build time, with the page's CSS counted as a definition. The score's trim leaves out a thin frame along the edges, since 21st draws a dashed one on some pictures.
+- **Tested:** `test/fidelity.test.ts` (12: signals, verdicts, and Chromium on real pages: errors, refused hosts, empty render, score at 1× and 2×); the cloud and local build tests carry the report through.
+- **On scratch** (the five saved components, copied from the real PIVOT by GET, plus a broken copy):
+
+  | Component             | Verdict | Score | Note                                                                          |
+  | --------------------- | ------- | ----- | ----------------------------------------------------------------------------- |
+  | Interactive Accordion | clean   | 0.949 |                                                                               |
+  | Chat Sidebar          | clean   | 0.804 | 0.182 before the edge-frame fix                                               |
+  | Rail Panel Sidebar    | clean   | 0.723 | 0.418 before the edge-frame fix                                               |
+  | Stats Band            | clean   | 0.341 | 21st's picture was taken mid-animation; the build matches                     |
+  | Testimonial Carousel  | check   | 0.297 | 4 avatars from cdn.21st.dev refused: the offline preview shows a broken image |
+  | Rail (broken copy)    | check   | 0.723 | 2 unstyled classes, 1 undefined variable, 1 refused host: all found           |
+
+  The broken copy scores like the real one: the score can't be the judge, as planned.

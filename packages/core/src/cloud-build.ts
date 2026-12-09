@@ -20,6 +20,7 @@ import {
 } from "./build-page";
 import { PreviewError } from "./preview-error";
 import { R2Store, writeStore } from "./storage";
+import type { FidelityReport } from "./types";
 
 export interface CloudConfig {
   /** The builder repo, owner/name. */
@@ -125,6 +126,8 @@ export interface CloudBuildOutput {
   html: string;
   recording?: { desktop: Buffer; mobile: Buffer; video: Buffer };
   recordError?: string;
+  /** (added 2026-12-09) How far the page may be from 21st's preview (fidelity.ts); a component's build only. */
+  fidelity?: FidelityReport;
 }
 
 function r2Store(): R2Store {
@@ -160,7 +163,7 @@ function dispatchError(status: number, cfg: CloudConfig, body: string) {
 export async function startCloudBuild(
   job: BuildJob,
   cfg: CloudConfig,
-  opts: { record?: boolean } = {},
+  opts: { record?: boolean; check?: { reference?: string } } = {},
 ): Promise<string> {
   const store = r2Store();
   const id = randomUUID();
@@ -180,6 +183,7 @@ export async function startCloudBuild(
           }
         : {}),
     },
+    ...(opts.check ? { check: opts.check } : {}),
   };
   const body = Buffer.from(JSON.stringify(wire), "utf8");
   if (body.byteLength > MAX_JOB_BYTES) throw new PreviewError("The build's files are over 100 MB together.");
@@ -266,6 +270,7 @@ export async function awaitCloudBuild(id: string, cfg: CloudConfig, startedAt: D
           if (desktop && mobile && video) out.recording = { desktop, mobile, video };
           else out.recordError = "The cloud build's pictures are missing from R2.";
         } else if (result.recordError) out.recordError = result.recordError;
+        if (result.fidelity) out.fidelity = result.fidelity;
         return out;
       }
       if (Date.now() > deadline) {
