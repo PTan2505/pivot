@@ -29,7 +29,7 @@ export interface Recording {
 }
 
 // runs in the page: true once it has settled, false when SETTLE_MAX_MS ran out first
-const SETTLE = `async ([quietMs, maxMs]) => {
+export const SETTLE = `async ([quietMs, maxMs]) => {
   const start = performance.now();
   let last = start;
   const seen = new MutationObserver(() => { last = performance.now(); });
@@ -51,7 +51,7 @@ const SETTLE = `async ([quietMs, maxMs]) => {
 }`;
 
 // the built page posts this when it has rendered (build-page.ts): at the top level it lands on the page itself
-const READY_LISTENER = `window.addEventListener("message", (e) => {
+export const READY_LISTENER = `window.addEventListener("message", (e) => {
   if (e.data && e.data.type === "21st-preview-ready") window.__pivotReady = true;
 });`;
 
