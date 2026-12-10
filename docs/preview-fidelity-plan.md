@@ -1,6 +1,6 @@
 # Preview fidelity: know when a component's preview doesn't look like 21st's
 
-Approved on 2026-12-09 with the recommended answers below. Phase 1 built on 2026-12-09; Phase 2 built the same day: its MCP and skill parts, then its UI from the owner's approved design (see Progress).
+Approved on 2026-12-09 with the recommended answers below. Phase 1 built on 2026-12-09; Phase 2 built the same day: its MCP and skill parts, then its UI from the owner's approved design. Phase 3 built on 2026-12-10 (see Progress).
 
 ## Why
 
@@ -84,12 +84,12 @@ Each gap is its own small fix, decided from what Phase 1 reports on real compone
 
 ## Progress
 
-| Phase                           | State                                                |
-| ------------------------------- | ---------------------------------------------------- |
-| 1. Signals from every build     | built                                                |
-| 2. Tell the agent and the owner | MCP and skill built; UI waits for an approved design |
-| 3. Regression set               | proposed                                             |
-| 4. Close the gaps               | proposed                                             |
+| Phase                           | State    |
+| ------------------------------- | -------- |
+| 1. Signals from every build     | built    |
+| 2. Tell the agent and the owner | built    |
+| 3. Regression set               | built    |
+| 4. Close the gaps               | proposed |
 
 ### Phase 1 report (2026-12-09)
 
@@ -121,3 +121,14 @@ Each gap is its own small fix, decided from what Phase 1 reports on real compone
 - **Designed** in PIVOT (design session `877495cf`, `pivot:redesign`, Major): three directions after `ui-ux-pro-max` and `animate` reviewed the brief (the wipe direction was dropped: the signals aren't visual and 21st's picture can be mid-animation). The owner approved version 3, "Inspector row, dialog".
 - **Built:** `PreviewCheckRow` and its dialog in `apps/web/src/components/component-detail.tsx`, placed after PIVOT's scan row by `resource-detail.tsx`. The line under the preview from the plan became an inspector row, as approved. SPEC §21 "For the owner", DESIGN.md "Component page".
 - **Checked on scratch** (Playwright, real clicks and keys): the broken Rail copy shows "May differ from 21st's preview · 4 signals"; Compare opens both pictures (1164 × 872 each) and three rows; Escape and the scrim close it and focus returns to Compare; no layout shift, no horizontal scroll at 1440, 768, 390 and 320; Compare and × are 44px tall on phones; a picture that fails to load keeps its slot; a `clean` component shows no row; with reduced motion the dialog appears at once.
+
+### Phase 3 report (2026-12-10)
+
+- **Built:** `scripts/qa/preview-fidelity/` (`run.mjs`, `fixtures.mjs`, `compare.mjs`, `library.json`). It saves or rebuilds each component on a scratch PIVOT (`scratch-guard.mjs`; it refuses the real one), waits for the builds and compares each report: verdict, signals (errors as a count, the lists whole) and, for library components, the score within ±0.05 and both kept pictures. `run.mjs seed <from> <scratch>` copies the library components from another PIVOT on this machine, reading it with GET only. CONTRIBUTING step 5 asks for a run on preview build changes and before each release.
+- **Changed from the plan:**
+  - The five saved components have no known licence, so their code isn't copied into the repo: `library.json` holds their ids and expected results, and the code is read from the scratch PIVOT.
+  - The mutated copies are of PIVOT's own fixture (MIT), not of the saved components. The fixture uses every construct #186 fixed and must stay `clean`, so a build regression shows as a class with no CSS. Pinned `react` is a `clean` case too (the regression is a failed install). The other five mutations must come out `check` with exactly their one signal: a colour missing from the theme, an undefined variable, a refused image, a runtime error, an empty render. An arbitrary-value class is covered by the base.
+  - No CI run: the repository's CI runs only the npm release check, with no Chromium or test job. The unit tests (`packages/mcp-tools/test/preview-fidelity-set.test.ts`: the comparison, the fixtures' shape, `library.json`) run in `pnpm test`.
+- **On scratch:** 12 of 12 pass on the current build (Interactive Accordion scores 0.966 now, 0.949 in Phase 1). With two #186 fixes undone on purpose (the second candidate pass and the matching `react-dom` pin), 10 of 12 fail as they should: every fixture reports the four arbitrary-value and shorthand classes unstyled, pinned `react` and Chat Sidebar fail to install (ERESOLVE), Rail Panel Sidebar loses `grid-cols-[auto_minmax(0,1fr)]` and its score drops to 0.609, and Testimonial Carousel loses `transition-[width,background-color]`. Accordion and Stats Band don't use those constructs and pass.
+- **The first run found a fixture problem, not a product one:** the fixture's near-white surface covered under 5% of the frame, so every case read as empty. The surface is now tinted.
+- **Not covered:** the cloud builder (`builder/build.mjs`) shares the build code but isn't run by the set; a scratch PIVOT builds on the machine.

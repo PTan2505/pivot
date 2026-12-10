@@ -1,0 +1,72 @@
+[
+  {
+    "providerId": 9602,
+    "name": "Interactive Accordion",
+    "verdict": "clean",
+    "score": 0.966,
+    "signals": {
+      "errors": 0,
+      "blocked": [],
+      "unstyled": [],
+      "undefinedVars": [],
+      "empty": false
+    }
+  },
+  {
+    "providerId": 46401,
+    "name": "Chat Sidebar",
+    "verdict": "clean",
+    "score": 0.804,
+    "signals": {
+      "errors": 0,
+      "blocked": [],
+      "unstyled": [],
+      "undefinedVars": [],
+      "empty": false
+    }
+  },
+  {
+    "providerId": 44858,
+    "name": "Rail Panel Sidebar",
+    "verdict": "clean",
+    "score": 0.723,
+    "signals": {
+      "errors": 0,
+      "blocked": [],
+      "unstyled": [],
+      "undefinedVars": [],
+      "empty": false
+    }
+  },
+  {
+    "providerId": 35089,
+    "name": "Stats Band",
+    "verdict": "clean",
+    "score": 0.341,
+    "signals": {
+      "errors": 0,
+      "blocked": [],
+      "unstyled": [],
+      "undefinedVars": [],
+      "empty": false
+    }
+  },
+  {
+    "providerId": 46716,
+    "name": "Testimonial Carousel",
+    "verdict": "check",
+    "score": 0.297,
+    "signals": {
+      "errors": 0,
+      "blocked": [
+        {
+          "host": "cdn.21st.dev",
+          "count": 4
+        }
+      ],
+      "unstyled": [],
+      "undefinedVars": [],
+      "empty": false
+    }
+  }
+]
