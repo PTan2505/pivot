@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let tmp: string;
@@ -38,6 +39,10 @@ beforeAll(async () => {
   server = await import("../src/preview-server");
   resources = await import("../src/resources");
   db = await import("../src/db/client");
+  // the fidelity check's browser step: a test of its own drives Chromium (fidelity.test.ts)
+  build.buildDeps.checkPage = async () => ({ errors: [], blocked: [], empty: false });
+  // and its fetch of 21st's image: never the network in a test
+  build.buildDeps.referenceImage = async () => ({ note: "There is no 21st preview image to compare with." });
   // offline npm: React and React DOM from this checkout, and a fake package standing in for an npm dependency
   build.buildDeps.npmInstall = async (dir: string) => {
     installs.push(dir);
@@ -137,6 +142,65 @@ describe("building a preview", () => {
     expect(html).toContain("21st-preview-ready");
     // the build folder is removed after the build
     expect(fs.existsSync(installs.at(-1)!)).toBe(false);
+  });
+
+  it("checks the build against 21st's image and keeps both pictures, which follow the latest build (added 2026-12-09)", async () => {
+    const png = (v: number) =>
+      sharp({ create: { width: 8, height: 6, channels: 3, background: { r: v, g: v, b: v } } })
+        .png()
+        .toBuffer();
+    const fetched: (string | undefined)[] = [];
+    const [first, second, ref] = [await png(10), await png(20), await png(200)];
+    let shot = first;
+    build.buildDeps.checkPage = async () => ({ errors: [], blocked: [], empty: false, score: 0.8, shot });
+    build.buildDeps.referenceImage = async (url) => (fetched.push(url), { reference: ref });
+    try {
+      const r = await save({ previewImageUrl: "https://cdn.21st.dev/tester/badge/preview.png" });
+      await (
+        await build.startComponentPreviewBuild(r.id)
+      ).done;
+      expect(fetched).toEqual(["https://cdn.21st.dev/tester/badge/preview.png"]);
+      const p = (await previewOf(r.id))!;
+      const f = p.fidelity as { verdict: string; score: number; images: { pivot: string; reference: string } };
+      expect(f).toMatchObject({ verdict: "clean", score: 0.8 });
+      const roles = () =>
+        resources
+          .getResource(r.id)
+          .then((d) => Object.fromEntries(d!.assets.map((a) => [a.id, { role: a.role, mime: a.mimeType }])));
+      expect(await roles()).toMatchObject({
+        [f.images.pivot]: { role: "preview-check", mime: "image/png" },
+        [f.images.reference]: { role: "preview-reference", mime: "image/png" },
+      });
+
+      // a new build's screenshot replaces the old one; 21st's image, unchanged, stays
+      shot = second;
+      await (
+        await build.startComponentPreviewBuild(r.id)
+      ).done;
+      const again = ((await previewOf(r.id))!.fidelity as typeof f).images;
+      expect(again.pivot).not.toBe(f.images.pivot);
+      expect(again.reference).toBe(f.images.reference);
+      const now = await roles();
+      expect(now[f.images.pivot]).toBeUndefined();
+      expect(Object.values(now).filter((a) => a.role === "preview-check")).toHaveLength(1);
+
+      // a failed build keeps the report and the pictures of the page still showing
+      build.buildDeps.npmInstall = (async () => {
+        throw new preview.PreviewError("Installing the npm packages failed: E404 fixture");
+      }) as typeof build.buildDeps.npmInstall;
+      try {
+        await (
+          await build.startComponentPreviewBuild(r.id)
+        ).done;
+      } finally {
+        build.buildDeps.npmInstall = installStub;
+      }
+      expect(await previewOf(r.id)).toMatchObject({ status: "failed", fidelity: { images: again } });
+      expect((await roles())[again.pivot]).toMatchObject({ role: "preview-check" });
+    } finally {
+      build.buildDeps.checkPage = async () => ({ errors: [], blocked: [], empty: false });
+      build.buildDeps.referenceImage = async () => ({ note: "There is no 21st preview image to compare with." });
+    }
   });
 
   it("supplies shadcn's lib/utils when a component imports it and didn't save it", async () => {
@@ -274,6 +338,71 @@ describe("building a preview", () => {
     const css = await build.tailwindCss(["p-4", "dark:bg-red-500"]);
     expect(css).toContain(".p-4");
     expect(css).toContain(".dark\\:bg-red-500");
+  });
+
+  it("keeps arbitrary values and variants whole, with their parentheses, commas, = and >", async () => {
+    const code = [
+      "<div className={`isolate grid grid-cols-[auto_minmax(0,1fr)] ${className}`}>",
+      '<ul className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2">',
+      "<button className={cn('data-[state=open]:bg-muted [&>svg]:size-5', a)} />",
+      '<p className="bg-(color:--brand) rounded-(--radius-card) active:scale-(--press)">',
+      "const x = buttonRefs.current[ids[next]!]?.focus();",
+    ].join("\n");
+    const candidates = build.candidatesOf([{ code }]);
+    const classes = [
+      "grid-cols-[auto_minmax(0,1fr)]",
+      "grid-cols-[repeat(auto-fit,minmax(150px,1fr))]",
+      "data-[state=open]:bg-muted",
+      "[&>svg]:size-5",
+      "bg-(color:--brand)",
+      "rounded-(--radius-card)",
+      "active:scale-(--press)",
+    ];
+    expect(candidates).toEqual(expect.arrayContaining([...classes, "isolate", "gap-2"]));
+    const css = await build.tailwindCss(candidates);
+    expect(css).toContain("grid-template-columns: auto minmax(0,1fr)");
+    expect(css).toContain("grid-template-columns: repeat(auto-fit,minmax(150px,1fr))");
+    expect(css).toContain(".data-\\[state\\=open\\]\\:bg-muted");
+    expect(css).toContain(".\\[\\&\\>svg\\]\\:size-5");
+    expect(css).toContain("background-color: var(--brand)");
+    expect(css).toContain("border-radius: var(--radius-card)");
+  });
+
+  it("styles shadcn's chart and sidebar colours, light and dark", async () => {
+    const css = await build.tailwindCss([
+      "bg-chart-2",
+      "bg-sidebar",
+      "text-sidebar-foreground",
+      "border-sidebar-border",
+    ]);
+    for (const cls of [".bg-chart-2", ".bg-sidebar", ".text-sidebar-foreground", ".border-sidebar-border"]) {
+      expect(css).toContain(cls);
+    }
+    expect(css).toMatch(/:root\s*\{[^}]*--chart-2:/);
+    expect(css).toMatch(/\.dark\s*\{[^}]*--sidebar:/);
+  });
+
+  it("styles shadcn's enter and exit animations (tw-animate-css), and builds without it when it isn't installed", async () => {
+    const classes = ["animate-in", "fade-in-0", "zoom-in-95", "slide-in-from-top-2", "data-[state=closed]:animate-out"];
+    const css = await build.tailwindCss(classes);
+    expect(css).toContain(".animate-in");
+    expect(css).toContain(".fade-in-0");
+    expect(css).toContain(".zoom-in-95");
+    expect(css).toContain(".slide-in-from-top-2");
+    expect(css).toContain(".data-\\[state\\=closed\\]\\:animate-out");
+    expect(css).toMatch(/@keyframes enter/);
+    // the stylesheet is found by path from the server's folder, its own node_modules first (the package exports only
+    // a `style` condition, which require can't resolve)
+    expect(build.twAnimateFile()).toMatch(/tw-animate-css[\\/]dist[\\/]tw-animate\.css$/);
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "tw-animate-"));
+    try {
+      const file = path.join(dir, "node_modules", "tw-animate-css", "dist", "tw-animate.css");
+      await fsp.mkdir(path.dirname(file), { recursive: true });
+      await fsp.writeFile(file, "");
+      expect(build.twAnimateFile(dir)).toBe(file);
+    } finally {
+      await fsp.rm(dir, { recursive: true, force: true });
+    }
   });
 });
 

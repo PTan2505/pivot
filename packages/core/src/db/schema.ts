@@ -12,7 +12,7 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import type { DesignFeedbackPin } from "../types";
+import type { DesignFeedbackPin, SessionStackDTO, StackRoles } from "../types";
 
 const id = () =>
   text("id")
@@ -245,10 +245,55 @@ export const designSessions = pgTable(
     status: text("status").notNull().default("exploring"),
     /** When the session last went back to exploring (reopened, or a major change): approvals before it no longer count. */
     approvalResetAt: timestamp("approval_reset_at", { withTimezone: true, mode: "date" }),
+    /** The skill stack the user chose for this session at the options checkpoint; null: the project's or default. */
+    stack: jsonb("stack").$type<SessionStackDTO>(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [index("design_sessions_project_idx").on(t.targetProject, t.updatedAt)],
+);
+
+/**
+ * The skills the design workflow can use, as last synced from disk (global, plugin) or reported by /pivot:skills
+ * (project), each with one label (docs/skill-stack-plan.md). Only names, descriptions and hashes: never the skill.
+ */
+export const designSkills = pgTable(
+  "design_skills",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    /** global | plugin | project */
+    origin: text("origin").notNull(),
+    /** The project a project skill belongs to; empty otherwise. */
+    project: text("project").notNull().default(""),
+    description: text("description").notNull().default(""),
+    path: text("path").notNull().default(""),
+    /** sha256 of SKILL.md at the last sync. */
+    hash: text("hash").notNull().default(""),
+    /** ux | visual | motion | qa | reference | other | unclassified */
+    label: text("label").notNull().default("unclassified"),
+    /** rule | claude | owner */
+    labelSource: text("label_source").notNull().default("rule"),
+    labelReason: text("label_reason").notNull().default(""),
+    /** The SKILL.md hash the label was given for; a newer SKILL.md makes a label from Claude Code stale. */
+    labelledHash: text("labelled_hash").notNull().default(""),
+    missing: boolean("missing").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("design_skills_unique_idx").on(t.origin, t.project, t.name)],
+);
+
+/** The default skill stack (scope default, key "") and per-project overrides (scope project, key = project name). */
+export const designStacks = pgTable(
+  "design_stacks",
+  {
+    scope: text("scope").notNull(),
+    key: text("key").notNull().default(""),
+    roles: jsonb("roles").$type<StackRoles>().notNull().default({}),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.scope, t.key] })],
 );
 
 /** A brief as Markdown at a milestone: the first complete one, the approved one, and each major change. */

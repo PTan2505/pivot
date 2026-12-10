@@ -54,6 +54,12 @@ export const API_FEATURES = [
    * and `POST /api/my-designs/[id]/assets` (a file, screenshot or video).
    */
   "my-designs",
+  /**
+   * The skill stack (docs/skill-stack-plan.md): `GET /api/design/skills`, `POST /api/design/skills/sync` and
+   * `/classify`, `GET /api/design/stack?project=&session=` (resolved), `GET|PUT /api/design/stacks` (owner only for
+   * PUT) and `PUT /api/design/sessions/[id]/stack`.
+   */
+  "design.stack",
 ] as const;
 
 export type ApiFeature = (typeof API_FEATURES)[number];

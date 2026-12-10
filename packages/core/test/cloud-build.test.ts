@@ -77,7 +77,18 @@ async function fakeFetch(url: string, init: RequestInit = {}) {
       const workDir = await fsp.mkdtemp(path.join(tmp, "runner-"));
       github.runners.push(
         runner
-          .runWireJob(body.inputs.job, { workDir, npmInstall: fakeInstall, record: github.record })
+          .runWireJob(body.inputs.job, {
+            workDir,
+            npmInstall: fakeInstall,
+            record: github.record,
+            // the fidelity check's browser step (fidelity.test.ts drives the real one)
+            checkPage: async () => ({
+              errors: [],
+              blocked: [{ host: "images.example", count: 2 }],
+              empty: false,
+              shot: Buffer.from("check shot"),
+            }),
+          })
           .finally(() => Object.assign(run, { status: "completed", conclusion: "success" })),
       );
     } else Object.assign(run, { status: "completed", conclusion: "failure" });
@@ -198,6 +209,16 @@ describe("a cloud build", () => {
     expect(html).toContain("Cloud card");
     expect(html).toContain(".text-3xl");
     expect(await jobObjects(building.job as string)).toEqual([]);
+    // the builder checked it against 21st's preview (fidelity.ts), and PIVOT kept the report
+    expect(p.fidelity).toMatchObject({
+      verdict: "check",
+      signals: { blocked: [{ host: "images.example", count: 2 }], unstyled: [], errors: [] },
+      note: "There is no 21st preview image to compare with.",
+    });
+    expect((p.fidelity as { reasons: string[] }).reasons[0]).toContain("images.example (2)");
+    // its screenshot came back through R2 and is kept with the component
+    const checkShot = (p.fidelity as { images: { pivot: string } }).images.pivot;
+    expect((await assets.readAssetBytes((await assets.getAsset(checkShot))!))!.toString()).toBe("check shot");
 
     // PIVOT's pictures of it: stored, linked, and the desktop one is the card's cover
     const rec = p.recording as { desktop: string; mobile: string; video: string };
@@ -245,7 +266,9 @@ describe("a cloud build", () => {
     const p = (await previewOf(r.id))!;
     expect(p).toMatchObject({ status: "ready", recordError: "Chrome crashed" });
     expect(p.recording).toBeUndefined();
-    expect((await resources.getResource(r.id))!.assets.filter((a) => a.role.startsWith("preview-"))).toEqual([]);
+    // the recording's pictures are gone; the fidelity check ran and keeps its own screenshot
+    const left = (await resources.getResource(r.id))!.assets.map((a) => a.role).filter((x) => x.startsWith("preview-"));
+    expect(left).toEqual(["preview-check"]);
     expect((await resources.getResource(r.id))!.coverAssetId).toBe(own.id);
   });
 

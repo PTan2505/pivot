@@ -1,10 +1,21 @@
 "use client";
 
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
+import {
+  keepPreviousData,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from "@tanstack/react-query";
 import type {
   CollectionDTO,
+  DesignSkillDTO,
+  DesignStackDTO,
   DirectProviderInfo,
   ExternalResult,
+  ResolvedStackDTO,
   ExternalSearchPage,
   ResourceDetailDTO,
   SkillPackDTO,
@@ -51,6 +62,10 @@ export const keys = {
   external: (q: string, limit: number) => ["external-search", q, limit] as const,
   providers: ["search-providers"] as const,
   uiSettings: ["ui-settings"] as const,
+  designSkills: ["design-skills"] as const,
+  designStacks: ["design-stacks"] as const,
+  /** The resolved stack for a project ("" for the default) or a session. */
+  designStack: (project: string, session?: string) => ["design-stack", project, session ?? ""] as const,
 };
 
 export interface ResourceQuery {
@@ -161,12 +176,38 @@ export function useCollectionCovers(ids: string[]) {
   });
 }
 
+const noSubscribe = () => () => {};
+
+/**
+ * False while React hydrates server HTML, true afterwards (and on every render that isn't a hydration). The server
+ * renders queries without data; a page's content hydrates in its own Suspense pass after the shell, and by then a
+ * query the shell started may already have answered. Rendering that data during hydration wouldn't match the
+ * server's HTML (React error #418), so the queries the shell and pages share show it one render later.
+ */
+export function useHydrated() {
+  return useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  );
+}
+
+/** A query whose data is held back while its component hydrates (see `useHydrated`). */
+function useHydrationSafe<T>(q: UseQueryResult<T>): UseQueryResult<T> {
+  const hydrated = useHydrated();
+  return hydrated ? q : ({ ...q, data: undefined } as UseQueryResult<T>);
+}
+
 export function useCollections() {
-  return useQuery({ queryKey: keys.collections, queryFn: () => api<CollectionDTO[]>("/api/collections") });
+  return useHydrationSafe(
+    useQuery({ queryKey: keys.collections, queryFn: () => api<CollectionDTO[]>("/api/collections") }),
+  );
 }
 
 export function useCounts() {
-  return useQuery({ queryKey: keys.counts, queryFn: () => api<Record<string, number>>("/api/counts") });
+  return useHydrationSafe(
+    useQuery({ queryKey: keys.counts, queryFn: () => api<Record<string, number>>("/api/counts") }),
+  );
 }
 
 export interface Settings {
@@ -189,7 +230,9 @@ export function useSettings() {
 }
 
 export function useUiSettings() {
-  return useQuery({ queryKey: keys.uiSettings, queryFn: () => api<UiSettings>("/api/settings/ui"), staleTime: 60_000 });
+  return useHydrationSafe(
+    useQuery({ queryKey: keys.uiSettings, queryFn: () => api<UiSettings>("/api/settings/ui"), staleTime: 60_000 }),
+  );
 }
 
 /** Whether the types outside design (Knowledge, Skills, Export, Share package) are shown. False until it has loaded. */
@@ -371,4 +414,50 @@ export function useSaveExternal() {
       qc.invalidateQueries({ queryKey: ["external-search"] });
     },
   });
+}
+
+// ---- Skill stack (Settings › Design stack, docs/skill-stack-plan.md) ----
+
+export interface DesignStacks {
+  default: DesignStackDTO;
+  projects: DesignStackDTO[];
+  knownProjects: string[];
+}
+
+export function useDesignSkills(enabled = true) {
+  return useQuery({
+    queryKey: keys.designSkills,
+    enabled,
+    queryFn: () => api<{ skills: DesignSkillDTO[]; syncedAt: string | null }>("/api/design/skills"),
+  });
+}
+
+export function useDesignStacks() {
+  return useQuery({ queryKey: keys.designStacks, queryFn: () => api<DesignStacks>("/api/design/stacks") });
+}
+
+/** The skill that fills each role for a project ("" for the default stack), or for a session when given. */
+export function useResolvedStack(project: string, session?: string, enabled = true) {
+  return useQuery({
+    queryKey: keys.designStack(project, session),
+    enabled,
+    // switching scope keeps the last stack on screen until the next one arrives
+    placeholderData: keepPreviousData,
+    queryFn: () => {
+      const q = new URLSearchParams();
+      if (project) q.set("project", project);
+      if (session) q.set("session", session);
+      return api<ResolvedStackDTO>(`/api/design/stack?${q}`);
+    },
+  });
+}
+
+/** After a sync, a label or a stack change: everything that shows the stack reads it again. */
+export function useInvalidateStack() {
+  const qc = useQueryClient();
+  return () => {
+    qc.invalidateQueries({ queryKey: keys.designSkills });
+    qc.invalidateQueries({ queryKey: keys.designStacks });
+    qc.invalidateQueries({ queryKey: ["design-stack"] });
+  };
 }

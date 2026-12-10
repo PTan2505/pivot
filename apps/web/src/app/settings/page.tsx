@@ -15,6 +15,7 @@ import {
   type TagDTO,
 } from "@pivot/core/types";
 import { BackupSection } from "@/components/backup-section";
+import { DesignStackSection } from "@/components/design-stack-section";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -530,6 +531,7 @@ export default function SettingsPage() {
       <LibrarySection />
       <CaptureSection />
       <SearchSection />
+      <DesignStackSection />
 
       <ExtensionSection serverUrl={s?.serverUrl} />
 

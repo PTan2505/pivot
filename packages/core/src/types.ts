@@ -514,6 +514,13 @@ export type AssetRole =
   | "preview-shot"
   /** PIVOT's own short video of a built preview (WebM), taken with the screenshots. */
   | "preview-video"
+  /**
+   * (added 2026-12-09) PIVOT's screenshot of a component's preview as the fidelity check saw it: light theme, at the
+   * size of 21st's image (`meta.component.preview.fidelity.images.pivot`).
+   */
+  | "preview-check"
+  /** (added 2026-12-09) 21st's own preview image of a component, kept to compare with (`fidelity.images.reference`). */
+  | "preview-reference"
   /** One of a saved design's own files that isn't code (SVG, font, model, image); its path is in `meta.myDesign.assets`. */
   | "design-asset"
   /** A screenshot of a saved design as it looked when saved (`meta.viewport` on the link's asset: desktop or mobile). */
@@ -849,6 +856,86 @@ export const DESIGN_QA_DETECTOR = ["ran", "not_installed", "failed"] as const;
 export const SPECIALIST_RUN_LABELS = ["ran (skill)", "ran (script)", "consulted", "unavailable", "none"] as const;
 export const SPECIALIST_PHASES = ["brief", "mockups", "build", "qa"] as const;
 
+// ---- Skill stack (docs/skill-stack-plan.md) ----------------------------------------------------------------------
+
+/** The jobs a design specialist does; a stack holds at most one skill per role. */
+export const STACK_ROLES = ["ux", "visual", "motion", "qa"] as const;
+export type StackRole = (typeof STACK_ROLES)[number];
+/** A skill's one label: a role, or reference (library docs), other (not design) or unclassified. */
+export const SKILL_LABELS = [...STACK_ROLES, "reference", "other", "unclassified"] as const;
+export type SkillLabel = (typeof SKILL_LABELS)[number];
+/** Who set a label: PIVOT's rules, Claude Code through /pivot:skills, or the owner in PIVOT. */
+export const SKILL_LABEL_SOURCES = ["rule", "claude", "owner"] as const;
+export type SkillLabelSource = (typeof SKILL_LABEL_SOURCES)[number];
+export const SKILL_ORIGINS = ["global", "plugin", "project"] as const;
+export type SkillOrigin = (typeof SKILL_ORIGINS)[number];
+/** Where a resolved role's skill came from, nearest first. */
+export const STACK_LEVELS = ["session", "project", "default", "built-in"] as const;
+export type StackLevel = (typeof STACK_LEVELS)[number];
+
+/** The skill the workflow used before stacks existed, for each role (specialists.md §2). */
+export const BUILT_IN_STACK: Record<StackRole, string> = {
+  ux: "ui-ux-pro-max",
+  visual: "design-taste-frontend",
+  motion: "animate",
+  qa: "impeccable",
+};
+
+/** One level's choices: a skill name, "none" (the role is skipped), or absent (the level below decides). */
+export type StackRoles = Partial<Record<StackRole, string>>;
+
+export interface DesignSkillDTO {
+  id: string;
+  name: string;
+  origin: SkillOrigin;
+  /** The project a project skill belongs to; empty for global and plugin skills. */
+  project: string;
+  description: string;
+  path: string;
+  label: SkillLabel;
+  labelSource: SkillLabelSource;
+  labelReason: string;
+  /** Labelled by Claude Code for an older SKILL.md: it is offered to /pivot:skills again. */
+  stale: boolean;
+  /** Gone from disk at the last sync; kept so a stack naming it can say so. */
+  missing: boolean;
+  updatedAt: string;
+}
+
+export interface DesignStackDTO {
+  scope: "default" | "project";
+  /** The project name, or empty for the default stack. */
+  key: string;
+  roles: StackRoles;
+  updatedAt: string | null;
+}
+
+export interface SessionStackDTO {
+  roles: StackRoles;
+  /** The user's answer at the options checkpoint, word for word. */
+  userWords: string;
+  at: string;
+}
+
+export interface ResolvedRoleDTO {
+  role: StackRole;
+  /** The skill that fills the role, or null when the stack says none. */
+  skill: string | null;
+  from: StackLevel;
+  /** False when PIVOT doesn't know the skill or it was missing at the last sync. */
+  installed: boolean;
+  origin: SkillOrigin | null;
+  description: string;
+}
+
+export interface ResolvedStackDTO {
+  targetProject: string;
+  sessionId: string | null;
+  roles: ResolvedRoleDTO[];
+  /** When the skills were last synced from disk; null before the first sync. */
+  syncedAt: string | null;
+}
+
 /** The QA report an agent records before marking a session done (record_design_qa). */
 export interface DesignQaInput {
   level: DesignQaLevel;
@@ -882,6 +969,8 @@ export interface DesignSessionDTO {
   status: DesignStatus;
   /** When the session last went back to exploring; approvals recorded before it no longer count. */
   approvalResetAt: string | null;
+  /** The skill stack the user chose for this session, or null (the project's or the default applies). */
+  stack?: SessionStackDTO | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1211,6 +1300,42 @@ export interface PreviewState {
   recording?: { desktop: string; mobile: string; video: string };
   /** Why this build has no pictures, when taking them failed (the build itself is fine). */
   recordError?: string;
+  /** (added 2026-12-09) How far this build may be from 21st's own preview (`fidelity.ts`); components only. */
+  fidelity?: FidelityReport;
+}
+
+/** What a component's build tells about its look (`fidelity.ts`, docs/preview-fidelity-plan.md Phase 1). */
+export interface FidelitySignals {
+  /** Errors the page threw or logged while it loaded (the first few, trimmed). */
+  errors: string[];
+  /** Requests the preview's no-network rule refused, by host. */
+  blocked: { host: string; count: number }[];
+  /** Classes in the code's class strings that produced no CSS. */
+  unstyled: string[];
+  /** CSS variables the code reads (with no fallback) that nothing defines. */
+  undefinedVars: string[];
+  /** The page rendered almost nothing: its content covers under 5% of the frame. */
+  empty: boolean;
+}
+
+export interface FidelityReport {
+  /** `check`: at least one signal (see `reasons`); `clean`: none; `unknown`: the page couldn't be opened to check it. */
+  verdict: "clean" | "check" | "unknown";
+  /** Each signal in plain words. */
+  reasons: string[];
+  signals: FidelitySignals;
+  /** Similarity to 21st's preview image (0 to 1), light theme at that image's size; it explains, it never decides. */
+  score?: number;
+  /** The size of 21st's preview image the score compared with. */
+  reference?: { width: number; height: number };
+  /** Why the page couldn't be checked, or why there is no score. */
+  note?: string;
+  /**
+   * (added 2026-12-09) The two pictures behind it, as assets of the component: PIVOT's screenshot of the page as checked
+   * (role `preview-check`) and 21st's preview image (role `preview-reference`), when each was there.
+   */
+  images?: { pivot?: string; reference?: string };
+  checkedAt: string;
 }
 
 // ---- My designs (added 2026-11-24, docs/my-designs-plan.md) -----------------------------------------------------

@@ -8,6 +8,7 @@ import { MyDesignConflictError, MyDesignError } from "@pivot/core/my-designs";
 import { retryOnConnectionError } from "@pivot/core/db/connection";
 import { UnsafeUrlError } from "@pivot/core/net-guard";
 import { ResourceRuleError } from "@pivot/core/resources";
+import { SkillStackError } from "@pivot/core/skill-stack";
 import { SkillConflictError } from "@pivot/core/skills";
 
 export class HttpError extends Error {
@@ -53,7 +54,8 @@ export function route<Args extends unknown[]>(fn: (...args: Args) => Promise<Res
         err instanceof ComponentError ||
         err instanceof MyDesignError ||
         err instanceof PreviewError ||
-        err instanceof ResourceRuleError
+        err instanceof ResourceRuleError ||
+        err instanceof SkillStackError
       )
         return json({ error: err.message }, { status: 400 });
       if (err instanceof ComponentConflictError || err instanceof MyDesignConflictError)
@@ -71,6 +73,14 @@ export async function body<T = Record<string, unknown>>(req: Request): Promise<T
   } catch {
     throw new HttpError(400, "Request body must be JSON.");
   }
+}
+
+/**
+ * Refuses a request that carries an API token: some choices are the owner's alone and are made on PIVOT's own pages
+ * (an agent's token is how it reaches the API).
+ */
+export function ownerPageOnly(req: Request, what: string) {
+  if (req.headers.get("authorization")) throw new HttpError(403, `Only the owner ${what}, in PIVOT.`);
 }
 
 export type IdParams = { params: Promise<{ id: string }> };

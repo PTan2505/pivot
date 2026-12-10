@@ -18,16 +18,21 @@ describe("the builder repo's files", () => {
     expect(fs.readFileSync(OUTPUT, "utf8") === (await bundleBuilder())).toBe(true);
   });
 
-  it("install the esbuild, Tailwind and Playwright versions PIVOT builds with, from the lockfile", () => {
+  it("install the esbuild, Tailwind, tw-animate-css and Playwright versions PIVOT builds with, from the lockfile", () => {
     const req = createRequire(path.resolve(__dirname, "../package.json"));
     const pkg = JSON.parse(read("package.json"));
     const lock = JSON.parse(read("package-lock.json"));
-    for (const name of ["esbuild", "playwright", "tailwindcss"]) {
-      const version = JSON.parse(fs.readFileSync(req.resolve(`${name}/package.json`), "utf8")).version;
+    // tw-animate-css exports only its stylesheet, so its package.json is read by path
+    const manifest = (name: string) =>
+      name === "tw-animate-css"
+        ? path.resolve(__dirname, "../node_modules/tw-animate-css/package.json")
+        : req.resolve(`${name}/package.json`);
+    for (const name of ["esbuild", "playwright", "tailwindcss", "tw-animate-css"]) {
+      const version = JSON.parse(fs.readFileSync(manifest(name), "utf8")).version;
       expect(pkg.dependencies[name], name).toBe(version);
       expect(lock.packages[`node_modules/${name}`].version, name).toBe(version);
     }
-    expect(Object.keys(pkg.dependencies).sort()).toEqual(["esbuild", "playwright", "tailwindcss"]);
+    expect(Object.keys(pkg.dependencies).sort()).toEqual(["esbuild", "playwright", "tailwindcss", "tw-animate-css"]);
   });
 
   it("run the bundle with the job's link from the environment, never inside a script, with read-only rights", () => {

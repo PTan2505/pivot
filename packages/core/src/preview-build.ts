@@ -27,21 +27,46 @@ import { MAX_PREVIEW_BYTES, PreviewError, previewHolder, setComponentPreview } f
 import { componentOf } from "./components";
 import { missingFilesLine, missingLocalFiles } from "./imports";
 import { dataDir } from "./config";
+import { checkPage, fidelityOf, isReferenceUrl, MAX_REFERENCE_BYTES } from "./fidelity";
+import { safeFetch } from "./net-guard";
 import { getDb } from "./db/client";
 import { resources } from "./db/schema";
 import { myDesignPreviewPlan } from "./preview-plan";
 import type { ComponentMeta, MyDesignMeta, PreviewState } from "./types";
 
 export { myDesignPreviewPlan };
-export { bundleHtmlPage, bundlePage, candidatesOf, runNpmInstall, tailwindCss } from "./build-page";
+export { bundleHtmlPage, bundlePage, candidatesOf, runNpmInstall, tailwindCss, twAnimateFile } from "./build-page";
 
 const ERROR_CHARS = 1200;
 
-/** Testing seams: the npm install, where a build folder goes, and the cloud builder's settings. */
+/** 21st's preview image for the check (fidelity.ts), fetched through the network guard, or why there is none. */
+async function fetchReference(url: string | undefined): Promise<{ reference?: Buffer; note?: string }> {
+  if (!url) return { note: "There is no 21st preview image to compare with." };
+  if (!isReferenceUrl(url)) return { note: "The 21st preview image's link isn't on cdn.21st.dev." };
+  try {
+    const { response, body } = await safeFetch(url, {
+      accept: "image/*",
+      maxBytes: MAX_REFERENCE_BYTES + 1,
+      timeoutMs: 15_000,
+    });
+    if (!response.ok) return { note: `21st's preview image didn't load (HTTP ${response.status}).` };
+    if (body.byteLength > MAX_REFERENCE_BYTES) return { note: "21st's preview image is over 6 MB." };
+    return { reference: body };
+  } catch {
+    return { note: "21st's preview image didn't load." };
+  }
+}
+
+/**
+ * Testing seams: the npm install, where a build folder goes, the cloud builder's settings, and (added 2026-12-09) the
+ * fidelity check's browser step and its fetch of 21st's image.
+ */
 export const buildDeps = {
   npmInstall: (dir: string) => runNpmInstall(dir),
   buildsDir: () => path.join(dataDir(), "component-builds"),
   cloud: (): CloudConfig | null => cloudBuildConfig(),
+  checkPage: (htmlFile: string, opts: { reference?: Buffer } = {}) => checkPage(htmlFile, opts),
+  referenceImage: (url: string | undefined) => fetchReference(url),
 };
 
 async function setPreviewState(resourceId: string, preview: PreviewState) {
@@ -52,7 +77,14 @@ async function setPreviewState(resourceId: string, preview: PreviewState) {
   const c = holder.value;
   // keep the last good preview showing while a new one builds or fails
   const keep =
-    c.preview?.status === "ready" || c.preview?.sha256 ? { assetId: c.preview.assetId, sha256: c.preview.sha256 } : {};
+    c.preview?.status === "ready" || c.preview?.sha256
+      ? {
+          assetId: c.preview.assetId,
+          sha256: c.preview.sha256,
+          // the check belongs to the page that keeps showing
+          ...(c.preview.fidelity ? { fidelity: c.preview.fidelity } : {}),
+        }
+      : {};
   await db
     .update(resources)
     .set({ meta: { ...(row.meta ?? {}), [holder.key]: { ...c, preview: { ...keep, ...preview } } } })
@@ -74,13 +106,31 @@ export function isBuilding(resourceId?: string) {
 
 class Superseded extends Error {}
 
-/** Runs `job` on this machine once the builds before it are done. */
-function buildHere(job: BuildJob, current: () => boolean): Promise<string> {
+/**
+ * Runs `job` on this machine once the builds before it are done. With `check` (a component), the built page is then
+ * checked against 21st's preview (fidelity.ts); a check that fails leaves the build as it is.
+ */
+function buildHere(job: BuildJob, current: () => boolean, check?: { reference?: string }): Promise<CloudBuildOutput> {
   const run = localQueue.then(async () => {
     if (!current()) throw new Superseded();
     const dir = path.join(buildDeps.buildsDir(), buildKey(job.files, [...job.deps, { name: job.kind }]));
     try {
-      return await runBuildJob(dir, job, (d) => buildDeps.npmInstall(d));
+      const html = await runBuildJob(dir, job, (d) => buildDeps.npmInstall(d));
+      if (!check || job.kind !== "component") return { html };
+      try {
+        const file = path.join(dir, "__pivot_check.html");
+        await fs.writeFile(file, html);
+        const ref = await buildDeps.referenceImage(check.reference);
+        const { report, shot } = await fidelityOf(job.files, html, file, {
+          reference: ref.reference,
+          referenceNote: ref.note,
+          page: (f, o) => buildDeps.checkPage(f, o),
+        });
+        return { html, fidelity: report, checkShots: { pivot: shot, reference: ref.reference } };
+      } catch (err) {
+        console.error("[pivot] the fidelity check failed:", err instanceof Error ? err.message : err);
+        return { html };
+      }
     } finally {
       await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
     }
@@ -92,13 +142,26 @@ function buildHere(job: BuildJob, current: () => boolean): Promise<string> {
 /** Waits for `work` and stores its page, or its error, unless a newer build of the resource replaced this one. */
 async function finish(
   resourceId: string,
-  from: { codeSha256: string; inputs?: string; startedAt: string; runner: "local" | "cloud"; job?: string },
+  from: {
+    codeSha256: string;
+    inputs?: string;
+    startedAt: string;
+    runner: "local" | "cloud";
+    job?: string;
+    /** 21st's preview image, which PIVOT keeps with a cloud build's check (the builder doesn't send it back). */
+    reference?: string;
+  },
   work: () => Promise<CloudBuildOutput>,
   current: () => boolean,
 ) {
   try {
-    const { html, recording, recordError } = await work();
+    const { html, recording, recordError, fidelity, checkShots } = await work();
     if (!current()) return;
+    let shots = checkShots;
+    if (fidelity && !shots?.reference && from.reference) {
+      const ref = await buildDeps.referenceImage(from.reference).catch(() => ({ reference: undefined }));
+      if (ref.reference) shots = { ...shots, reference: ref.reference };
+    }
     if (Buffer.byteLength(html) > MAX_PREVIEW_BYTES)
       throw new PreviewError("The built preview is over 5 MB; PIVOT doesn't keep it.");
     await setComponentPreview(resourceId, html, {
@@ -107,6 +170,8 @@ async function finish(
       runner: from.runner,
       recording,
       recordError,
+      fidelity,
+      checkShots: fidelity ? shots : undefined,
     });
   } catch (err) {
     if (!current() || err instanceof Superseded) return;
@@ -138,7 +203,7 @@ function track(resourceId: string) {
  * error). In the cloud when it is set up, else on this machine after the builds before it. A cloud build that can't
  * start (no token, no R2, GitHub refused) is recorded as failed, with the reason.
  */
-async function runBuild(resourceId: string, codeSha256: string, job: BuildJob) {
+async function runBuild(resourceId: string, codeSha256: string, job: BuildJob, check?: { reference?: string }) {
   const current = track(resourceId);
   const startedAt = new Date().toISOString();
   const inputs = inputsOf(job);
@@ -147,7 +212,7 @@ async function runBuild(resourceId: string, codeSha256: string, job: BuildJob) {
   try {
     cloud = buildDeps.cloud();
     // a component's cloud build also takes PIVOT's screenshots and video of it; a saved design has the owner's own
-    if (cloud) jobId = await startCloudBuild(job, cloud, { record: job.kind === "component" });
+    if (cloud) jobId = await startCloudBuild(job, cloud, { record: job.kind === "component", check });
   } catch (err) {
     // only the cloud's settings or start can fail here
     const done = finish(
@@ -168,10 +233,13 @@ async function runBuild(resourceId: string, codeSha256: string, job: BuildJob) {
     runner,
     ...(jobId ? { job: jobId } : {}),
   });
-  const work = cloud
-    ? () => awaitCloudBuild(jobId!, cloud, new Date(startedAt))
-    : async () => ({ html: await buildHere(job, current) });
-  const done = finish(resourceId, { codeSha256, inputs, startedAt, runner, job: jobId }, work, current);
+  const work = cloud ? () => awaitCloudBuild(jobId!, cloud, new Date(startedAt)) : () => buildHere(job, current, check);
+  const done = finish(
+    resourceId,
+    { codeSha256, inputs, startedAt, runner, job: jobId, reference: check?.reference },
+    work,
+    current,
+  );
   return { status: "building" as const, done };
 }
 
@@ -216,7 +284,8 @@ export async function startComponentPreviewBuild(resourceId: string) {
     });
     return { status: "failed" as const, done: Promise.resolve() };
   }
-  return runBuild(resourceId, c.codeSha256, job);
+  // (added 2026-12-09) a component's build is checked against 21st's preview image (fidelity.ts)
+  return runBuild(resourceId, c.codeSha256, job, { reference: c.previewImageUrl });
 }
 
 /**
@@ -291,7 +360,14 @@ export async function resumePreviewBuilds() {
         const job = p.job;
         void finish(
           row.id,
-          { codeSha256, inputs: p.inputs, startedAt, runner: "cloud", job },
+          {
+            codeSha256,
+            inputs: p.inputs,
+            startedAt,
+            runner: "cloud",
+            job,
+            reference: row.type === "component" ? (holder.value as ComponentMeta).previewImageUrl : undefined,
+          },
           () => awaitCloudBuild(job, cloud, new Date(startedAt)),
           track(row.id),
         );

@@ -29,6 +29,7 @@ import {
 import { cssVarsInput, undefinedCssVars } from "@pivot/core/css-vars";
 import { missingDependencies, missingFilesLine, missingLocalFiles } from "@pivot/core/imports";
 import { inlineMockup, MockupRejected } from "./mockups";
+import { previewCheckData, previewCheckLines } from "./preview-check";
 import {
   exactText,
   mimeOf,
@@ -1066,8 +1067,10 @@ const saveComponent: PivotTool<typeof saveComponentInput> = {
           : `${resource.title} was already saved with this code (status ${c.status}); noted this use: ${url}`;
     const building =
       c.preview?.status === "building"
-        ? `PIVOT is building its live preview ${c.preview.runner === "cloud" ? "on the owner's GitHub Actions builder" : "on this machine"}; it shows on the component's page when it is ready.`
+        ? `PIVOT is building its live preview ${c.preview.runner === "cloud" ? "on the owner's GitHub Actions builder" : "on this machine"}; it shows on the component's page when it is ready, and PIVOT checks it against 21st's picture: read the check with get_saved_component before the first edit to the project.`
         : null;
+    // a save that brought no new code keeps the check of the preview it already has
+    const check = c.preview?.status === "building" ? [] : previewCheckLines(c, resource.id);
     const next =
       c.status === "built"
         ? "Tell the user it is saved in PIVOT, with its live preview on its page there (PIVOT builds it each time a save brings new code)."
@@ -1078,7 +1081,15 @@ const saveComponent: PivotTool<typeof saveComponentInput> = {
     return {
       content: [
         text(
-          [head, ...componentFlagLines(c), reviewLine(c), ...gaps, ...(building ? [building] : []), next].join("\n"),
+          [
+            head,
+            ...componentFlagLines(c),
+            reviewLine(c),
+            ...gaps,
+            ...(building ? [building] : []),
+            ...check,
+            next,
+          ].join("\n"),
         ),
       ],
       structuredContent: {
@@ -1090,6 +1101,7 @@ const saveComponent: PivotTool<typeof saveComponentInput> = {
         scan: c.scan,
         review: c.review ?? null,
         missingFiles: missingLocalFiles(c.files),
+        previewCheck: previewCheckData(c),
       },
     };
   },
@@ -1169,6 +1181,7 @@ const getSavedComponent: PivotTool<typeof savedInput> = {
         : "",
       reviewLine(c),
       ...componentFlagLines(c),
+      ...previewCheckLines(c, r.id),
       c.installCommand ? `Install command: ${c.installCommand}` : "",
       c.npmDependencies.length
         ? `npm: ${c.npmDependencies.map((d) => (d.version ? `${d.name}@${d.version}` : d.name)).join(", ")}`

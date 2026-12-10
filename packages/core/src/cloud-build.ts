@@ -20,6 +20,7 @@ import {
 } from "./build-page";
 import { PreviewError } from "./preview-error";
 import { R2Store, writeStore } from "./storage";
+import type { FidelityReport } from "./types";
 
 export interface CloudConfig {
   /** The builder repo, owner/name. */
@@ -118,6 +119,7 @@ const jobKeys = (id: string) => ({
   desktop: `build-jobs/${id}/desktop.png`,
   mobile: `build-jobs/${id}/mobile.png`,
   video: `build-jobs/${id}/video.webm`,
+  check: `build-jobs/${id}/check.png`,
 });
 
 /** A finished cloud build: its page, and PIVOT's pictures of it when the job asked for them and they were taken. */
@@ -125,6 +127,10 @@ export interface CloudBuildOutput {
   html: string;
   recording?: { desktop: Buffer; mobile: Buffer; video: Buffer };
   recordError?: string;
+  /** (added 2026-12-09) How far the page may be from 21st's preview (fidelity.ts); a component's build only. */
+  fidelity?: FidelityReport;
+  /** The pictures behind it: PIVOT's screenshot as checked, and 21st's image when PIVOT could read it. */
+  checkShots?: { pivot?: Buffer; reference?: Buffer };
 }
 
 function r2Store(): R2Store {
@@ -160,7 +166,7 @@ function dispatchError(status: number, cfg: CloudConfig, body: string) {
 export async function startCloudBuild(
   job: BuildJob,
   cfg: CloudConfig,
-  opts: { record?: boolean } = {},
+  opts: { record?: boolean; check?: { reference?: string } } = {},
 ): Promise<string> {
   const store = r2Store();
   const id = randomUUID();
@@ -179,7 +185,11 @@ export async function startCloudBuild(
             video: await store.presign(keys.video, "PUT", { expiresIn: LINK_SECONDS, contentType: VIDEO_TYPE }),
           }
         : {}),
+      ...(opts.check
+        ? { check: await store.presign(keys.check, "PUT", { expiresIn: LINK_SECONDS, contentType: SHOT_TYPE }) }
+        : {}),
     },
+    ...(opts.check ? { check: opts.check } : {}),
   };
   const body = Buffer.from(JSON.stringify(wire), "utf8");
   if (body.byteLength > MAX_JOB_BYTES) throw new PreviewError("The build's files are over 100 MB together.");
@@ -266,6 +276,11 @@ export async function awaitCloudBuild(id: string, cfg: CloudConfig, startedAt: D
           if (desktop && mobile && video) out.recording = { desktop, mobile, video };
           else out.recordError = "The cloud build's pictures are missing from R2.";
         } else if (result.recordError) out.recordError = result.recordError;
+        if (result.fidelity) out.fidelity = result.fidelity;
+        if (result.checkShot) {
+          const shot = await store.get(keys.check);
+          if (shot) out.checkShots = { pivot: shot };
+        }
         return out;
       }
       if (Date.now() > deadline) {

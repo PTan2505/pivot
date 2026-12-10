@@ -9,6 +9,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  Ban,
+  Braces,
+  Bug,
   ExternalLink,
   Eye,
   FileCode,
@@ -20,6 +23,9 @@ import {
   ShieldCheck,
   ShieldQuestion,
   Smartphone,
+  SquareDashed,
+  Type,
+  X,
   XCircle,
   type LucideIcon,
 } from "lucide-react";
@@ -29,6 +35,14 @@ import { Fragment, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { ComponentFile, ComponentMeta, DesignSessionDTO } from "@pivot/core/types";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   baseName,
   CHIP,
@@ -786,5 +800,231 @@ export function ComponentFacts({ c }: { c: ComponentMeta }) {
         {licence && read && <span className="text-ink-subtle"> · {read}</span>}
       </dd>
     </dl>
+  );
+}
+
+// ---- Preview check (design session 877495cf, version 3 "Inspector row, dialog", approved by the owner 2026-12-09) ----
+
+type Fidelity = NonNullable<NonNullable<ComponentMeta["preview"]>["fidelity"]>;
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** How many separate things the check found: each class, variable, refused request and error, and an empty render. */
+function signalCount(s: Fidelity["signals"]) {
+  return (
+    (s.empty ? 1 : 0) +
+    s.errors.length +
+    s.blocked.reduce((a, b) => a + b.count, 0) +
+    s.unstyled.length +
+    s.undefinedVars.length
+  );
+}
+
+/**
+ * The check's row in the inspector: shown only when PIVOT's check of the current build found something (verdict
+ * `check`), and hidden while a new build runs or after one failed (its result would be the old build's).
+ */
+export function PreviewCheckRow({ c }: { c: ComponentMeta }) {
+  const p = c.preview;
+  const f = p?.fidelity;
+  const id = useId();
+  if (!p?.sha256 || !f || f.verdict !== "check" || p.status === "building" || p.status === "failed") return null;
+  const n = signalCount(f.signals) || f.reasons.length;
+  return (
+    <Dialog>
+      <div role="note" className="flex items-center gap-2 rounded-[14px] bg-surface py-1.5 pr-1.5 pl-4 text-[13px]">
+        <AlertTriangle className="size-3.5 shrink-0 text-warning" aria-hidden />
+        <span id={id} className="min-w-0 flex-1 text-ink-secondary">
+          <span className="block">May differ from 21st’s preview</span>
+          {n > 0 && <span className="block text-ink-muted">{plural(n, "signal")}</span>}
+        </span>
+        <DialogTrigger asChild>
+          <Button variant="ghost" size="xs" className="shrink-0 text-accent-text max-sm:h-11" aria-describedby={id}>
+            Compare
+          </Button>
+        </DialogTrigger>
+      </div>
+      <PreviewCheckDialog f={f} />
+    </Dialog>
+  );
+}
+
+const SLOT = "w-full rounded-[10px] bg-surface-raised";
+
+/** One of the two pictures, with its caption above; a missing or broken picture keeps its slot and says why. */
+function CheckPicture({
+  src,
+  label,
+  from,
+  alt,
+  missing,
+  ratio,
+}: {
+  src?: string;
+  label: string;
+  from: string;
+  alt: string;
+  missing: string;
+  ratio: string;
+}) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <figure className="m-0 min-w-0">
+      <figcaption className="mb-1.5 text-[13px] font-medium text-ink-secondary">
+        {label} <span className="font-normal text-ink-muted">· {from}</span>
+      </figcaption>
+      {src && !broken ? (
+        // eslint-disable-next-line @next/next/no-img-element -- PIVOT's own copies, served by its asset route
+        <img
+          src={src}
+          alt={alt}
+          onError={() => setBroken(true)}
+          style={{ aspectRatio: ratio }}
+          className={cn(SLOT, "block object-contain")}
+        />
+      ) : (
+        <div
+          style={{ aspectRatio: ratio }}
+          className={cn(SLOT, "grid place-items-center p-4 text-center text-[13px] text-ink-muted")}
+        >
+          {src ? "This picture couldn’t load." : missing}
+        </div>
+      )}
+    </figure>
+  );
+}
+
+const Name = ({ children }: { children: React.ReactNode }) => (
+  <code className="inline-block max-w-full rounded-[6px] bg-surface px-1.5 py-px align-baseline font-mono text-xs break-all text-ink">
+    {children}
+  </code>
+);
+
+/** What the check found, from its signals, in a fixed order: empty render, errors, classes, variables, requests. */
+function checkItems(f: Fidelity): { icon: LucideIcon; text: React.ReactNode }[] {
+  const s = f.signals;
+  const names = (list: string[]) =>
+    list.map((x, i) => (
+      <Fragment key={i}>
+        {i > 0 && " "}
+        <Name>{x}</Name>
+      </Fragment>
+    ));
+  const out: { icon: LucideIcon; text: React.ReactNode }[] = [];
+  if (s.empty) out.push({ icon: SquareDashed, text: "The preview rendered almost nothing." });
+  if (s.errors.length)
+    out.push({
+      icon: Bug,
+      text: (
+        <>
+          The page threw {plural(s.errors.length, "error")}: <Name>{s.errors[0]}</Name>
+        </>
+      ),
+    });
+  if (s.unstyled.length)
+    out.push({
+      icon: Type,
+      text: (
+        <>
+          {plural(s.unstyled.length, "class", "classes")} produced no CSS: {names(s.unstyled)}
+        </>
+      ),
+    });
+  if (s.undefinedVars.length)
+    out.push({
+      icon: Braces,
+      text: (
+        <>
+          {plural(s.undefinedVars.length, "CSS variable")} used but never defined: {names(s.undefinedVars)}
+        </>
+      ),
+    });
+  if (s.blocked.length) {
+    const n = s.blocked.reduce((a, b) => a + b.count, 0);
+    out.push({
+      icon: Ban,
+      text: (
+        <>
+          {plural(n, "request")} refused, since the preview has no network:{" "}
+          {names(s.blocked.map((b) => (b.count > 1 ? `${b.host} (${b.count})` : b.host)))}
+        </>
+      ),
+    });
+  }
+  // an older report with reasons but no signals PIVOT can list
+  if (!out.length) for (const r of f.reasons) out.push({ icon: AlertTriangle, text: r });
+  return out;
+}
+
+/** 21st's preview and PIVOT's screenshot of the build as checked, side by side, and what PIVOT noticed. */
+function PreviewCheckDialog({ f }: { f: Fidelity }) {
+  const ratio = f.reference ? `${f.reference.width} / ${f.reference.height}` : "16 / 10";
+  const both = !f.images?.reference && !f.images?.pivot;
+  const at = new Date(f.checkedAt);
+  const checked = Number.isNaN(at.getTime())
+    ? null
+    : at.toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+  const foot = [
+    checked && `Checked ${checked}`,
+    !both &&
+      `${checked ? "both" : "Both"} pictures in the light theme, ${f.reference ? "at 21st’s picture size" : "at 1280 × 800"}, with no network.`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <DialogContent
+      showCloseButton={false}
+      className="max-h-[calc(100dvh-3rem)] content-start gap-0 overflow-y-auto max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-full max-sm:rounded-none sm:max-w-[min(1120px,calc(100%-3rem))]"
+    >
+      <div className="mb-4 flex items-start justify-between gap-3 max-sm:sticky max-sm:top-0 max-sm:z-10 max-sm:-mx-5 max-sm:-mt-5 max-sm:bg-surface-raised max-sm:px-5 max-sm:pt-5 max-sm:pb-3">
+        <DialogTitle className="text-[22px] leading-tight tracking-[-0.02em]">Compare with 21st’s preview</DialogTitle>
+        <DialogClose asChild>
+          <Button variant="ghost" size="icon-sm" className="-mt-1 -mr-1 shrink-0 max-sm:size-11" aria-label="Close">
+            <X />
+          </Button>
+        </DialogClose>
+      </div>
+      <DialogDescription className="sr-only">
+        21st’s preview picture beside PIVOT’s screenshot of its build, then what PIVOT noticed.
+      </DialogDescription>
+      {!both && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <CheckPicture
+            src={f.images?.reference && assetUrl(f.images.reference)}
+            label="21st’s preview"
+            from="from 21st.dev"
+            alt="21st’s preview picture of the component. What PIVOT noticed is listed below."
+            missing="21st had no preview picture to compare with."
+            ratio={ratio}
+          />
+          <CheckPicture
+            src={f.images?.pivot && assetUrl(f.images.pivot)}
+            label="PIVOT’s build"
+            from="as checked"
+            alt="PIVOT’s screenshot of its build, as checked. What PIVOT noticed is listed below."
+            missing="PIVOT couldn’t take its screenshot."
+            ratio={ratio}
+          />
+        </div>
+      )}
+      <h3 className={cn("mb-2 text-base font-medium", !both && "mt-5")}>What PIVOT noticed</h3>
+      <ul className="m-0 grid list-none gap-1.5 p-0">
+        {checkItems(f).map(({ icon: Icon, text }, i) => (
+          <li
+            key={i}
+            className="flex items-start gap-2.5 rounded-[10px] bg-surface-raised px-3 py-2 text-[13px] text-ink-secondary"
+          >
+            <Icon className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{text}</span>
+          </li>
+        ))}
+      </ul>
+      {foot && <p className="mt-2.5 text-xs text-ink-subtle">{foot}</p>}
+    </DialogContent>
   );
 }

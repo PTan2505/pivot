@@ -157,6 +157,8 @@ describe("the native packages", () => {
         "react-dom",
         "sharp",
         "tailwindcss",
+        // shadcn's enter and exit animations in component previews (packages/core/src/build-page.ts)
+        "tw-animate-css",
       ].sort(),
     );
   });
