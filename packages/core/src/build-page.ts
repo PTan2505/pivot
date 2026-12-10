@@ -4,6 +4,7 @@
 // registry.npmjs.org only, with install scripts off.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -100,8 +101,12 @@ export async function runNpmInstall(dir: string, timeoutMs = NPM_TIMEOUT_MS): Pr
 
 // ---- the page ----------------------------------------------------------------------------------------------------
 
-/** shadcn/ui's default theme variables, light and dark, so components built on them render as intended. */
+/**
+ * shadcn/ui's default theme variables, light and dark, so components built on them render as intended, and (added
+ * 2026-12-10) tw-animate-css, which shadcn's set-up imports for `animate-in`, `fade-in-0`, `zoom-in-95`…
+ */
 const THEME_CSS = `@import "tailwindcss";
+@import "tw-animate-css";
 @custom-variant dark (&:is(.dark *));
 :root{--radius:0.625rem;--background:oklch(1 0 0);--foreground:oklch(0.145 0 0);--card:oklch(1 0 0);--card-foreground:oklch(0.145 0 0);--popover:oklch(1 0 0);--popover-foreground:oklch(0.145 0 0);--primary:oklch(0.205 0 0);--primary-foreground:oklch(0.985 0 0);--secondary:oklch(0.97 0 0);--secondary-foreground:oklch(0.205 0 0);--muted:oklch(0.97 0 0);--muted-foreground:oklch(0.556 0 0);--accent:oklch(0.97 0 0);--accent-foreground:oklch(0.205 0 0);--destructive:oklch(0.577 0.245 27.325);--border:oklch(0.922 0 0);--input:oklch(0.922 0 0);--ring:oklch(0.708 0 0);--chart-1:oklch(0.646 0.222 41.116);--chart-2:oklch(0.6 0.118 184.704);--chart-3:oklch(0.398 0.07 227.392);--chart-4:oklch(0.828 0.189 84.429);--chart-5:oklch(0.769 0.188 70.08);--sidebar:oklch(0.985 0 0);--sidebar-foreground:oklch(0.145 0 0);--sidebar-primary:oklch(0.205 0 0);--sidebar-primary-foreground:oklch(0.985 0 0);--sidebar-accent:oklch(0.97 0 0);--sidebar-accent-foreground:oklch(0.205 0 0);--sidebar-border:oklch(0.922 0 0);--sidebar-ring:oklch(0.708 0 0)}
 .dark{--background:oklch(0.145 0 0);--foreground:oklch(0.985 0 0);--card:oklch(0.205 0 0);--card-foreground:oklch(0.985 0 0);--popover:oklch(0.205 0 0);--popover-foreground:oklch(0.985 0 0);--primary:oklch(0.922 0 0);--primary-foreground:oklch(0.205 0 0);--secondary:oklch(0.269 0 0);--secondary-foreground:oklch(0.985 0 0);--muted:oklch(0.269 0 0);--muted-foreground:oklch(0.708 0 0);--accent:oklch(0.269 0 0);--accent-foreground:oklch(0.985 0 0);--destructive:oklch(0.704 0.191 22.216);--border:oklch(1 0 0 / 10%);--input:oklch(1 0 0 / 15%);--ring:oklch(0.556 0 0);--chart-1:oklch(0.488 0.243 264.376);--chart-2:oklch(0.696 0.17 162.48);--chart-3:oklch(0.769 0.188 70.08);--chart-4:oklch(0.627 0.265 303.9);--chart-5:oklch(0.645 0.246 16.439);--sidebar:oklch(0.205 0 0);--sidebar-foreground:oklch(0.985 0 0);--sidebar-primary:oklch(0.488 0.243 264.376);--sidebar-primary-foreground:oklch(0.985 0 0);--sidebar-accent:oklch(0.269 0 0);--sidebar-accent-foreground:oklch(0.985 0 0);--sidebar-border:oklch(1 0 0 / 10%);--sidebar-ring:oklch(0.556 0 0)}
@@ -127,16 +132,34 @@ export function candidatesOf(files: { code: string }[]) {
   return [...out];
 }
 
+/**
+ * tw-animate-css's stylesheet, found from the server's own folder like Tailwind, or null when it isn't installed (a
+ * cloud builder set up before 2026-12-10): the page is then built without it, and the fidelity check reports
+ * `animate-in` as a class with no CSS. Its package exports only a `style` condition, so it is looked up by path.
+ */
+export function twAnimateFile(from = process.cwd()): string | null {
+  const paths = createRequire(path.join(from, "noop.js")).resolve.paths("tw-animate-css") ?? [];
+  for (const dir of paths) {
+    const file = path.join(dir, "tw-animate-css", "dist", "tw-animate.css");
+    if (existsSync(file)) return file;
+  }
+  return null;
+}
+
 /** Compiles Tailwind v4 (the pure-JS `tailwindcss` package: no native binaries) for these candidates. */
 export async function tailwindCss(candidates: string[]) {
   const { compile } = await import("tailwindcss");
   // resolved from the server's own folder (apps/web in a checkout, the package's app in the CLI), not by the bundler
   const twDir = path.dirname(createRequire(path.join(process.cwd(), "noop.js")).resolve("tailwindcss/index.css"));
-  const compiler = await compile(THEME_CSS, {
+  const animate = twAnimateFile();
+  const css = animate ? THEME_CSS : THEME_CSS.replace('@import "tw-animate-css";\n', "");
+  const compiler = await compile(css, {
     base: twDir,
     loadStylesheet: async (id: string, base: string) => {
+      if (id === "tw-animate-css" && animate)
+        return { path: animate, base: path.dirname(animate), content: await fs.readFile(animate, "utf8") };
       const file = id === "tailwindcss" ? path.join(twDir, "index.css") : path.resolve(base, id);
-      // only Tailwind's own stylesheets: nothing from the component or anywhere else on disk
+      // only Tailwind's and tw-animate-css's own stylesheets: nothing from the component or anywhere else on disk
       if (path.relative(twDir, file).startsWith("..")) throw new PreviewError(`Unexpected stylesheet ${id}`);
       return { path: file, base: path.dirname(file), content: await fs.readFile(file, "utf8") };
     },

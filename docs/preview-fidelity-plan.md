@@ -1,6 +1,6 @@
 # Preview fidelity: know when a component's preview doesn't look like 21st's
 
-Approved on 2026-12-09 with the recommended answers below. Phase 1 built on 2026-12-09; Phase 2 built the same day: its MCP and skill parts, then its UI from the owner's approved design. Phase 3 built on 2026-12-10 (see Progress).
+Approved on 2026-12-09 with the recommended answers below. Phase 1 built on 2026-12-09; Phase 2 built the same day: its MCP and skill parts, then its UI from the owner's approved design. Phase 3 built on 2026-12-10, and Phase 4 the same day (see Progress).
 
 ## Why
 
@@ -84,12 +84,12 @@ Each gap is its own small fix, decided from what Phase 1 reports on real compone
 
 ## Progress
 
-| Phase                           | State    |
-| ------------------------------- | -------- |
-| 1. Signals from every build     | built    |
-| 2. Tell the agent and the owner | built    |
-| 3. Regression set               | built    |
-| 4. Close the gaps               | proposed |
+| Phase                           | State |
+| ------------------------------- | ----- |
+| 1. Signals from every build     | built |
+| 2. Tell the agent and the owner | built |
+| 3. Regression set               | built |
+| 4. Close the gaps               | built |
 
 ### Phase 1 report (2026-12-09)
 
@@ -132,3 +132,10 @@ Each gap is its own small fix, decided from what Phase 1 reports on real compone
 - **On scratch:** 12 of 12 pass on the current build (Interactive Accordion scores 0.966 now, 0.949 in Phase 1). With two #186 fixes undone on purpose (the second candidate pass and the matching `react-dom` pin), 10 of 12 fail as they should: every fixture reports the four arbitrary-value and shorthand classes unstyled, pinned `react` and Chat Sidebar fail to install (ERESOLVE), Rail Panel Sidebar loses `grid-cols-[auto_minmax(0,1fr)]` and its score drops to 0.609, and Testimonial Carousel loses `transition-[width,background-color]`. Accordion and Stats Band don't use those constructs and pass.
 - **The first run found a fixture problem, not a product one:** the fixture's near-white surface covered under 5% of the frame, so every case read as empty. The surface is now tinted.
 - **Not covered:** the cloud builder (`builder/build.mjs`) shares the build code but isn't run by the set; a scratch PIVOT builds on the machine.
+
+### Phase 4 report (2026-12-10)
+
+- **Registry CSS: nothing to close.** 21st's `get_component` (checked on Stats Band, one free retrieval) returns the component and demo code, description, preview link, install command and dependencies: no `css` or `tailwind` field. The registry item behind the install command needs the user's 21st key, which PIVOT never holds. None of the five saved components has a `@keyframes` rule PIVOT drops (Chat Sidebar's one is in its own code and is built).
+- **`tw-animate-css`: closed.** The preview's Tailwind build imports it, as shadcn's set-up does, so `animate-in`, `fade-in-0`, `zoom-in-95`, `slide-in-from-*` and the `animate-out` variants are styled. It is a pinned dependency of `@pivot/core`, `pivot-studio` and the cloud builder (`builder/package.json`), found by path from the server's folder (its package exports only a `style` condition). A cloud builder set up earlier builds without it until `pivot-studio builder setup` runs again; the fidelity check then reports `animate-in` as a class with no CSS. None of the five saved components uses these classes, so their verdicts and scores don't change; the regression set's base fixture now uses them, so losing the stylesheet fails it.
+- **Remote images: not done,** by the owner's decision (the preview stays fully offline). Testimonial Carousel stays `check` for its four refused avatars.
+- **Tested:** `preview-build.test.ts` (the classes compile with `@keyframes enter`; the stylesheet is found by path). With the stylesheet held back on purpose, the fidelity check reports `animate-in` for the fixture's class string, and nothing with it. The regression set passes 12 of 12 on scratch, scores unchanged.
