@@ -381,6 +381,29 @@ describe("building a preview", () => {
     expect(css).toMatch(/:root\s*\{[^}]*--chart-2:/);
     expect(css).toMatch(/\.dark\s*\{[^}]*--sidebar:/);
   });
+
+  it("styles shadcn's enter and exit animations (tw-animate-css), and builds without it when it isn't installed", async () => {
+    const classes = ["animate-in", "fade-in-0", "zoom-in-95", "slide-in-from-top-2", "data-[state=closed]:animate-out"];
+    const css = await build.tailwindCss(classes);
+    expect(css).toContain(".animate-in");
+    expect(css).toContain(".fade-in-0");
+    expect(css).toContain(".zoom-in-95");
+    expect(css).toContain(".slide-in-from-top-2");
+    expect(css).toContain(".data-\\[state\\=closed\\]\\:animate-out");
+    expect(css).toMatch(/@keyframes enter/);
+    // the stylesheet is found by path from the server's folder, its own node_modules first (the package exports only
+    // a `style` condition, which require can't resolve)
+    expect(build.twAnimateFile()).toMatch(/tw-animate-css[\\/]dist[\\/]tw-animate\.css$/);
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "tw-animate-"));
+    try {
+      const file = path.join(dir, "node_modules", "tw-animate-css", "dist", "tw-animate.css");
+      await fsp.mkdir(path.dirname(file), { recursive: true });
+      await fsp.writeFile(file, "");
+      expect(build.twAnimateFile(dir)).toBe(file);
+    } finally {
+      await fsp.rm(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("building after a save (SPEC §1 #38, updated 2026-11-28)", () => {

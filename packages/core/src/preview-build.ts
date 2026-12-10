@@ -35,7 +35,7 @@ import { myDesignPreviewPlan } from "./preview-plan";
 import type { ComponentMeta, MyDesignMeta, PreviewState } from "./types";
 
 export { myDesignPreviewPlan };
-export { bundleHtmlPage, bundlePage, candidatesOf, runNpmInstall, tailwindCss } from "./build-page";
+export { bundleHtmlPage, bundlePage, candidatesOf, runNpmInstall, tailwindCss, twAnimateFile } from "./build-page";
 
 const ERROR_CHARS = 1200;
 

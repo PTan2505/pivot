@@ -4,7 +4,8 @@
 //
 // The base uses every construct #186 fixed, so a build that loses one of them produces a class with no CSS and turns
 // the base's `clean` into `check`: arbitrary values with underscores and parentheses, data-[…] and [&>…] variants,
-// v4's CSS-variable shorthand (bg-(color:--x), rounded-(--x)), and shadcn's sidebar-* and chart-1…5 colours.
+// v4's CSS-variable shorthand (bg-(color:--x), rounded-(--x)), shadcn's sidebar-* and chart-1…5 colours, and
+// (added 2026-12-10) tw-animate-css's enter animation (animate-in, fade-in-0, zoom-in-95).
 // The surface is tinted so the panel fills well over the 5% of the frame below which a render counts as empty.
 // Each mutation adds one fault, and must come out `check` with exactly that signal, and nothing else.
 
@@ -49,7 +50,7 @@ export function FixturePanel() {
           </button>
         ))}
       </nav>
-      <div className="rounded-lg bg-(color:--fixture-surface) p-4">
+      <div className="rounded-lg bg-(color:--fixture-surface) p-4 animate-in fade-in-0 zoom-in-95 duration-300">
         <h2 className="text-lg font-semibold">{current.label}</h2>
         <p className="text-sm text-muted-foreground">Last 7 days</p>
         {/*EXTRA_MARKUP*/}
