@@ -1,6 +1,6 @@
 # Preview fidelity: know when a component's preview doesn't look like 21st's
 
-Approved on 2026-12-09 with the recommended answers below. Phase 1 built on 2026-12-09; Phase 2's MCP and skill parts built the same day, its UI waits for an approved design (see Progress).
+Approved on 2026-12-09 with the recommended answers below. Phase 1 built on 2026-12-09; Phase 2 built the same day: its MCP and skill parts, then its UI from the owner's approved design (see Progress).
 
 ## Why
 
@@ -115,3 +115,9 @@ Each gap is its own small fix, decided from what Phase 1 reports on real compone
 - **Tested:** core (the pictures stored, replaced by the next build, kept after a failed one; the cloud screenshot through R2), MCP (every verdict, building, older code, no check, both pictures in order, nothing to show), the skill step. `pnpm check` passes.
 - **On scratch,** through the built MCP server: the broken Rail copy answers `check` with its three reasons and the instruction to compare and tell the user; `which: "preview"` returns 21st's picture (caught mid-transition between two panels) and PIVOT's settled one.
 - **Not built yet:** the quiet line under the preview on the component's page and the side-by-side view. It is new UI, so it goes through mockups in PIVOT and the owner's approval first.
+
+### Phase 2 report (2026-12-09): the owner's view
+
+- **Designed** in PIVOT (design session `877495cf`, `pivot:redesign`, Major): three directions after `ui-ux-pro-max` and `animate` reviewed the brief (the wipe direction was dropped: the signals aren't visual and 21st's picture can be mid-animation). The owner approved version 3, "Inspector row, dialog".
+- **Built:** `PreviewCheckRow` and its dialog in `apps/web/src/components/component-detail.tsx`, placed after PIVOT's scan row by `resource-detail.tsx`. The line under the preview from the plan became an inspector row, as approved. SPEC §21 "For the owner", DESIGN.md "Component page".
+- **Checked on scratch** (Playwright, real clicks and keys): the broken Rail copy shows "May differ from 21st's preview · 4 signals"; Compare opens both pictures (1164 × 872 each) and three rows; Escape and the scrim close it and focus returns to Compare; no layout shift, no horizontal scroll at 1440, 768, 390 and 320; Compare and × are 44px tall on phones; a picture that fails to load keeps its slot; a `clean` component shows no row; with reduced motion the dialog appears at once.

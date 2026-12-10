@@ -43,6 +43,7 @@ import {
   ComponentAboutSummary,
   ComponentFacts,
   ComponentMain,
+  PreviewCheckRow,
   ComponentReview,
   ComponentUsedIn,
   componentMeta,
@@ -1269,6 +1270,8 @@ function Inspector({
           </Button>
         </div>
       )}
+
+      {component && <PreviewCheckRow c={component} />}
 
       <InspectorRow
         title="Technical details"
