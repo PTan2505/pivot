@@ -3258,8 +3258,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path5) {
-      let input2 = path5;
+    function removeDotSegments(path6) {
+      let input2 = path6;
       const output2 = [];
       let nextSlash = -1;
       let len = 0;
@@ -3333,11 +3333,11 @@ var require_utils = __commonJS({
       }
       return output2.join("");
     }
-    function removeDotSegmentsRelative(path5) {
-      if (path5 === "" || path5[0] === "/") {
-        return removeDotSegments(path5);
+    function removeDotSegmentsRelative(path6) {
+      if (path6 === "" || path6[0] === "/") {
+        return removeDotSegments(path6);
       }
-      const segments = path5.split("/");
+      const segments = path6.split("/");
       const last = segments.length - 1;
       const output2 = [];
       let trailingDirectory = false;
@@ -3700,8 +3700,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path5 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path5 && path5 !== "/" ? path5 : void 0;
+        const path6 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path6 && path6 !== "/" ? path6 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -7238,12 +7238,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f;
     };
-    function addFormats(ajv, list, fs5, exportName) {
+    function addFormats(ajv, list, fs6, exportName) {
       var _a3;
       var _b;
       (_a3 = (_b = ajv.opts.code).formats) !== null && _a3 !== void 0 ? _a3 : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f of list)
-        ajv.addFormat(f, fs5[f]);
+        ajv.addFormat(f, fs6[f]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -7625,8 +7625,8 @@ function getErrorMap() {
 
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path5, errorMaps, issueData } = params;
-  const fullPath = [...path5, ...issueData.path || []];
+  const { data, path: path6, errorMaps, issueData } = params;
+  const fullPath = [...path6, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -7741,11 +7741,11 @@ var errorUtil;
 
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path5, key) {
+  constructor(parent, value, path6, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path5;
+    this._path = path6;
     this._key = key;
   }
   get path() {
@@ -11701,10 +11701,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path5) {
-  if (!path5)
+function getElementAtPath(obj, path6) {
+  if (!path6)
     return obj;
-  return path5.reduce((acc, key) => acc?.[key], obj);
+  return path6.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -12044,11 +12044,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path5, issues) {
+function prefixIssues(path6, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path5);
+    iss.path.unshift(path6);
     return iss;
   });
 }
@@ -12510,16 +12510,16 @@ function flattenError(error62, mapper = (issue2) => issue2.message) {
 }
 function formatError(error62, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error63, path5 = []) => {
+  const processError = (error63, path6 = []) => {
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path5, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path6, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path5, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path6, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path5, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path6, ...issue2.path]);
       } else {
-        const fullpath = [...path5, ...issue2.path];
+        const fullpath = [...path6, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -12558,17 +12558,17 @@ function formatError(error62, mapper = (issue2) => issue2.message) {
 }
 function treeifyError(error62, mapper = (issue2) => issue2.message) {
   const result = { errors: [] };
-  const processError = (error63, path5 = []) => {
+  const processError = (error63, path6 = []) => {
     var _a3;
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path5, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path6, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path5, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path6, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path5, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path6, ...issue2.path]);
       } else {
-        const fullpath = [...path5, ...issue2.path];
+        const fullpath = [...path6, ...issue2.path];
         if (fullpath.length === 0) {
           result.errors.push(mapper(issue2));
           continue;
@@ -12607,8 +12607,8 @@ function treeifyError(error62, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path5 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path5) {
+  const path6 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path6) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -28159,11 +28159,11 @@ function normalizeObjectSchema(schema) {
   }
   return void 0;
 }
-function getDotPath(path5) {
-  if (path5.length === 0) {
+function getDotPath(path6) {
+  if (path6.length === 0) {
     return "object root";
   }
-  return path5.reduce((acc, seg, index) => {
+  return path6.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -30390,13 +30390,13 @@ function resolveRef(ref, ctx) {
   if (!ref.startsWith("#")) {
     throw new Error("External $ref is not supported, only local refs (#/...) are allowed");
   }
-  const path5 = ref.slice(1).split("/").filter(Boolean);
-  if (path5.length === 0) {
+  const path6 = ref.slice(1).split("/").filter(Boolean);
+  if (path6.length === 0) {
     return ctx.rootSchema;
   }
   const defsKey = ctx.version === "draft-2020-12" ? "$defs" : "definitions";
-  if (path5[0] === defsKey) {
-    const key = path5[1] === void 0 ? void 0 : decodeJSONPointerSegment(path5[1]);
+  if (path6[0] === defsKey) {
+    const key = path6[1] === void 0 ? void 0 : decodeJSONPointerSegment(path6[1]);
     if (!key || !ctx.defs[key]) {
       throw new Error(`Reference not found: ${ref}`);
     }
@@ -39204,6 +39204,111 @@ async function writeInside(dir, files) {
   return result;
 }
 
+// ../../packages/mcp-tools/src/local-repos.ts
+import { execFile } from "node:child_process";
+import fs4 from "node:fs";
+import os from "node:os";
+import path4 from "node:path";
+
+// ../../packages/core/src/design-repos.ts
+var REPO_LIMITS = { repos: 12, key: 300, name: 100, project: 100 };
+var SEGMENT = /^[a-z0-9._~-]+$/;
+var HOST = /^[a-z0-9.-]+$/;
+function normaliseRemote(url2) {
+  const s = url2.trim();
+  if (!s || s.length > 1e3 || /\s/.test(s)) return null;
+  let host;
+  let rest;
+  const scp = /^(?:[^@/:]+@)?([^/:]+):(?!\/\/)(.+)$/.exec(s);
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) {
+    let u;
+    try {
+      u = new URL(s);
+    } catch {
+      return null;
+    }
+    if (!/^(https?|ssh|git|git\+ssh|ssh\+git):$/.test(u.protocol)) return null;
+    host = u.hostname;
+    rest = u.pathname;
+  } else if (scp) {
+    host = scp[1];
+    rest = scp[2];
+  } else if (/^[a-z0-9-]+(\.[a-z0-9-]+)+\/[^/]/i.test(s)) {
+    [host, rest] = [s.slice(0, s.indexOf("/")), s.slice(s.indexOf("/"))];
+  } else return null;
+  host = host.toLowerCase();
+  const segments = rest.replace(/\/+$/, "").replace(/\.git$/i, "").split("/").filter(Boolean).map((x) => x.toLowerCase());
+  if (!HOST.test(host) || segments.length < 1 || !segments.every((x) => SEGMENT.test(x))) return null;
+  const key = `${host}/${segments.join("/")}`;
+  return key.length > REPO_LIMITS.key ? null : key;
+}
+function cleanName(name, limit = REPO_LIMITS.name) {
+  return name.replace(/[\p{Cc}\p{Cf}]/gu, "").trim().slice(0, limit);
+}
+function repoFrom({ remote, folder }) {
+  const key = remote ? normaliseRemote(remote) : null;
+  if (key) return { key, name: key.split("/").at(-1), remote: key };
+  const name = cleanName(folder ?? "");
+  return name ? { key: `local:${name.toLowerCase()}`, name } : null;
+}
+
+// ../../packages/mcp-tools/src/local-repos.ts
+function sessionFolder() {
+  const raw = process.env.PIVOT_WORKSPACE?.trim() || process.cwd();
+  let p = path4.resolve(raw);
+  try {
+    p = fs4.realpathSync.native(p);
+  } catch {
+    return null;
+  }
+  let home = os.homedir();
+  try {
+    home = fs4.realpathSync.native(home);
+  } catch {
+  }
+  return p === path4.parse(p).root || p === home ? null : p;
+}
+function git(cwd, args) {
+  return new Promise((resolve) => {
+    execFile(
+      "git",
+      ["-C", cwd, ...args],
+      { timeout: 5e3, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }, windowsHide: true },
+      (err, stdout) => resolve(err ? null : stdout.trim())
+    );
+  });
+}
+async function repoAt(folder) {
+  const top = await git(folder, ["rev-parse", "--show-toplevel"]);
+  if (!top) return null;
+  const url2 = await git(top, ["remote", "get-url", "origin"]);
+  return { top, remote: url2 ? normaliseRemote(url2) : null };
+}
+async function reposFor(workspace, repoPaths) {
+  const repos = [];
+  const skipped = [];
+  const add = (r) => {
+    if (r && !repos.some((x) => x.key === r.key)) repos.push(r);
+  };
+  if (!repoPaths?.length) {
+    const here = workspace ? await repoAt(workspace) : null;
+    if (here) add(repoFrom({ remote: here.remote, folder: path4.basename(here.top) }));
+    return { repos, skipped };
+  }
+  for (const given of repoPaths) {
+    const p = path4.resolve(workspace ?? process.cwd(), given);
+    if (!fs4.existsSync(p)) {
+      skipped.push(given);
+      continue;
+    }
+    const repo = await repoAt(fs4.statSync(p).isDirectory() ? p : path4.dirname(p));
+    add(
+      repo ? repoFrom({ remote: repo.remote, folder: path4.basename(repo.top) }) : repoFrom({ folder: path4.basename(p) })
+    );
+  }
+  return { repos, skipped };
+}
+
 // ../../packages/mcp-tools/src/write-tools.ts
 var UUID3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var text5 = (t) => ({ type: "text", text: t });
@@ -39221,6 +39326,9 @@ var briefInput = {
   ),
   title: external_exports.string().min(1).max(200).describe('Short name of the work, e.g. "Ledgerly pricing page".'),
   targetProject: external_exports.string().max(200).optional().describe("The project being designed for (its folder or repo name)."),
+  repoPaths: external_exports.array(external_exports.string().min(1).max(1e3)).max(12).optional().describe(
+    `The repo or repos the design is for, as paths relative to this session's folder ("website", "console") or absolute. PIVOT files the session under this folder's project and these repos (by git remote). Leave out when the session's folder is itself the repo. With a sessionId, adds repos the build reached later.`
+  ),
   surface: external_exports.string().max(200).optional().describe('What is designed, e.g. "pricing page".'),
   markdown: external_exports.string().min(1).max(2e5).describe("The whole brief in Markdown, Take / Leave table included."),
   referenceIds: external_exports.array(external_exports.string().regex(UUID3)).max(50).optional().describe("The PIVOT references the brief uses."),
@@ -39231,11 +39339,19 @@ var saveDesignBrief = {
   title: "Save a design brief",
   description: `Stores a design brief in PIVOT at a milestone: the first complete brief (opens a design session; tiny fixes don't get one), the approved brief, or a major change. Saving the same brief again returns the same snapshot. ${NOT_IN_REPO}`,
   inputSchema: briefInput,
-  async run(source2, input2) {
-    const res = await writer2(source2).saveDesignBrief(input2);
+  async run(source2, { repoPaths, ...input2 }) {
+    const workspace = sessionFolder();
+    const found = !input2.sessionId || repoPaths?.length ? await reposFor(workspace, repoPaths) : null;
+    const res = await writer2(source2).saveDesignBrief({
+      ...input2,
+      ...workspace ? { workspace } : {},
+      ...found?.repos.length ? { repos: found.repos } : {}
+    });
     const what = res.duplicate ? "That brief was already saved at this milestone" : res.created ? "Saved the brief and opened a design session" : `Saved the ${input2.milestone.replace("_", " ")} brief`;
+    const filed = res.project === void 0 ? "" : res.project ? ` Filed under ${res.project.name}${res.repos?.length ? ` \u203A ${res.repos.map((r) => r.name).join(", ")}` : ""}.` : " Not filed in a project (this folder can't be one): the owner can file it in PIVOT.";
+    const skipped = found?.skipped.length ? ` Not found, so not added as repos: ${found.skipped.join(", ")}.` : "";
     return {
-      content: [text5(`${what}. sessionId ${res.sessionId}, snapshot ${res.snapshotId}.`)],
+      content: [text5(`${what}. sessionId ${res.sessionId}, snapshot ${res.snapshotId}.${filed}${skipped}`)],
       structuredContent: res
     };
   }
@@ -39583,7 +39699,9 @@ var selectReferences = {
 };
 var sessionInput = {
   sessionId: external_exports.string().regex(UUID3).optional().describe("A session id; leave out to list sessions."),
-  targetProject: external_exports.string().max(200).optional().describe("When listing: only this project's sessions.")
+  allProjects: external_exports.boolean().optional().describe("When listing: every project's sessions. By default only this folder's project is listed."),
+  repo: external_exports.string().max(100).optional().describe('When listing: only the sessions for this repo ("website").'),
+  targetProject: external_exports.string().max(200).optional().describe("When listing: only sessions whose old free-text target project is exactly this.")
 };
 function sessionText(s) {
   const lines2 = [
@@ -39643,25 +39761,74 @@ ${r.designSystemChange.markdown}` : ""
   if (last) lines2.push("", `Latest brief (${last.milestone}):`, last.markdown);
   return lines2.join("\n");
 }
+function sessionsText(sessions, grouped, onlyRepo) {
+  const n = new Map(sessions.map((s, i) => [s.id, i + 1]));
+  const line = (s, indent, also = "") => `${indent}${n.get(s.id)}. ${s.title} \u2014 ${s.status} \u2014 ${s.updatedAt.slice(0, 10)}${also} (id ${s.id})`;
+  if (!grouped) return sessions.map((s) => line(s, "")).join("\n");
+  const projects = /* @__PURE__ */ new Map();
+  for (const s of sessions) {
+    const key = s.project?.id ?? "";
+    const g = projects.get(key) ?? { name: s.project?.name ?? "Unsorted", sessions: [] };
+    g.sessions.push(s);
+    projects.set(key, g);
+  }
+  const order = [...projects.entries()].sort(([a], [b]) => a === "" ? 1 : b === "" ? -1 : 0);
+  const out = [];
+  for (const [, g] of order) {
+    out.push(`${g.name}${g.name === "Unsorted" ? " (not filed in a project)" : ""}`);
+    const repos = /* @__PURE__ */ new Map();
+    for (const s of g.sessions) {
+      const names = s.repos?.length ? s.repos.map((r) => r.name) : ["(no repo)"];
+      for (const r of names) repos.set(r, [...repos.get(r) ?? [], s]);
+    }
+    const repoOrder = [...repos.keys()].filter((r) => !onlyRepo || r.toLowerCase() === onlyRepo.trim().toLowerCase()).sort((a, b) => a === "(no repo)" ? 1 : b === "(no repo)" ? -1 : 0);
+    for (const r of repoOrder) {
+      out.push(`  ${r}`);
+      for (const s of repos.get(r)) {
+        const others = (s.repos ?? []).map((x) => x.name).filter((x) => x !== r);
+        out.push(line(s, "    ", others.length ? ` \u2014 also in ${others.join(", ")}` : ""));
+      }
+    }
+  }
+  return out.join("\n");
+}
 var getDesignSession = {
   name: "get_design_session",
   title: "Get a design session",
-  description: "Reads a design session (its brief snapshots, decisions and mockup rounds) to continue earlier work, or lists sessions, most recent first. An approval with source owner was made by the user in PIVOT, one with source chat was given in the chat and recorded with their words: either is the user's explicit approval, and its note or words are their instruction for the build. Snapshot text is the agent's and the user's own design notes.",
+  description: "Reads a design session (its brief snapshots, decisions and mockup rounds) to continue earlier work, or lists sessions: by default the sessions of this folder's project, grouped by repo and newest first (allProjects for every project, repo for one repo). An approval with source owner was made by the user in PIVOT, one with source chat was given in the chat and recorded with their words: either is the user's explicit approval, and its note or words are their instruction for the build. Snapshot text is the agent's and the user's own design notes.",
   inputSchema: sessionInput,
-  async run(source2, { sessionId, targetProject }) {
+  async run(source2, { sessionId, allProjects, repo, targetProject }) {
     const w = writer2(source2);
     if (sessionId) {
       const s = await w.getDesignSession(sessionId);
       if (!s) throw new ToolError("not_found", `No design session ${sessionId}.`);
       return { content: [text5(sessionText(s))], structuredContent: { ...s } };
     }
-    const sessions = await w.listDesignSessions(targetProject);
+    if (targetProject) {
+      const sessions2 = await w.listDesignSessions({ targetProject, repo });
+      return {
+        content: [text5(sessionsText(sessions2, false) || "No design sessions with that target project.")],
+        structuredContent: { sessions: sessions2 }
+      };
+    }
+    const folder = allProjects ? null : sessionFolder();
+    const project = folder && w.findDesignProject ? await w.findDesignProject(folder) : void 0;
+    if (project) {
+      const sessions2 = await w.listDesignSessions({ projectId: project.id, repo, limit: 200 });
+      const head2 = `Sessions of ${project.name} (this folder's project)${repo ? `, repo ${repo}` : ""}, newest first in each repo. Other projects: allProjects true.`;
+      return {
+        content: [text5(sessions2.length ? `${head2}
+${sessionsText(sessions2, true, repo)}` : `${head2}
+None yet.`)],
+        structuredContent: { project, sessions: sessions2 }
+      };
+    }
+    const sessions = await w.listDesignSessions({ repo, limit: 200 });
+    const grouped = sessions.some((s) => s.project !== void 0);
+    const head = project === null && folder ? `No session was filed under this folder (${folder}) yet; every project's sessions:
+` : "";
     return {
-      content: [
-        text5(
-          sessions.length ? sessions.map((s, i) => `${i + 1}. ${s.title} \u2014 ${s.status} \u2014 ${s.updatedAt.slice(0, 10)} (id ${s.id})`).join("\n") : "No design sessions yet."
-        )
-      ],
+      content: [text5(sessions.length ? `${head}${sessionsText(sessions, grouped, repo)}` : "No design sessions yet.")],
       structuredContent: { sessions }
     };
   }
@@ -40345,9 +40512,9 @@ var WRITE_TOOLS = [
 ];
 
 // src/http-source.ts
-import fs4 from "node:fs";
-import os from "node:os";
-import path4 from "node:path";
+import fs5 from "node:fs";
+import os2 from "node:os";
+import path5 from "node:path";
 
 // ../../packages/core/src/capabilities.ts
 var API_FEATURES = [
@@ -40405,7 +40572,14 @@ var API_FEATURES = [
    * `/classify`, `GET /api/design/stack?project=&session=` (resolved), `GET|PUT /api/design/stacks` (owner only for
    * PUT) and `PUT /api/design/sessions/[id]/stack`.
    */
-  "design.stack"
+  "design.stack",
+  /**
+   * Sessions grouped by project and repo (docs/design-projects-plan.md): `workspace` and `repos` when saving a brief,
+   * `GET|POST /api/design/projects` (`?path=` finds a folder's project), `PATCH /api/design/projects/[id]` (rename or
+   * merge), `GET /api/design/projects/suggestions`, `projectId`/`unsorted`/`repo` on `GET /api/design/sessions`, and
+   * `projectId`/`repos` on `PATCH /api/design/sessions/[id]`.
+   */
+  "design.projects"
 ];
 
 // ../../packages/mcp-tools/src/required-app-features.json
@@ -40434,9 +40608,9 @@ function appOutdated(base, missing) {
 // src/http-source.ts
 function readToken() {
   if (process.env.PIVOT_TOKEN) return process.env.PIVOT_TOKEN.trim();
-  const dir = process.env.PIVOT_DATA_DIR?.replace(/^~(?=$|\/)/, os.homedir()) || path4.join(os.homedir(), ".pivot");
+  const dir = process.env.PIVOT_DATA_DIR?.replace(/^~(?=$|\/)/, os2.homedir()) || path5.join(os2.homedir(), ".pivot");
   try {
-    return fs4.readFileSync(path4.join(dir, "api-token"), "utf8").trim();
+    return fs5.readFileSync(path5.join(dir, "api-token"), "utf8").trim();
   } catch {
     return "";
   }
@@ -40575,8 +40749,8 @@ var HttpSource = class {
   async listSources() {
     return await this.json("/api/resources?type=source") ?? [];
   }
-  async post(path5, body, method = "POST") {
-    const res = await this.call(path5, {
+  async post(path6, body, method = "POST") {
+    const res = await this.call(path6, {
       method,
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body)
@@ -40658,9 +40832,23 @@ var HttpSource = class {
   getDesignSession(id) {
     return this.json(`/api/design/sessions/${encodeURIComponent(id)}`);
   }
-  async listDesignSessions(targetProject) {
-    const q = targetProject ? `?project=${encodeURIComponent(targetProject)}` : "";
-    return (await this.json(`/api/design/sessions${q}`))?.sessions ?? [];
+  async listDesignSessions(filter = {}) {
+    const q = new URLSearchParams();
+    if (filter.targetProject) q.set("project", filter.targetProject);
+    if (filter.projectId) q.set("projectId", filter.projectId);
+    if (filter.repo) q.set("repo", filter.repo);
+    if (filter.limit) q.set("limit", String(filter.limit));
+    const qs = q.size ? `?${q}` : "";
+    return (await this.json(`/api/design/sessions${qs}`))?.sessions ?? [];
+  }
+  /** The project a folder belongs to; undefined from an app before projects (it lacks `design.projects`). */
+  async findDesignProject(folder) {
+    await this.checkApp();
+    if (!this.features.has("design.projects")) return void 0;
+    const res = await this.json(
+      `/api/design/projects?path=${encodeURIComponent(folder)}`
+    );
+    return res?.project ?? null;
   }
   addSuggestions(resourceId, suggestions) {
     return this.post(

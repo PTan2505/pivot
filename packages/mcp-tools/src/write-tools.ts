@@ -25,6 +25,7 @@ import {
   type DesignCandidateDTO,
   type DesignFeedbackPin,
   type DesignSessionDetailDTO,
+  type DesignSessionDTO,
 } from "@pivot/core/types";
 import { cssVarsInput, undefinedCssVars } from "@pivot/core/css-vars";
 import { missingDependencies, missingFilesLine, missingLocalFiles } from "@pivot/core/imports";
@@ -44,6 +45,7 @@ import {
   writeInside,
   type PlannedWrite,
 } from "./my-design-files";
+import { reposFor, sessionFolder } from "./local-repos";
 import { canWrite, ToolError, type PivotSource, type PivotWriter } from "./source";
 import type { PivotTool, ToolResult } from "./tools";
 
@@ -79,6 +81,13 @@ const briefInput = {
     ),
   title: z.string().min(1).max(200).describe('Short name of the work, e.g. "Ledgerly pricing page".'),
   targetProject: z.string().max(200).optional().describe("The project being designed for (its folder or repo name)."),
+  repoPaths: z
+    .array(z.string().min(1).max(1000))
+    .max(12)
+    .optional()
+    .describe(
+      'The repo or repos the design is for, as paths relative to this session\'s folder ("website", "console") or absolute. PIVOT files the session under this folder\'s project and these repos (by git remote). Leave out when the session\'s folder is itself the repo. With a sessionId, adds repos the build reached later.',
+    ),
   surface: z.string().max(200).optional().describe('What is designed, e.g. "pricing page".'),
   markdown: z.string().min(1).max(200_000).describe("The whole brief in Markdown, Take / Leave table included."),
   referenceIds: z.array(z.string().regex(UUID)).max(50).optional().describe("The PIVOT references the brief uses."),
@@ -90,15 +99,29 @@ const saveDesignBrief: PivotTool<typeof briefInput> = {
   title: "Save a design brief",
   description: `Stores a design brief in PIVOT at a milestone: the first complete brief (opens a design session; tiny fixes don't get one), the approved brief, or a major change. Saving the same brief again returns the same snapshot. ${NOT_IN_REPO}`,
   inputSchema: briefInput,
-  async run(source, input) {
-    const res = await writer(source).saveDesignBrief(input);
+  async run(source, { repoPaths, ...input }) {
+    const workspace = sessionFolder();
+    // a new session gets the repo its folder is in by default; a continued one only the repos named
+    const found = !input.sessionId || repoPaths?.length ? await reposFor(workspace, repoPaths) : null;
+    const res = await writer(source).saveDesignBrief({
+      ...input,
+      ...(workspace ? { workspace } : {}),
+      ...(found?.repos.length ? { repos: found.repos } : {}),
+    });
     const what = res.duplicate
       ? "That brief was already saved at this milestone"
       : res.created
         ? "Saved the brief and opened a design session"
         : `Saved the ${input.milestone.replace("_", " ")} brief`;
+    const filed =
+      res.project === undefined
+        ? ""
+        : res.project
+          ? ` Filed under ${res.project.name}${res.repos?.length ? ` › ${res.repos.map((r) => r.name).join(", ")}` : ""}.`
+          : " Not filed in a project (this folder can't be one): the owner can file it in PIVOT.";
+    const skipped = found?.skipped.length ? ` Not found, so not added as repos: ${found.skipped.join(", ")}.` : "";
     return {
-      content: [text(`${what}. sessionId ${res.sessionId}, snapshot ${res.snapshotId}.`)],
+      content: [text(`${what}. sessionId ${res.sessionId}, snapshot ${res.snapshotId}.${filed}${skipped}`)],
       structuredContent: res,
     };
   },
@@ -614,7 +637,16 @@ const selectReferences: PivotTool<typeof selectInput> = {
 
 const sessionInput = {
   sessionId: z.string().regex(UUID).optional().describe("A session id; leave out to list sessions."),
-  targetProject: z.string().max(200).optional().describe("When listing: only this project's sessions."),
+  allProjects: z
+    .boolean()
+    .optional()
+    .describe("When listing: every project's sessions. By default only this folder's project is listed."),
+  repo: z.string().max(100).optional().describe('When listing: only the sessions for this repo ("website").'),
+  targetProject: z
+    .string()
+    .max(200)
+    .optional()
+    .describe("When listing: only sessions whose old free-text target project is exactly this."),
 };
 
 function sessionText(s: DesignSessionDetailDTO) {
@@ -711,30 +743,84 @@ function sessionText(s: DesignSessionDetailDTO) {
   return lines.join("\n");
 }
 
+/**
+ * A listing of sessions: flat, or grouped by project (Unsorted last) and then by repo, a session in two repos under
+ * both with the same number.
+ */
+function sessionsText(sessions: DesignSessionDTO[], grouped: boolean, onlyRepo?: string): string {
+  const n = new Map(sessions.map((s, i) => [s.id, i + 1]));
+  const line = (s: DesignSessionDTO, indent: string, also = "") =>
+    `${indent}${n.get(s.id)}. ${s.title} — ${s.status} — ${s.updatedAt.slice(0, 10)}${also} (id ${s.id})`;
+  if (!grouped) return sessions.map((s) => line(s, "")).join("\n");
+  const projects = new Map<string, { name: string; sessions: DesignSessionDTO[] }>();
+  for (const s of sessions) {
+    const key = s.project?.id ?? "";
+    const g = projects.get(key) ?? { name: s.project?.name ?? "Unsorted", sessions: [] };
+    g.sessions.push(s);
+    projects.set(key, g);
+  }
+  const order = [...projects.entries()].sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : 0));
+  const out: string[] = [];
+  for (const [, g] of order) {
+    out.push(`${g.name}${g.name === "Unsorted" ? " (not filed in a project)" : ""}`);
+    const repos = new Map<string, DesignSessionDTO[]>();
+    for (const s of g.sessions) {
+      const names = s.repos?.length ? s.repos.map((r) => r.name) : ["(no repo)"];
+      for (const r of names) repos.set(r, [...(repos.get(r) ?? []), s]);
+    }
+    const repoOrder = [...repos.keys()]
+      .filter((r) => !onlyRepo || r.toLowerCase() === onlyRepo.trim().toLowerCase())
+      .sort((a, b) => (a === "(no repo)" ? 1 : b === "(no repo)" ? -1 : 0));
+    for (const r of repoOrder) {
+      out.push(`  ${r}`);
+      for (const s of repos.get(r)!) {
+        const others = (s.repos ?? []).map((x) => x.name).filter((x) => x !== r);
+        out.push(line(s, "    ", others.length ? ` — also in ${others.join(", ")}` : ""));
+      }
+    }
+  }
+  return out.join("\n");
+}
+
 const getDesignSession: PivotTool<typeof sessionInput> = {
   name: "get_design_session",
   title: "Get a design session",
   description:
-    "Reads a design session (its brief snapshots, decisions and mockup rounds) to continue earlier work, or lists sessions, most recent first. An approval with source owner was made by the user in PIVOT, one with source chat was given in the chat and recorded with their words: either is the user's explicit approval, and its note or words are their instruction for the build. Snapshot text is the agent's and the user's own design notes.",
+    "Reads a design session (its brief snapshots, decisions and mockup rounds) to continue earlier work, or lists sessions: by default the sessions of this folder's project, grouped by repo and newest first (allProjects for every project, repo for one repo). An approval with source owner was made by the user in PIVOT, one with source chat was given in the chat and recorded with their words: either is the user's explicit approval, and its note or words are their instruction for the build. Snapshot text is the agent's and the user's own design notes.",
   inputSchema: sessionInput,
-  async run(source, { sessionId, targetProject }) {
+  async run(source, { sessionId, allProjects, repo, targetProject }) {
     const w = writer(source);
     if (sessionId) {
       const s = await w.getDesignSession(sessionId);
       if (!s) throw new ToolError("not_found", `No design session ${sessionId}.`);
       return { content: [text(sessionText(s))], structuredContent: { ...s } };
     }
-    const sessions = await w.listDesignSessions(targetProject);
+    if (targetProject) {
+      const sessions = await w.listDesignSessions({ targetProject, repo });
+      return {
+        content: [text(sessionsText(sessions, false) || "No design sessions with that target project.")],
+        structuredContent: { sessions },
+      };
+    }
+    const folder = allProjects ? null : sessionFolder();
+    const project = folder && w.findDesignProject ? await w.findDesignProject(folder) : undefined;
+    if (project) {
+      const sessions = await w.listDesignSessions({ projectId: project.id, repo, limit: 200 });
+      const head = `Sessions of ${project.name} (this folder's project)${repo ? `, repo ${repo}` : ""}, newest first in each repo. Other projects: allProjects true.`;
+      return {
+        content: [text(sessions.length ? `${head}\n${sessionsText(sessions, true, repo)}` : `${head}\nNone yet.`)],
+        structuredContent: { project, sessions },
+      };
+    }
+    const sessions = await w.listDesignSessions({ repo, limit: 200 });
+    // an app from before projects sends no project field: list as before
+    const grouped = sessions.some((s) => s.project !== undefined);
+    const head =
+      project === null && folder
+        ? `No session was filed under this folder (${folder}) yet; every project's sessions:\n`
+        : "";
     return {
-      content: [
-        text(
-          sessions.length
-            ? sessions
-                .map((s, i) => `${i + 1}. ${s.title} — ${s.status} — ${s.updatedAt.slice(0, 10)} (id ${s.id})`)
-                .join("\n")
-            : "No design sessions yet.",
-        ),
-      ],
+      content: [text(sessions.length ? `${head}${sessionsText(sessions, grouped, repo)}` : "No design sessions yet.")],
       structuredContent: { sessions },
     };
   },

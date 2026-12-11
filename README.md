@@ -152,30 +152,30 @@ To use other skills you installed, run `/pivot:skills` in Claude Code (inside a 
 
 ### Tools (the plugin's `pivot` MCP server)
 
-| Tool                     | Kind  | What Claude uses it for                                                                                     |
-| ------------------------ | ----- | ----------------------------------------------------------------------------------------------------------- |
-| `list_facets`            | read  | Learn the library's vocabulary once per task: page types, domains, styles, patterns, collections            |
-| `search_references`      | read  | Find references by words and facets, inside a collection or from a source                                   |
-| `get_reference`          | read  | One reference's link, description, your notes, facets, screenshots and motion evidence (observed / unknown) |
-| `get_reference_images`   | read  | Look at it: the cover, the full page in ~2,000-token slices, motion keyframes or interaction states         |
-| `search_external`        | read  | Free public component catalogs (Magic UI, React Bits, shadcn/ui), only when the library falls short         |
-| `get_design_session`     | read  | Read a session to continue earlier work, or the approval you made in PIVOT                                  |
-| `get_feedback_images`    | read  | Look at the pins you placed on a mockup: the area around each one, with your note                           |
-| `get_design_stack`       | read  | Which skill fills each specialist role (ux, visual, motion, qa) for this project or session                 |
-| `sync_skills`            | write | Sync your installed skills (and the project's own) into PIVOT; only from `/pivot:skills`                    |
-| `classify_skills`        | write | Label the skills PIVOT doesn't recognise; never over a label you chose                                      |
-| `set_design_stack`       | write | Record the roles you changed for one session, with your words (your default and project stacks are yours)   |
-| `propose_references`     | write | Put the 6–10 recommended references on the session's page, numbered, for you to pick from                   |
-| `select_references`      | write | Record which of them you picked, in your own words                                                          |
-| `save_design_brief`      | write | Store the brief at a milestone: `initial` (opens a design session), `approved`, `major_change`              |
-| `save_design_mockups`    | write | Put a round of mockups on the session's page in PIVOT, where you compare them and approve one               |
-| `record_chat_approval`   | write | Record the user's approval given in the chat, with their words quoted and the version's digest              |
-| `record_design_decision` | write | Record a `change` after approval or a QA `deviation` (approvals are yours, in PIVOT)                        |
-| `record_design_qa`       | write | Record the QA report (slop check, specialists, what stayed unverified) before the session is marked done    |
-| `set_design_status`      | write | Mark an approved session `building` when Claude starts coding, and `done` after the build and recorded QA   |
-| `suggest_metadata`       | write | Suggest facets or a title for a reference; it waits in your Inbox                                           |
-| `annotate_reference`     | write | Add a dated agent note to a reference; your notes stay as they are                                          |
-| `save_reference`         | write | Save a page to the library, only when you ask                                                               |
+| Tool                     | Kind  | What Claude uses it for                                                                                         |
+| ------------------------ | ----- | --------------------------------------------------------------------------------------------------------------- |
+| `list_facets`            | read  | Learn the library's vocabulary once per task: page types, domains, styles, patterns, collections                |
+| `search_references`      | read  | Find references by words and facets, inside a collection or from a source                                       |
+| `get_reference`          | read  | One reference's link, description, your notes, facets, screenshots and motion evidence (observed / unknown)     |
+| `get_reference_images`   | read  | Look at it: the cover, the full page in ~2,000-token slices, motion keyframes or interaction states             |
+| `search_external`        | read  | Free public component catalogs (Magic UI, React Bits, shadcn/ui), only when the library falls short             |
+| `get_design_session`     | read  | Read a session to continue earlier work, or the approval you made in PIVOT; list this folder's sessions by repo |
+| `get_feedback_images`    | read  | Look at the pins you placed on a mockup: the area around each one, with your note                               |
+| `get_design_stack`       | read  | Which skill fills each specialist role (ux, visual, motion, qa) for this project or session                     |
+| `sync_skills`            | write | Sync your installed skills (and the project's own) into PIVOT; only from `/pivot:skills`                        |
+| `classify_skills`        | write | Label the skills PIVOT doesn't recognise; never over a label you chose                                          |
+| `set_design_stack`       | write | Record the roles you changed for one session, with your words (your default and project stacks are yours)       |
+| `propose_references`     | write | Put the 6–10 recommended references on the session's page, numbered, for you to pick from                       |
+| `select_references`      | write | Record which of them you picked, in your own words                                                              |
+| `save_design_brief`      | write | Store the brief at a milestone: `initial` (opens a design session), `approved`, `major_change`                  |
+| `save_design_mockups`    | write | Put a round of mockups on the session's page in PIVOT, where you compare them and approve one                   |
+| `record_chat_approval`   | write | Record the user's approval given in the chat, with their words quoted and the version's digest                  |
+| `record_design_decision` | write | Record a `change` after approval or a QA `deviation` (approvals are yours, in PIVOT)                            |
+| `record_design_qa`       | write | Record the QA report (slop check, specialists, what stayed unverified) before the session is marked done        |
+| `set_design_status`      | write | Mark an approved session `building` when Claude starts coding, and `done` after the build and recorded QA       |
+| `suggest_metadata`       | write | Suggest facets or a title for a reference; it waits in your Inbox                                               |
+| `annotate_reference`     | write | Add a dated agent note to a reference; your notes stay as they are                                              |
+| `save_reference`         | write | Save a page to the library, only when you ask                                                                   |
 
 **Where things live:**
 
@@ -258,7 +258,7 @@ Claude usually picks the right skill. Start your request with `/pivot:design` or
 
 When QA is finished with nothing left for you to decide, Claude marks the session **Done**. The status stepper on the session page shows where the work is. Abandon or Reopen it there to tell Claude to stop, or to ask for a new approval.
 
-To pick up earlier work, say "continue the Ledgerly pricing session". Claude reads it with `get_design_session`, checks its status first, and doesn't record the approval twice. The full rules are in the skills and in [docs/SPEC.md](docs/SPEC.md) §10.
+To pick up earlier work, say "continue the Ledgerly pricing session". Claude lists the sessions of the folder you opened it in, by repo, reads the one you mean with `get_design_session`, checks its status first, and doesn't record the approval twice. The full rules are in the skills and in [docs/SPEC.md](docs/SPEC.md) §10.
 
 ## Develop
 

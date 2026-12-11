@@ -8,6 +8,7 @@ import type {
   DesignSessionDetailDTO,
   DesignQaInput,
   DesignStatus,
+  DesignRepo,
   DesignSessionDTO,
   DirectProviderId,
   ExternalSearchPage,
@@ -123,12 +124,24 @@ export interface PivotWriter {
     sessionId?: string;
     title: string;
     targetProject?: string;
+    /** The Claude Code session's folder: the session's project (an app from before projects ignores it). */
+    workspace?: string;
+    /** The repos the design is for, by normalised remote or folder name. */
+    repos?: DesignRepo[];
     surface?: string;
     milestone: DesignMilestone;
     markdown: string;
     referenceIds?: string[];
     note?: string;
-  }): Promise<{ sessionId: string; snapshotId: string; created: boolean; duplicate: boolean }>;
+  }): Promise<{
+    sessionId: string;
+    snapshotId: string;
+    created: boolean;
+    duplicate: boolean;
+    /** Where the session is filed; absent from an app before projects. */
+    project?: { id: string; name: string } | null;
+    repos?: DesignRepo[];
+  }>;
   /** The user's approval given in the chat, recorded with their words (source "chat"). Optional: an older app says so. */
   approveInChat?(
     sessionId: string,
@@ -204,7 +217,17 @@ export interface PivotWriter {
   /** Sets a session's status by hand (PATCH); the app refuses "approved" without an approval record. */
   setDesignStatus(sessionId: string, status: DesignStatus): Promise<DesignSessionDetailDTO>;
   getDesignSession(id: string): Promise<DesignSessionDetailDTO | null>;
-  listDesignSessions(targetProject?: string): Promise<DesignSessionDTO[]>;
+  listDesignSessions(filter?: {
+    targetProject?: string;
+    projectId?: string;
+    repo?: string;
+    limit?: number;
+  }): Promise<DesignSessionDTO[]>;
+  /**
+   * The project a folder belongs to (null: none has it yet), without making one. Undefined from an app before projects,
+   * and a source without it lists sessions as before.
+   */
+  findDesignProject?(folder: string): Promise<{ id: string; name: string } | null | undefined>;
   addSuggestions(
     resourceId: string,
     suggestions: { kind: SuggestionKind; value: Record<string, unknown>; reason?: string }[],

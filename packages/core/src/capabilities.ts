@@ -60,6 +60,13 @@ export const API_FEATURES = [
    * PUT) and `PUT /api/design/sessions/[id]/stack`.
    */
   "design.stack",
+  /**
+   * Sessions grouped by project and repo (docs/design-projects-plan.md): `workspace` and `repos` when saving a brief,
+   * `GET|POST /api/design/projects` (`?path=` finds a folder's project), `PATCH /api/design/projects/[id]` (rename or
+   * merge), `GET /api/design/projects/suggestions`, `projectId`/`unsorted`/`repo` on `GET /api/design/sessions`, and
+   * `projectId`/`repos` on `PATCH /api/design/sessions/[id]`.
+   */
+  "design.projects",
 ] as const;
 
 export type ApiFeature = (typeof API_FEATURES)[number];

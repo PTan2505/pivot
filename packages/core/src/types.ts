@@ -961,10 +961,37 @@ export interface DesignQaInput {
 export const DESIGN_STATUSES = ["exploring", "approved", "building", "done", "abandoned"] as const;
 export type DesignStatus = (typeof DESIGN_STATUSES)[number];
 
+/**
+ * A repo a design session is for. `key` is the normalised git remote (`github.com/viliha/website`), or `local:<folder>`
+ * for a repo without one; `name` is what PIVOT shows ("website"). Two clones of one remote are one repo.
+ */
+export interface DesignRepo {
+  key: string;
+  name: string;
+  /** The normalised remote (host/owner/name), when the repo has one. */
+  remote?: string;
+}
+
+/** A project design sessions are grouped by: the folder a Claude Code session was opened in, named by the owner. */
+export interface DesignProjectDTO {
+  id: string;
+  name: string;
+  /** Its folders (canonical paths); empty for a project made from old sessions. */
+  paths: string[];
+  /** Every repo its sessions are for, by name. */
+  repos: DesignRepo[];
+  sessionCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface DesignSessionDTO {
   id: string;
   title: string;
   targetProject: string;
+  /** The project it is grouped in, or null: not sorted yet. */
+  project: { id: string; name: string } | null;
+  repos: DesignRepo[];
   surface: string;
   status: DesignStatus;
   /** When the session last went back to exploring; approvals recorded before it no longer count. */
