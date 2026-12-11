@@ -32,6 +32,8 @@ const session: DesignSessionDetailDTO = {
   id: SID,
   title: "Pricing",
   targetProject: "ledgerly",
+  project: null,
+  repos: [],
   surface: "pricing page",
   status: "exploring",
   approvalResetAt: null,

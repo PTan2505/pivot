@@ -12,7 +12,7 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import type { DesignFeedbackPin, SessionStackDTO, StackRoles } from "../types";
+import type { DesignFeedbackPin, DesignRepo, SessionStackDTO, StackRoles } from "../types";
 
 const id = () =>
   text("id")
@@ -229,6 +229,30 @@ export const resourceLinks = pgTable(
 );
 
 /**
+ * A project design sessions are grouped by: the folder a Claude Code session was opened in (docs/design-projects-plan.md).
+ * Its name starts as the folder's and the owner can rename it; a project made from old sessions has no folder yet.
+ */
+export const designProjects = pgTable("design_projects", {
+  id: id(),
+  name: text("name").notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** The folders that belong to a project, canonical (real path): one folder belongs to one project. */
+export const designProjectPaths = pgTable(
+  "design_project_paths",
+  {
+    path: text("path").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => designProjects.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("design_project_paths_project_idx").on(t.projectId)],
+);
+
+/**
  * One piece of design work done with the pivot:design skill, from the first complete brief on. Small fixes don't get
  * one. Briefs and decisions live here, never in the target project's repository.
  */
@@ -239,6 +263,10 @@ export const designSessions = pgTable(
     title: text("title").notNull(),
     /** The project being designed for, as the agent names it (folder or repo name). */
     targetProject: text("target_project").notNull().default(""),
+    /** The project it is grouped in (the Claude Code session's folder); null: not sorted yet. */
+    projectId: text("project_id").references(() => designProjects.id, { onDelete: "set null" }),
+    /** The repos the design is for, by git remote: a session in two repos shows under both. */
+    repos: jsonb("repos").$type<DesignRepo[]>().notNull().default([]),
     /** What is being designed: "pricing page", "settings sidebar"… */
     surface: text("surface").notNull().default(""),
     /** exploring | approved | building | done | abandoned */
@@ -250,7 +278,10 @@ export const designSessions = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("design_sessions_project_idx").on(t.targetProject, t.updatedAt)],
+  (t) => [
+    index("design_sessions_project_idx").on(t.targetProject, t.updatedAt),
+    index("design_sessions_project_id_idx").on(t.projectId, t.updatedAt),
+  ],
 );
 
 /**

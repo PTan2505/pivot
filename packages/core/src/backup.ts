@@ -18,6 +18,8 @@ import {
   designDecisions,
   designFeedback,
   designMockups,
+  designProjectPaths,
+  designProjects,
   designRounds,
   designSessions,
   designSkills,
@@ -30,6 +32,7 @@ import {
   resourceTags,
   tags,
 } from "./db/schema";
+import { cleanRepos } from "./design-repos";
 import { urlKey } from "./net-guard";
 import { restoreStackRows, stackBackupRows } from "./skill-stack";
 
@@ -55,6 +58,9 @@ export interface BackupData {
   links: Rows<typeof resourceLinks>;
   annotations: Rows<typeof assetAnnotations>;
   designSessions: Rows<typeof designSessions>;
+  /** Missing in backups made before projects (2026-12-11): their sessions come back Unsorted. */
+  designProjects?: Rows<typeof designProjects>;
+  designProjectPaths?: Rows<typeof designProjectPaths>;
   designSnapshots: Rows<typeof designSnapshots>;
   designDecisions: Rows<typeof designDecisions>;
   /** Missing in backups made before mockups were stored in PIVOT; `digest` and `interactive` before approval binding. */
@@ -118,6 +124,8 @@ export async function createBackup({ targetDir }: { targetDir?: string } = {}) {
     links: (await db.select().from(resourceLinks)).filter((l) => ids.includes(l.fromId) && ids.includes(l.toId)),
     annotations: inIds(await db.select().from(assetAnnotations)),
     designSessions: await db.select().from(designSessions),
+    designProjects: await db.select().from(designProjects),
+    designProjectPaths: await db.select().from(designProjectPaths),
     designSnapshots: await db.select().from(designSnapshots),
     designDecisions: await db.select().from(designDecisions),
     designMockups: [],
@@ -493,6 +501,21 @@ export async function restoreBackup(
         .onConflictDoNothing();
     }
   }
+  // projects before their sessions; a folder that already belongs to a project here stays with it
+  for (const p of data.designProjects ?? []) {
+    await db
+      .insert(designProjects)
+      .values({ ...p, createdAt: new Date(p.createdAt), updatedAt: new Date(p.updatedAt) })
+      .onConflictDoNothing();
+  }
+  const projectIds = new Set((await db.select({ id: designProjects.id }).from(designProjects)).map((p) => p.id));
+  for (const p of data.designProjectPaths ?? []) {
+    if (projectIds.has(p.projectId))
+      await db
+        .insert(designProjectPaths)
+        .values({ ...p, createdAt: new Date(p.createdAt) })
+        .onConflictDoNothing();
+  }
   for (const s of data.designSessions) {
     // A valid reset time is kept as it was. A malformed one, or none for a session that is exploring or abandoned and
     // has approvals (a backup made before resets were recorded), becomes the moment of the restore: those approvals
@@ -506,6 +529,9 @@ export async function restoreBackup(
       .insert(designSessions)
       .values({
         ...s,
+        // a project the backup doesn't bring (or an older backup) leaves the session Unsorted; repos are checked again
+        projectId: s.projectId && projectIds.has(s.projectId) ? s.projectId : null,
+        repos: Array.isArray(s.repos) ? cleanRepos(s.repos.slice(0, 12)) : [],
         approvalResetAt: valid ?? (needsReset ? sql`now()` : null),
         createdAt: new Date(s.createdAt),
         updatedAt: new Date(s.updatedAt),

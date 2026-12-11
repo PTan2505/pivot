@@ -121,7 +121,7 @@ No library search unless the user asks for references (then switch to path A).
 
 Small fixes get no session and no approval step. Minor and Major changes follow this lifecycle on both paths:
 
-1. **Save the proposal before asking, right after you show it.** Call `save_design_brief` with `milestone: "initial"`, `targetProject` and `surface`; on path A, also the redesign brief and `referenceIds`.
+1. **Save the proposal before asking, right after you show it.** Call `save_design_brief` with `milestone: "initial"`, `targetProject`, `surface` and `repoPaths` (the repo or repos the redesign is in, as `pivot:design` §6 says); on path A, also the redesign brief and `referenceIds`.
    - Save it before any mockup. "Before asking" sets the latest point to save; it doesn't allow writing the brief only after the mockups.
    - `initial` is a **proposed** direction: it approves nothing.
    - Keep the `sessionId` it returns.
