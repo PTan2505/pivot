@@ -6,5 +6,8 @@ Trimmed copies of the public catalogs that hybrid search syncs, recorded on 2026
 - `reactbits-registry.json`, `reactbits-sitemap.xml`: https://reactbits.dev/r/registry.json and /sitemap.xml
   (MIT + Commons Clause; titles and descriptions only, no component code).
 - `shadcn-index.json`: https://ui.shadcn.com/r/index.json (MIT).
+- `canvasui-registry.json`, `canvasui-sitemap.xml`: https://canvasui.dev/r/registry.json and /sitemap.xml, recorded on
+  2026-12-13 (MIT + Commons Clause; titles and descriptions only). Three effects in all twelve builds; `grid`'s docs
+  page is left out of the sitemap on purpose, to test an unconfirmed link.
 
 The registry indexes list file paths without contents; none of these files contain component code.

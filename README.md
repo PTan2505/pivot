@@ -67,7 +67,7 @@ claude plugin install pivot@pivot
 - **Where it lives:** `~/.pivot` (or `PIVOT_DATA_DIR`): the local database (PGlite), screenshots and files, the API token, and the hash of your owner passphrase. Back it up like any folder, or use **Settings › Backup & restore**.
 - **What leaves your machine:**
   - the pages you save: PIVOT fetches them, their metadata and favicon, and screenshots them in a local Chromium;
-  - catalog searches: when the library falls short, Claude can search three free component catalogs (Magic UI, React Bits, shadcn/ui) with generic words, never your brief or project names;
+  - catalog searches: when the library falls short, Claude can search four free component catalogs (Magic UI, React Bits, shadcn/ui, Canvas UI) with generic words, never your brief or project names;
   - your own Postgres and R2, only if you configure them;
   - a saved component's or design's code, to your own private GitHub repo's Actions runs, only if you set up cloud builds (below).
 
@@ -158,10 +158,10 @@ To use other skills you installed, run `/pivot:skills` in Claude Code (inside a 
 | `search_references`      | read  | Find references by words and facets, inside a collection or from a source                                       |
 | `get_reference`          | read  | One reference's link, description, your notes, facets, screenshots and motion evidence (observed / unknown)     |
 | `get_reference_images`   | read  | Look at it: the cover, the full page in ~2,000-token slices, motion keyframes or interaction states             |
-| `search_external`        | read  | Free public component catalogs (Magic UI, React Bits, shadcn/ui), only when the library falls short             |
+| `search_external`        | read  | Free public component catalogs (Magic UI, React Bits, shadcn/ui, Canvas UI), only when the library falls short  |
 | `get_design_session`     | read  | Read a session to continue earlier work, or the approval you made in PIVOT; list this folder's sessions by repo |
 | `get_feedback_images`    | read  | Look at the pins you placed on a mockup: the area around each one, with your note                               |
-| `get_design_stack`       | read  | Which skill fills each specialist role (ux, visual, motion, qa) for this project or session                     |
+| `get_design_stack`       | read  | Which skill fills each specialist role (ux, visual, motion, qa, copy) for this project or session               |
 | `sync_skills`            | write | Sync your installed skills (and the project's own) into PIVOT; only from `/pivot:skills`                        |
 | `classify_skills`        | write | Label the skills PIVOT doesn't recognise; never over a label you chose                                          |
 | `set_design_stack`       | write | Record the roles you changed for one session, with your words (your default and project stacks are yours)       |

@@ -1,6 +1,6 @@
 ---
 name: skills
-description: Sync the skills installed for Claude Code (and this project's own) into PIVOT and label the ones PIVOT doesn't recognise, so the owner can build a design skill stack (one skill each for ux, visual, motion and qa) that pivot:design and pivot:redesign use. Run only when the owner asks, after installing new skills.
+description: Sync the skills installed for Claude Code (and this project's own) into PIVOT and label the ones PIVOT doesn't recognise, so the owner can build a design skill stack (one skill each for ux, visual, motion, qa and copy) that pivot:design and pivot:redesign use. Run only when the owner asks, after installing new skills.
 disable-model-invocation: true
 ---
 
@@ -26,16 +26,17 @@ For each one:
 1. Decide from its description. When the description doesn't settle it, Read its `SKILL.md` (the path is listed), only as far as needed to know what the skill is for.
 2. Give it **exactly one** label:
 
-   | Label       | The skill is mainly for                                                                                                     |
-   | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
-   | `ux`        | UX structure, information hierarchy, patterns, forms, states, accessibility patterns                                        |
-   | `visual`    | visual direction and building a page's look from scratch: composition, type, colour, imagery                                |
-   | `motion`    | motion design: what should move, why, and how it feels                                                                      |
-   | `qa`        | auditing built UI: accessibility, performance, responsive behaviour, implementation quality                                 |
-   | `reference` | library or API docs, vocabularies, review standards that a workflow consults by name (`gsap-*`, animation vocabularies)     |
-   | `other`     | anything else: SEO, marketing, copy, video, slides, project tools, code-only helpers, and orchestrators such as PIVOT's own |
+   | Label       | The skill is mainly for                                                                                                        |
+   | ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
+   | `ux`        | UX structure, information hierarchy, patterns, forms, states, accessibility patterns                                           |
+   | `visual`    | visual direction and building a page's look from scratch: composition, type, colour, imagery                                   |
+   | `motion`    | motion design: what should move, why, and how it feels                                                                         |
+   | `qa`        | auditing built UI: accessibility, performance, responsive behaviour, implementation quality                                    |
+   | `copy`      | the words on a page: copywriting, copy editing, UX copy, tone of voice, removing AI-sounding phrasing                          |
+   | `reference` | library or API docs, vocabularies, review standards that a workflow consults by name (`gsap-*`, animation vocabularies)        |
+   | `other`     | anything else: SEO, marketing strategy, video, slides, project tools, code-only helpers, and orchestrators such as PIVOT's own |
 
-   Pick the job the skill is mainly for, not everything it mentions. When two roles fit, pick the one its description leads with; when none of the four does, it is `reference` or `other`.
+   Pick the job the skill is mainly for, not everything it mentions. When two roles fit, pick the one its description leads with; when none of the five does, it is `reference` or `other`.
 
 3. Write a one-line reason (what the skill does that makes it that label).
 

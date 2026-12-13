@@ -33,6 +33,7 @@ export const ROLE_PURPOSE: Record<StackRole, string> = {
   visual: "a page’s look",
   motion: "motion design",
   qa: "audit",
+  copy: "the words",
 };
 
 const LABEL_NAMES: Record<SkillLabel, string> = {
@@ -40,6 +41,7 @@ const LABEL_NAMES: Record<SkillLabel, string> = {
   visual: "visual",
   motion: "motion",
   qa: "qa",
+  copy: "copy",
   reference: "reference",
   other: "other",
   unclassified: "Unclassified",
@@ -307,7 +309,7 @@ export function DesignStackSection() {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {STACK_ROLES.map((role) => {
           const r = resolved.data?.roles.find((x) => x.role === role);
           const problem = r && roleProblem(r, skills, syncedAt);
@@ -320,7 +322,8 @@ export function DesignStackSection() {
               aria-controls={on ? listId : undefined}
               onClick={() => setOpen(on ? null : role)}
               className={cn(
-                "flex min-h-28 flex-col gap-1 rounded-[14px] p-4 text-left transition-colors",
+                // five roles: the last card fills the row on a phone's two columns
+                "flex min-h-28 flex-col gap-1 rounded-[14px] p-4 text-left transition-colors last:col-span-2 sm:last:col-span-1",
                 on ? "bg-surface-raised ring-1 ring-accent-text ring-inset" : "bg-surface hover:bg-surface-raised",
               )}
             >

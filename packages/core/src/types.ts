@@ -725,7 +725,7 @@ export const SEARCH_SCOPES = ["all", "library", "external"] as const;
 export type SearchScope = (typeof SEARCH_SCOPES)[number];
 
 /** Providers PIVOT searches directly. Free, keyless public catalogs only (Free-First). */
-export const DIRECT_PROVIDER_IDS = ["magicui", "reactbits", "shadcn"] as const;
+export const DIRECT_PROVIDER_IDS = ["magicui", "reactbits", "shadcn", "canvasui"] as const;
 export type DirectProviderId = (typeof DIRECT_PROVIDER_IDS)[number];
 
 /** A real result from a direct provider's catalog: a component page, never a search page. */
@@ -859,7 +859,7 @@ export const SPECIALIST_PHASES = ["brief", "mockups", "build", "qa"] as const;
 // ---- Skill stack (docs/skill-stack-plan.md) ----------------------------------------------------------------------
 
 /** The jobs a design specialist does; a stack holds at most one skill per role. */
-export const STACK_ROLES = ["ux", "visual", "motion", "qa"] as const;
+export const STACK_ROLES = ["ux", "visual", "motion", "qa", "copy"] as const;
 export type StackRole = (typeof STACK_ROLES)[number];
 /** A skill's one label: a role, or reference (library docs), other (not design) or unclassified. */
 export const SKILL_LABELS = [...STACK_ROLES, "reference", "other", "unclassified"] as const;
@@ -879,6 +879,8 @@ export const BUILT_IN_STACK: Record<StackRole, string> = {
   visual: "design-taste-frontend",
   motion: "animate",
   qa: "impeccable",
+  // added 2026-12-13 (design-quality-plan.md Phase 4): copy rules on the brief, a copy review at QA
+  copy: "copywriting",
 };
 
 /** One level's choices: a skill name, "none" (the role is skipped), or absent (the level below decides). */
@@ -1428,4 +1430,37 @@ export interface MyDesignMeta {
   codeSavedAt: string;
   /** The live preview, built when the owner asks (Build preview on its page). */
   preview?: PreviewState;
+}
+
+// ---- A reference's style (docs/design-quality-plan.md Phase 3) ---------------------------------------------------
+
+/** One font as the captured page renders it. */
+export interface PageStyleFont {
+  /** The family the page loaded as a web font, else the first named family of its stack. */
+  family: string;
+  webFont: boolean;
+  /** CSS px. */
+  size: number;
+  weight: number;
+  /** CSS px; 0 when the page uses `normal`. */
+  lineHeight: number;
+}
+
+/** The fonts, colours, radii and surfaces a captured page really uses, stored in the resource's `meta.style`. */
+export interface PageStyle {
+  readAt: string;
+  /** The colour scheme the page was captured in: its colours are that scheme's. */
+  colorScheme?: "light" | "dark";
+  fonts: { heading: PageStyleFont | null; body: PageStyleFont | null; ui: PageStyleFont | null };
+  /** The distinct families above, comma-separated: what library search matches. */
+  fontNames: string;
+  /** The text sizes carrying the most text, largest first (px). */
+  typeScale: number[];
+  colors: { background: string; text: string | null; accents: string[] };
+  /** The most used corner radii ("12px", or "pill" for fully rounded ends). */
+  radii: string[];
+  /** How cards stand off the page. */
+  surfaces: "shadow" | "border" | "shadow and border" | "flat";
+  /** The most common top padding of sections (px). */
+  sectionPadding: number[];
 }
