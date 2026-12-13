@@ -101,11 +101,11 @@ This changes the structure of the Design sessions page, so it goes through `pivo
 
 ## Progress
 
-| Phase                  | State                                      |
-| ---------------------- | ------------------------------------------ |
-| 1. Data, core and API  | built 2026-12-11                           |
-| 2. MCP and skills      | built 2026-12-11                           |
-| 3. UI (after approval) | waits for mockups and the owner's approval |
+| Phase                  | State            |
+| ---------------------- | ---------------- |
+| 1. Data, core and API  | built 2026-12-11 |
+| 2. MCP and skills      | built 2026-12-11 |
+| 3. UI (after approval) | built 2026-12-11 |
 
 ### Phases 1 and 2 report (2026-12-11)
 
@@ -138,5 +138,67 @@ This changes the structure of the Design sessions page, so it goes through `pivo
     - a write without the token was refused (403).
   - The run found two gaps, both fixed: an inner folder made its own project, and a `repo` filter still listed the session's other repo.
 - **Not done here:**
-  - Phase 3, the UI: the Design sessions page still lists sessions flat, now with their project and repos in the data.
+  - Phase 3, the UI (done below).
   - Filing the owner's 51 existing sessions waits for that UI's **Sort old sessions** review.
+
+### Phase 3 report (2026-12-11)
+
+- **Design:** `pivot:redesign`, Major, path B (direct).
+  - Two directions as mockups in PIVOT (design session `e927153c`): "Sections" and "Project rail".
+  - The owner approved version 2, **Project rail**, in PIVOT.
+  - Motion: standard, CSS only. M2 lights the landed row, M3 folds a placed group, M4 is the hover; there is no press scale.
+  - Specialists:
+    - `ui-ux-pro-max` ran on the brief and was partly adopted (it caught wrong counts in the brief);
+    - `animate` ran on the motion and was adopted, except the press scale;
+    - QA: the slop check, then the `impeccable` audit through `pivot:specialist`.
+- **Built:**
+  - `components/design-projects.tsx`:
+    - the rail, and a picker below 1024px;
+    - All sessions;
+    - the project pane: rename in place, Merge into…, Folders, repo pills and repo groups with "also in".
+  - `components/design-sort.tsx`: the Sort old sessions review.
+  - `components/design-move.tsx`: the session's place line, and Move to… with Undo.
+  - `components/design-project-bits.tsx`: the shared row.
+  - The session page shows its place, has Move to… in More actions, and its details read "Project" and "Saved as".
+  - Core: `fromRepoName` on suggestions (a guess from a lone repo name starts unchecked), and `deleteEmptyDesignProject` behind `DELETE /api/design/projects/[id]`, the Undo of a Place or Move that made a project.
+- **Beyond the plan:**
+  - The DELETE route, which Undo needs.
+  - M2 marks the row with `data-landed` instead of `:target`. The rows are drawn after the URL changes, so the browser never matches `:target`; this was found in testing.
+- **Tests:**
+  - Core: 11 design-project tests, now covering `fromRepoName` and the empty-project delete.
+  - `pnpm check` passes.
+- **Checked on the scratch PIVOT,** with 51 old sessions seeded from the real titles. Real input, state read back (`scratchpad/p3/qa.mjs`, 31 checks):
+  - Place and Undo, with the live count, focus moving to the next group, and the new project removed.
+  - Rename: Esc cancels, Enter saves, focus returns.
+  - Merge: Cancel has focus, and Merge is disabled with one project.
+  - Folders.
+  - Move to a new project and Undo, which restores the project and repos and removes the made project.
+  - M2 lights the landed row, then turns off.
+  - M3 folds the group (399 → 1px), and under reduced motion the group is replaced at once.
+  - The picker below `lg`.
+  - No horizontal scroll at 320, 390, 768 or 1440.
+- **Found and fixed while testing:**
+  - The rename field kept the old name when opened.
+  - The Merge button showed ember.
+  - The folder path widened the Move dialog.
+  - The name field after "New project…" lost the first keystrokes. It now takes focus at once. A key sent 0ms after the click can still go to the Select while it closes; a person's 150ms pause is fine.
+  - The new-project field was invisible on its card.
+  - On phones, the Sort rows put the repo select before the old name.
+  - Intro lines ran to about 100 characters.
+- **QA:**
+  - The slop check (`impeccable detect`) found no blocking issue. Its advisories:
+    - lines too long, fixed;
+    - 13px, which is PIVOT's documented meta size;
+    - Geist, which is PIVOT's own font.
+  - The `impeccable` audit through `pivot:specialist` scored 18/20. Fixed after it:
+    - one `main` landmark instead of two;
+    - Undo of a Place reads each session's repos when it is placed;
+    - a Place retried after a failure reuses the project it made;
+    - focus lands on the merged-into project's title, and on the progress line after the last group;
+    - repo pills use `aria-current="true"` and the picker marks its entry;
+    - 44px controls on touch screens;
+    - the row hover eases over 150ms;
+    - a failed Move removes the project it made.
+  - Left as follow-ups:
+    - lists stop at 200 sessions;
+    - the status chip blends into a hovered row.

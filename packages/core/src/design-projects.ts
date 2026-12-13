@@ -175,6 +175,27 @@ export async function mergeDesignProject(fromId: string, intoId: string) {
 }
 
 /**
+ * Removes a project that holds nothing: no session and no folder. It undoes a project made a moment ago by mistake (the
+ * owner's Undo after placing old sessions in a new project); a project with a session or a folder is never removed.
+ */
+export async function deleteEmptyDesignProject(id: string) {
+  if (!(await projectRow(id))) throw new DesignProjectError(`No design project ${id}.`);
+  const db = await getDb();
+  const [s] = await db
+    .select({ id: designSessions.id })
+    .from(designSessions)
+    .where(eq(designSessions.projectId, id))
+    .limit(1);
+  const [p] = await db
+    .select({ path: designProjectPaths.path })
+    .from(designProjectPaths)
+    .where(eq(designProjectPaths.projectId, id))
+    .limit(1);
+  if (s || p) throw new DesignProjectError("Only an empty project can be removed: it has sessions or folders.");
+  await db.delete(designProjects).where(eq(designProjects.id, id));
+}
+
+/**
  * Places a session: its project (null: Unsorted) and, when given, its repos (replacing the list). The session's own
  * time doesn't change: placing it is filing, not work on the design.
  */
@@ -233,6 +254,8 @@ export interface DesignPlacementSuggestion {
   /** The existing project of that name (case ignored), when there is one; otherwise placing it makes the project. */
   projectId: string | null;
   repos: DesignRepo[];
+  /** The project was guessed from a repo name alone (`website` → viliha): the owner checks it before placing. */
+  fromRepoName: boolean;
 }
 
 /**
@@ -265,6 +288,7 @@ export async function suggestDesignPlacements(): Promise<DesignPlacementSuggesti
         project: g.project,
         projectId: match?.id ?? null,
         repos: g.repos,
+        fromRepoName: !!g.fromRepoName,
       },
     ];
   });

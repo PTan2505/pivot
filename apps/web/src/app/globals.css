@@ -413,3 +413,38 @@ body:has([data-selection-bar]) [data-dock] {
     transform: scale(0.96);
   }
 }
+
+/* Design sessions (components/design-projects.tsx): a link to a session's place in the list (#s-<id>) lands on its
+   row (data-landed), which lights up at once, holds, then fades (M2 of design session e927153c; opacity only). With
+   reduced motion the light switches on, then off after a second, with no fade. */
+.session-row[data-landed]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(251 243 234 / 0.1);
+  pointer-events: none;
+  animation: session-landed 700ms cubic-bezier(0.23, 1, 0.32, 1) 300ms both;
+}
+@keyframes session-landed {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .session-row[data-landed]::after {
+    animation: session-landed-off 1000ms steps(1, end) both;
+  }
+}
+@keyframes session-landed-off {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

@@ -14,6 +14,8 @@ import type {
   DesignStatus,
 } from "@pivot/core/types";
 import { DesignCandidates } from "@/components/design-candidates";
+import { MoveSessionDialog, SessionPlace } from "@/components/design-move";
+import { DESIGN_STATUS_LABEL } from "@/components/design-project-bits";
 import { DesignMockups, directionOf, useMockupNav } from "@/components/design-mockups";
 import { SessionStackRows } from "@/components/design-stack-section";
 import { Markdown } from "@/components/markdown";
@@ -39,13 +41,7 @@ import {
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-export const DESIGN_STATUS_LABEL: Record<DesignStatus, string> = {
-  exploring: "Exploring",
-  approved: "Approved",
-  building: "Building",
-  done: "Done",
-  abandoned: "Abandoned",
-};
+export { DESIGN_STATUS_LABEL };
 
 const STATUS_DOT: Record<DesignStatus, string> = {
   exploring: "bg-warning",
@@ -105,12 +101,18 @@ function StatusBar({
   session: s,
   saving,
   onChange,
+  onMove,
+  moreRef,
   summary,
   action,
 }: {
   session: DesignSessionDetailDTO;
   saving: boolean;
   onChange: (status: DesignStatus) => void;
+  /** Opens Move to… (its project and repos). */
+  onMove: () => void;
+  /** More actions, which takes focus back after a dialog opened from its menu. */
+  moreRef: React.RefObject<HTMLButtonElement | null>;
   /** A few words on the mockups (round and versions), or nothing. */
   summary?: string;
   /** The decision, while the session is exploring: Approve this version. */
@@ -118,7 +120,6 @@ function StatusBar({
 }) {
   const [reopening, setReopening] = useState(false);
   const [details, setDetails] = useState(false);
-  const moreRef = useRef<HTMLButtonElement>(null);
   const next = NEXT_STEP[s.status];
   const canReopen = s.status === "approved" || s.status === "building" || s.status === "done";
   const { approval: a, mockup: m } = currentApproval(s);
@@ -187,6 +188,8 @@ function StatusBar({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" sideOffset={6} className="w-52">
+              <DropdownMenuItem onSelect={onMove}>Move to…</DropdownMenuItem>
+              <DropdownMenuSeparator />
               {s.status === "done" && (
                 <DropdownMenuItem disabled={saving} onSelect={() => onChange("building")}>
                   Back to building
@@ -242,9 +245,15 @@ function StatusBar({
               </dd>
             </>
           )}
+          <dt className="text-ink-muted">Project</dt>
+          <dd className="[overflow-wrap:anywhere] text-ink-secondary">
+            {s.project
+              ? [s.project.name, s.repos.map((r) => r.name).join(", ")].filter(Boolean).join(" › ")
+              : "Unsorted"}
+          </dd>
           {s.targetProject && (
             <>
-              <dt className="text-ink-muted">Project</dt>
+              <dt className="text-ink-muted">Saved as</dt>
               <dd className="[overflow-wrap:anywhere] text-ink-secondary">{s.targetProject}</dd>
             </>
           )}
@@ -284,10 +293,14 @@ function SessionMockups({
   session: s,
   saving,
   onChange,
+  onMove,
+  moreRef,
 }: {
   session: DesignSessionDetailDTO;
   saving: boolean;
   onChange: (status: DesignStatus) => void;
+  onMove: () => void;
+  moreRef: React.RefObject<HTMLButtonElement | null>;
 }) {
   const asked = Number(useSearchParams().get("round"));
   const nav = useMockupNav(s, { round: asked || undefined });
@@ -306,6 +319,8 @@ function SessionMockups({
         session={s}
         saving={saving}
         onChange={onChange}
+        onMove={onMove}
+        moreRef={moreRef}
         summary={summary}
         action={
           nav.canApprove &&
@@ -403,6 +418,8 @@ export function DesignSessionView({ id }: { id: string }) {
       q.state.data && ["exploring", "approved", "building"].includes(q.state.data.status) ? 5000 : false,
   });
   const [saving, setSaving] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const moreRef = useRef<HTMLButtonElement>(null);
   // Optimistic: the stepper moves on click, a spinner shows until saved, a failure puts it back and says why.
   const setStatus = async (status: DesignStatus, { undo = false } = {}) => {
     const key = ["design-session", id];
@@ -502,13 +519,26 @@ export function DesignSessionView({ id }: { id: string }) {
             <ArrowLeft /> Design sessions
           </Link>
         </Button>
+        <SessionPlace session={s} onMove={() => setMoving(true)} />
         <h1 className="text-3xl leading-tight font-medium tracking-[-0.015em] [overflow-wrap:anywhere]">{s.title}</h1>
       </div>
       {s.mockups.length > 0 ? (
-        <SessionMockups session={s} saving={saving} onChange={setStatus} />
+        <SessionMockups
+          session={s}
+          saving={saving}
+          onChange={setStatus}
+          onMove={() => setMoving(true)}
+          moreRef={moreRef}
+        />
       ) : (
-        <StatusBar session={s} saving={saving} onChange={setStatus} />
+        <StatusBar session={s} saving={saving} onChange={setStatus} onMove={() => setMoving(true)} moreRef={moreRef} />
       )}
+      <MoveSessionDialog
+        session={s}
+        open={moving}
+        onOpenChange={setMoving}
+        returnFocus={() => moreRef.current?.focus()}
+      />
       {referencesFirst && <DesignCandidates candidates={candidates} />}
 
       <div className="space-y-2">

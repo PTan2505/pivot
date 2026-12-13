@@ -102,6 +102,8 @@ export interface PlacementGuess {
   /** The project's name, or null when the text gives none (the session stays Unsorted). */
   project: string | null;
   repos: DesignRepo[];
+  /** True when the project was guessed from a lone repo name alone (`website` → viliha): a weaker guess. */
+  fromRepoName?: boolean;
 }
 
 /**
@@ -162,6 +164,6 @@ export function placeLoneRepos(guesses: PlacementGuess[]): PlacementGuess[] {
   return guesses.map((g) => {
     const lone = g.project && g.repos.length === 1 && g.repos[0].name.toLowerCase() === g.project.toLowerCase();
     const owner = lone ? owners.get(g.project!.toLowerCase()) : undefined;
-    return owner?.size === 1 ? { ...g, project: [...owner][0] } : g;
+    return owner?.size === 1 ? { ...g, project: [...owner][0], fromRepoName: true } : g;
   });
 }
