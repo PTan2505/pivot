@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { DesignProjectError, mergeDesignProject, renameDesignProject } from "@pivot/core/design-projects";
+import {
+  deleteEmptyDesignProject,
+  DesignProjectError,
+  mergeDesignProject,
+  renameDesignProject,
+} from "@pivot/core/design-projects";
 import { body, HttpError, json, route, type IdParams } from "@/lib/server/http";
 
 const input = z.union([
@@ -18,6 +23,19 @@ export const PATCH = route(async (req: Request, { params }: IdParams) => {
   } catch (err) {
     if (err instanceof DesignProjectError)
       throw new HttpError(/^No design project/.test(err.message) ? 404 : 400, err.message);
+    throw err;
+  }
+});
+
+/** Removes an empty project (no session, no folder): the Undo of a project just made by mistake. 409 otherwise. */
+export const DELETE = route(async (_req: Request, { params }: IdParams) => {
+  const { id } = await params;
+  try {
+    await deleteEmptyDesignProject(id);
+    return json({ ok: true });
+  } catch (err) {
+    if (err instanceof DesignProjectError)
+      throw new HttpError(/^No design project/.test(err.message) ? 404 : 409, err.message);
     throw err;
   }
 });

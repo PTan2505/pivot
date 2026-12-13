@@ -121,6 +121,10 @@ describe("guessing where old sessions belong", () => {
   it("puts a lone repo name in the one project that has a repo of that name", () => {
     const placed = placeLoneRepos(["viliha/website", "website", "console", "odin-web"].map(guessPlacement));
     expect(placed.map((g) => g.project)).toEqual(["viliha", "viliha", "console", "odin-web"]);
+    expect(
+      placed.map((g) => !!g.fromRepoName),
+      "only the lone name was guessed from the repo",
+    ).toEqual([false, true, false, false]);
   });
 });
 
@@ -206,8 +210,13 @@ describe("design projects", () => {
 
     const suggestions = await projects.suggestDesignPlacements();
     const of = (id: string) => suggestions.find((x) => x.sessionId === id)!;
-    expect(of(old.sessionId)).toMatchObject({ project: "acme", projectId: null, repos: [{ key: "local:website" }] });
-    expect(of(lone.sessionId)).toMatchObject({ project: "acme" });
+    expect(of(old.sessionId)).toMatchObject({
+      project: "acme",
+      projectId: null,
+      repos: [{ key: "local:website" }],
+      fromRepoName: false,
+    });
+    expect(of(lone.sessionId)).toMatchObject({ project: "acme", fromRepoName: true });
     expect(of(none.sessionId)).toMatchObject({ project: null, repos: [] });
 
     // the owner confirms: a project with no folder yet
@@ -228,6 +237,17 @@ describe("design projects", () => {
     // back to Unsorted
     await projects.placeDesignSession(lone.sessionId, { projectId: null });
     expect((await design.getDesignSession(lone.sessionId))!.project).toBeNull();
+
+    // Undo of a project made by mistake: only an empty one, with no folder, is removed
+    const mistake = await projects.createDesignProject("mistake");
+    await projects.placeDesignSession(none.sessionId, { projectId: mistake.id });
+    await expect(projects.deleteEmptyDesignProject(mistake.id)).rejects.toThrow(/Only an empty project/);
+    await projects.placeDesignSession(none.sessionId, { projectId: null });
+    await projects.deleteEmptyDesignProject(mistake.id);
+    expect((await projects.listDesignProjects()).map((x) => x.id)).not.toContain(mistake.id);
+    await expect(projects.deleteEmptyDesignProject(acme.id), "a project with a folder stays").rejects.toThrow(
+      /Only an empty project/,
+    );
     await expect(projects.placeDesignSession(lone.sessionId, { projectId: "nope" })).rejects.toThrow(
       /No design project/,
     );
