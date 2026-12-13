@@ -184,6 +184,34 @@ describe("PIVOT MCP tools", () => {
     });
   });
 
+  it("get_reference gives a captured page's style, and ignores a style of the wrong shape", async () => {
+    const style = {
+      readAt: "2026-12-13T00:00:00.000Z",
+      colorScheme: "dark",
+      fonts: {
+        heading: { family: "Inter Display", webFont: true, size: 56, weight: 600, lineHeight: 60 },
+        body: { family: "Inter", webFont: true, size: 16, weight: 400, lineHeight: 24 },
+        ui: null,
+      },
+      fontNames: "Inter Display, Inter",
+      typeScale: [56, 16],
+      colors: { background: "#0b0b0f", text: "#f4f1ea", accents: ["#5e6ad2"] },
+      radii: ["8px"],
+      surfaces: "border",
+      sectionPadding: [120],
+    };
+    const styled = fakeSource({ getResource: async () => detail({ meta: { style } }) });
+    const r = await runTool(tool("get_reference"), styled.source, { id: ID });
+    expect(r.structuredContent).toMatchObject({ style: { fontNames: "Inter Display, Inter" } });
+    expect(text(r)).toContain("Style (what the captured page really uses):");
+    expect(text(r)).toContain("- Headings: Inter Display 56px/60 600 (web font)");
+    expect(text(r)).toContain("- Colours: background #0b0b0f, text #f4f1ea, accents #5e6ad2");
+    const odd = fakeSource({ getResource: async () => detail({ meta: { style: { readAt: 5, fonts: "x" } } }) });
+    const o = await runTool(tool("get_reference"), odd.source, { id: ID });
+    expect(Object.keys(o.structuredContent!)).not.toContain("style");
+    expect(text(o)).not.toContain("Style (");
+  });
+
   it("list_facets shows only values in use, with counts", async () => {
     const { source } = fakeSource();
     const r = await runTool(tool("list_facets"), source, {});

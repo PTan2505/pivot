@@ -13,9 +13,9 @@ Lets Claude Code search and look at your PIVOT library while you design and buil
 
 ## Outside the library
 
-| Tool              | What it does                                                                                                                                                                                                                                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `search_external` | Searches the free public component catalogs PIVOT indexes on this computer (Magic UI, React Bits, shadcn/ui) and lists search links for other sites, optionally of one `category` (`motion` gives motion sites to browse). Read-only. Nothing is saved; the links are places to browse, not references. |
+| Tool              | What it does                                                                                                                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `search_external` | Searches the free public component catalogs PIVOT indexes on this computer (Magic UI, React Bits, shadcn/ui, Canvas UI) and lists search links for other sites, optionally of one `category` (`motion` gives motion sites to browse). Read-only. Nothing is saved; the links are places to browse, not references. |
 
 ## Write tools (need the API token)
 
@@ -29,9 +29,9 @@ Lets Claude Code search and look at your PIVOT library while you design and buil
 | `set_design_status`      | Moves a session to `building` (only from approved) or `done` (only from building, after a QA report). The same status twice changes nothing. Never sets the others.                                                        |
 | `get_design_session`     | Reads a session's briefs, decisions (approvals are always yours, made in PIVOT), mockup rounds and your feedback on them, or lists this folder's project's sessions by repo (`allProjects` for every project) (read-only). |
 | `get_feedback_images`    | Shows the pins you placed on a mockup in PIVOT: the area around each pin on the version's render, with its number and your note (read-only).                                                                               |
-| `get_design_stack`       | Which installed skill fills each specialist role (`ux`, `visual`, `motion`, `qa`) for a project or session: the session's choice, the project's stack, your default, then the built-in skill (read-only).                  |
+| `get_design_stack`       | Which installed skill fills each specialist role (`ux`, `visual`, `motion`, `qa`, `copy`) for a project or session: the session's choice, the project's stack, your default, then the built-in skill (read-only).          |
 | `sync_skills`            | Rescans the skills installed for Claude Code and, with `projectDir`, the project's own `.claude/skills` (names, descriptions and hashes only); lists the ones that need a label. For `/pivot:skills`.                      |
-| `classify_skills`        | Stores one label per skill (`ux`, `visual`, `motion`, `qa`, `reference`, `other`) with a reason. Never over a label you set in PIVOT; never chooses a stack.                                                               |
+| `classify_skills`        | Stores one label per skill (`ux`, `visual`, `motion`, `qa`, `copy`, `reference`, `other`) with a reason. Never over a label you set in PIVOT; never chooses a stack.                                                       |
 | `set_design_stack`       | Records the stack the user chose for one session at the options checkpoint, with their words. The default and project stacks are set only in PIVOT, by you.                                                                |
 | `suggest_metadata`       | Suggests facets, a collection, a title or a visual description for a reference. They wait in the Inbox until you accept them.                                                                                              |
 | `annotate_reference`     | Appends a dated "agent" line to a reference's notes; your own text isn't changed.                                                                                                                                          |

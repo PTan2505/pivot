@@ -20,7 +20,8 @@ let baseUrl: string;
  * first time it is asked (then the page), a 429 with Retry-After the first time, a page that never finishes, or a
  * page taller than the full-page screenshot's cap that ends in green.
  */
-let mode: "page" | "blocked" | "signin" | "flaky" | "limited" | "slow" | "hover" | "smooth" | "tall" = "page";
+let mode: "page" | "blocked" | "signin" | "flaky" | "limited" | "slow" | "hover" | "smooth" | "tall" | "styled" =
+  "page";
 let hits = 0;
 let failuresLeft = 0;
 
@@ -62,6 +63,19 @@ beforeAll(async () => {
         addEventListener("wheel", (e) => { e.preventDefault(); target = Math.max(0, Math.min(c.scrollHeight - innerHeight, target + e.deltaY)); }, { passive: false });
         (function loop() { cur += (target - cur) * 0.2; c.style.transform = "translateY(" + -cur + "px)"; requestAnimationFrame(loop); })();
         </script></body>`,
+      );
+    }
+    if (mode === "styled") {
+      // a page with known fonts, colours, radii and cards, for the style a capture reads (design-quality-plan.md); its
+      // white body and root are covered by a dark wrapper, as on many sites
+      return res.end(
+        `<style>body{margin:0;background:#fff;color:#f4f1ea;font:18px/28px Georgia,serif}.wrap{background:#0b0b0f;min-height:100vh}
+        h1{font:600 64px/72px "Courier New",monospace;margin:0}
+        section{padding:96px 48px}
+        button{font:500 15px Arial,sans-serif;background:#ff5a1f;color:#111;border:0;border-radius:12px;padding:12px 20px}
+        .card{width:320px;height:180px;display:inline-block;margin:12px;border:1px solid #333;border-radius:12px;background:#1a1a22}</style>
+        <body><div style="background:#fff"><div class="wrap"><section><h1>Styled page</h1><p>Body copy that carries most of the text on this page, set in Georgia so the body font is known.</p>
+        <button>Start free</button></section><section><div class="card"></div><div class="card"></div><div class="card"></div></section></div></div></body>`,
       );
     }
     if (mode === "tall") {
@@ -207,6 +221,43 @@ describe.skipIf(!(await (await import("../src/capture")).playwrightStatus()).ins
       const roles = (await assets.listResourceAssets(r.id)).map((a) => a.role).sort();
       expect(roles).toEqual(["attachment", "screenshot-full"]);
       expect(done.coverAssetId).toBe(shot.id);
+    },
+  );
+
+  it(
+    "reads the page's fonts, colours, radii and cards, and finds the reference by its font",
+    { timeout: 90_000 },
+    async () => {
+      mode = "styled";
+      try {
+        const r = await resources.createResource({ type: "reference", title: "Styled", sourceUrl: `${baseUrl}styled` });
+        await capture.enqueueCapture(r.id);
+        const done = await settled(r.id);
+        expect(done.captureStatus).toBe("done");
+        const style = done.meta.style as import("../src/types").PageStyle;
+        expect(style.fonts.heading).toMatchObject({
+          family: "Courier New",
+          webFont: false,
+          size: 64,
+          weight: 600,
+          lineHeight: 72,
+        });
+        expect(style.fonts.body).toMatchObject({ family: "Georgia", size: 18, lineHeight: 28 });
+        expect(style.fonts.ui).toMatchObject({ family: "Arial", size: 15, weight: 500 });
+        expect(style.colors).toMatchObject({ background: "#0b0b0f", text: "#f4f1ea" });
+        expect(style.colors.accents).toContain("#ff5a1f");
+        // the white body under the dark wrapper is no accent
+        expect(style.colors.accents).not.toContain("#ffffff");
+        expect(style.radii[0]).toBe("12px");
+        expect(style.surfaces).toBe("border");
+        expect(style.sectionPadding).toContain(96);
+        expect(style.typeScale[0]).toBe(64);
+        expect(style.colorScheme).toBe("dark");
+        // the font names are searchable
+        expect((await resources.listResources({ q: "Georgia" })).map((x) => x.id)).toContain(r.id);
+      } finally {
+        mode = "page";
+      }
     },
   );
 

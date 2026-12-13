@@ -34,10 +34,11 @@ export const LABEL_MEANINGS: Record<(typeof SKILL_LABELS)[number], string> = {
   visual: "visual direction and building a page's look from scratch: composition, type, colour, imagery",
   motion: "motion design: what should move, why, and how it feels",
   qa: "auditing built UI: accessibility, performance, responsive behaviour, implementation quality",
+  copy: "the words on a page: copywriting, copy editing, UX copy, tone of voice, removing AI-sounding phrasing",
   reference:
     "library or API docs, vocabularies and review standards, consulted when a workflow names them (gsap-*, animation vocabularies)",
   other:
-    "not a design specialist: SEO, marketing, copy, video, project tools, and orchestrators such as PIVOT's own skills",
+    "not a design specialist: SEO, marketing strategy, video, project tools, and orchestrators such as PIVOT's own skills",
   unclassified: "not labelled yet",
 };
 
@@ -74,7 +75,7 @@ const getDesignStack: PivotTool<typeof stackInput> = {
   name: "get_design_stack",
   title: "Get the design skill stack",
   description:
-    "Which installed skill fills each specialist role (ux, visual, motion, qa) for a project or a design session: the session's choice, else the project's stack, else the owner's default, else the built-in skill of specialists.md. Read it before the options checkpoint and offer it as the recommended answer to the Specialists question. The stack decides which skill fills a role; the risk rules still decide which roles run.",
+    "Which installed skill fills each specialist role (ux, visual, motion, qa, copy) for a project or a design session: the session's choice, else the project's stack, else the owner's default, else the built-in skill of specialists.md. Read it before the options checkpoint and offer it as the recommended answer to the Specialists question. The stack decides which skill fills a role; the risk rules still decide which roles run.",
   inputSchema: stackInput,
   async run(source, input) {
     if (!source.designStack) throw outdated();
@@ -203,7 +204,7 @@ const classifySkills: PivotTool<typeof classifyInput> = {
   name: "classify_skills",
   title: "Label skills for the design stack",
   description:
-    "Stores your labels for the skills sync_skills listed: each gets one of ux, visual, motion, qa, reference or other, with a one-line reason. A label you give is kept until that skill's SKILL.md changes; a label the owner chose in PIVOT is never changed. It never chooses a stack: the owner does, in PIVOT.",
+    "Stores your labels for the skills sync_skills listed: each gets one of ux, visual, motion, qa, copy, reference or other, with a one-line reason. A label you give is kept until that skill's SKILL.md changes; a label the owner chose in PIVOT is never changed. It never chooses a stack: the owner does, in PIVOT.",
   inputSchema: classifyInput,
   async run(source, { items }) {
     const w = writer(source);

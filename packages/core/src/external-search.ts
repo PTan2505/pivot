@@ -119,6 +119,8 @@ const MAGICUI_DOCS = "https://magicui.design/docs/components";
 /** Components documented on another component's page. */
 const MAGICUI_PAGE_OF: Record<string, string> = { "client-tweet-card": "tweet-card" };
 
+const CANVASUI_DOCS = "https://canvasui.dev/docs/components";
+
 const PROVIDERS: DirectProvider[] = [
   {
     id: "magicui",
@@ -237,9 +239,46 @@ const PROVIDERS: DirectProvider[] = [
       return nonEmpty(out);
     },
   },
+  {
+    id: "canvasui",
+    name: "Canvas UI",
+    host: "canvasui.dev",
+    homepage: "https://canvasui.dev",
+    category: "components",
+    access: "free",
+    auth: "none",
+    // Stated on canvasui.dev/llms.txt (checked 2026-12-13): free to use in products, not to resell or redistribute.
+    licence: { name: "MIT + Commons Clause", url: "https://canvasui.dev/llms.txt" },
+    licenceMode: "metadataAndLink",
+    catalogUrl: "https://canvasui.dev/r/registry.json",
+    sitemapUrl: "https://canvasui.dev/sitemap.xml",
+    parse(raw, pages) {
+      // Each effect ships for six frameworks and two renderers (`-react`, `-vue-webgpu`…): one result per effect,
+      // read from its React WebGL entry, linked to its docs page.
+      const out: CatalogItem[] = [];
+      for (const item of itemsOf(raw)) {
+        assertNoCode(item);
+        if (typeof item.name !== "string" || !item.name.endsWith("-react")) continue;
+        const slug = item.name.slice(0, -"-react".length);
+        if (!SLUG.test(slug)) continue;
+        const page = `${CANVASUI_DOCS}/${slug}`;
+        const known = pages ? pages.has(page) : false;
+        const title = plainText(item.title, 120).replace(/\s*\(React\)$/, "");
+        out.push({
+          id: slug,
+          title: title ? splitWords(title) : titleCase(slug),
+          description: plainText(item.description),
+          url: known ? page : "https://canvasui.dev/components",
+          linkVerified: known,
+          categories: [],
+        });
+      }
+      return nonEmpty(out);
+    },
+  },
 ];
 
-/** The direct providers, in the order the owner chose (Magic UI, React Bits, shadcn/ui). */
+/** The direct providers, in the order the owner chose (Magic UI, React Bits, shadcn/ui), then Canvas UI. */
 export const DIRECT_PROVIDERS: readonly Omit<DirectProvider, "parse" | "freeIds">[] = PROVIDERS;
 
 /** R2 object keys for catalogs: their own versioned namespace, apart from reference files (`assets/`, `thumbnails/`…). */
@@ -286,7 +325,7 @@ export const externalSearchDeps = {
 /** `synced`: this call downloaded the catalog (false when an existing copy answered). */
 type Loaded = { catalog: Catalog; status: "ok" | "stale"; message?: string; synced: boolean };
 
-// The in-memory cache: at most one catalog per provider (three today), each capped at MAX_CATALOG_ITEMS.
+// The in-memory cache: at most one catalog per provider (four today), each capped at MAX_CATALOG_ITEMS.
 const g = globalThis as unknown as { __pivotCatalogs?: Map<DirectProviderId, Catalog> };
 const memory: Map<DirectProviderId, Catalog> = (g.__pivotCatalogs ??= new Map());
 const inflight = new Map<DirectProviderId, Promise<Loaded>>();

@@ -25,6 +25,8 @@ const files: Record<string, string> = {
   "https://reactbits.dev/r/registry.json": "reactbits-registry.json",
   "https://reactbits.dev/sitemap.xml": "reactbits-sitemap.xml",
   "https://ui.shadcn.com/r/index.json": "shadcn-index.json",
+  "https://canvasui.dev/r/registry.json": "canvasui-registry.json",
+  "https://canvasui.dev/sitemap.xml": "canvasui-sitemap.xml",
 };
 let calls: string[] = [];
 let offline = new Set<string>();
@@ -102,7 +104,7 @@ beforeEach(async () => {
   await clearR2();
   r2Gets = 0;
   r2Puts = 0;
-  for (const id of ["magicui", "reactbits", "shadcn"] as const) await settings.setProviderEnabled(id, true);
+  for (const id of ["magicui", "reactbits", "shadcn", "canvasui"] as const) await settings.setProviderEnabled(id, true);
 });
 
 const key = (id: string) => `external-catalogs/v1/${id}.json`;
@@ -111,7 +113,7 @@ const inR2 = async (id: string) => {
   return buf ? JSON.parse(buf.toString("utf8")) : null;
 };
 async function clearR2() {
-  for (const id of ["magicui", "reactbits", "shadcn"]) await realStore().delete(key(id));
+  for (const id of ["magicui", "reactbits", "shadcn", "canvasui"]) await realStore().delete(key(id));
 }
 /** Every file under the data folder, to prove nothing about catalogs is written to local disk. */
 async function localFiles(dir = path.join(tmp, "data")): Promise<string[]> {
@@ -129,7 +131,7 @@ const first = (page: Awaited<ReturnType<typeof ext.externalSearch>>, id: string)
 
 describe("hybrid search: external providers", () => {
   it("only uses free providers that need no key (cost guard)", () => {
-    expect(ext.DIRECT_PROVIDERS.map((p) => p.id)).toEqual(["magicui", "reactbits", "shadcn"]);
+    expect(ext.DIRECT_PROVIDERS.map((p) => p.id)).toEqual(["magicui", "reactbits", "shadcn", "canvasui"]);
     for (const p of ext.DIRECT_PROVIDERS) {
       expect(p.access).toBe("free");
       expect(p.auth).toBe("none");
@@ -208,6 +210,27 @@ describe("hybrid search: external providers", () => {
     expect(all.results[0]).toMatchObject({ externalId: "EvilEye", url: "https://reactbits.dev/", linkVerified: false });
     const sound = first(await ext.externalSearch({ query: "sound engine", providers: ["reactbits"] }), "reactbits");
     expect(sound.results).toEqual([]);
+  });
+
+  it("keeps one Canvas UI result per effect, from its React build, linked to its docs page", async () => {
+    const cu = first(await ext.externalSearch({ query: "ascii", providers: ["canvasui"] }), "canvasui");
+    expect(cu.results).toHaveLength(1);
+    expect(cu.results[0]).toMatchObject({
+      externalId: "asciify",
+      title: "Asciify",
+      url: "https://canvasui.dev/docs/components/asciify",
+      linkVerified: true,
+      licence: { name: "MIT + Commons Clause" },
+    });
+    // twelve builds per effect (six frameworks, two renderers) are one result each
+    const bend = first(await ext.externalSearch({ query: "bend", providers: ["canvasui"] }), "canvasui");
+    expect(bend.results.map((r) => r.externalId)).toEqual(["bend"]);
+    // an effect whose docs page the sitemap doesn't list links to the gallery, marked as not confirmed
+    const grid = first(await ext.externalSearch({ query: "grid", providers: ["canvasui"] }), "canvasui");
+    expect(grid.results.find((r) => r.externalId === "grid")).toMatchObject({
+      url: "https://canvasui.dev/components",
+      linkVerified: false,
+    });
   });
 
   it("takes shadcn/ui's own docs links", async () => {
@@ -321,7 +344,9 @@ describe("hybrid search: external providers", () => {
     expect(hosts).toContain("dribbble.com");
     // paid sources stay link-outs; the direct providers never appear as one
     expect(hosts).toContain("mobbin.com");
-    expect(hosts.some((h) => ["magicui.design", "reactbits.dev", "ui.shadcn.com"].includes(h))).toBe(false);
+    expect(hosts.some((h) => ["magicui.design", "reactbits.dev", "ui.shadcn.com", "canvasui.dev"].includes(h))).toBe(
+      false,
+    );
 
     await expect(ext.externalSearch({ query: "  " })).rejects.toThrow(/Type something/);
     await expect(ext.externalSearch({ query: "x".repeat(121) })).rejects.toThrow(/120/);

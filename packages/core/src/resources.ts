@@ -41,6 +41,7 @@ import {
   isAgentType,
   type CaptureQuality,
   type CaptureStatus,
+  type PageStyle,
   type ResourceDetailDTO,
   type ResourceDTO,
   type ResourceType,
@@ -221,6 +222,8 @@ async function listQuery(filters: ListFilters) {
         matchesTerm(resources.description, term),
         matchesTerm(resources.notes, term),
         matchesTerm(resources.content, term),
+        // the fonts a captured page uses (design-quality-plan.md Phase 3)
+        matchesTerm(sql`coalesce(${resources.meta}->'style'->>'fontNames', '')`, term),
         matchesTerm(sql`coalesce(${resources.sourceUrl}, '')`, term),
         matchesTerm(categoryLabel, term),
         tagMatches(db, term),
@@ -473,6 +476,15 @@ export async function updateResource(id: string, patch: ResourcePatch): Promise<
 export async function setResourceFields(id: string, set: Partial<typeof resources.$inferInsert>) {
   const db = await getDb();
   await db.update(resources).set(set).where(eq(resources.id, id));
+}
+
+/** Stores a captured page's style in `meta.style`, leaving the rest of `meta` as it is. */
+export async function setResourceStyle(id: string, style: PageStyle) {
+  const db = await getDb();
+  await db
+    .update(resources)
+    .set({ meta: sql`${resources.meta} || jsonb_build_object('style', ${JSON.stringify(style)}::jsonb)` })
+    .where(eq(resources.id, id));
 }
 
 export async function trashResources(ids: string[]) {

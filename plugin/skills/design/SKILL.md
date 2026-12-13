@@ -13,7 +13,7 @@ PIVOT is the user's library of saved UI references: screenshots of real websites
 | `search_references`      | Find candidates by words and facets (by name), inside a collection or from a source.                                                                                                                             |
 | `get_reference`          | Read one candidate: link, description, the user's notes, facets, which screenshots exist.                                                                                                                        |
 | `get_reference_images`   | Look at it: the cover, and the full page in ~2,000-token slices (`fromSlice` to page on).                                                                                                                        |
-| `search_external`        | Outside the library: free component catalogs (Magic UI, React Bits, shadcn/ui) plus links to other sites' search.                                                                                                |
+| `search_external`        | Outside the library: free component catalogs (Magic UI, React Bits, shadcn/ui, Canvas UI) plus links to other sites' search.                                                                                     |
 | `propose_references`     | Put the 6–10 references you recommend (library ids and real external pages) on the session's page, numbered and grouped as UI layouts or components; PIVOT captures previews of the external ones.               |
 | `select_references`      | Record the user's pick of those numbers, in their own words (gate 1).                                                                                                                                            |
 | `save_design_brief`      | Save the brief in PIVOT at a milestone (`initial` opens the session, `approved`, `major_change`).                                                                                                                |
@@ -24,7 +24,7 @@ PIVOT is the user's library of saved UI references: screenshots of real websites
 | `record_design_qa`       | Record the QA report (slop check, specialist ledger, what stayed unverified) while building; `done` is refused without one.                                                                                      |
 | `set_design_status`      | Mark an approved session `building` when you start, and `done` when the build and QA are finished.                                                                                                               |
 | `get_design_session`     | Read a session (briefs, decisions, mockup rounds), to continue it or to read the user's approval made in PIVOT. Without an id, it lists this folder's project by repo.                                           |
-| `get_design_stack`       | Which skill fills each specialist role (ux, visual, motion, qa) for this project or session: read it before the options checkpoint (§1).                                                                         |
+| `get_design_stack`       | Which skill fills each specialist role (ux, visual, motion, qa, copy) for this project or session: read it before the options checkpoint (§1).                                                                   |
 | `set_design_stack`       | Record the roles the user changed for this session at the options checkpoint, with their words.                                                                                                                  |
 | `suggest_metadata`       | Suggest facets, a collection, a title or a visual description for a reference you looked at.                                                                                                                     |
 | `annotate_reference`     | Add a short, dated agent note to a reference (the user's notes stay as they are).                                                                                                                                |
@@ -55,6 +55,7 @@ The flow is **understand (the user answers the options) → search → inspect �
 | `visual` | visual direction: a page's look from scratch                                             | `design-taste-frontend` (public web pages only) |
 | `motion` | motion decisions, when the motion level is standard or advanced ([motion.md](motion.md)) | `animate`                                       |
 | `qa`     | a technical QA audit of the build                                                        | `impeccable`                                    |
+| `copy`   | the words: copy rules for the brief, and a review of the built page's text               | `copywriting`                                   |
 
 The owner sets a default stack and per-project stacks in PIVOT (Settings › Design stack); a role can be changed for one session at the §1 options checkpoint. Library references (`gsap-*`, `find-animation-opportunities`…) are not roles: [motion.md](motion.md) and `specialists.md` §2 say when to consult them. The installed skills are synced and labelled with `/pivot:skills`.
 
@@ -62,12 +63,13 @@ You don't ask the user to invoke them: you run them for real through the `pivot:
 
 **Required by default** (`specialists.md` §2, "By risk"):
 
-| Work                                                         | Design stage (on the brief, before the mockups)                                                                                      | QA (§10)                                                               |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| **New design** (this skill's full flow), or a Major redesign | the `ux` skill; plus the `visual` skill for a public web page; plus the `motion` skill when the motion level is standard or advanced | the slop check, plus the `qa` skill's audit through `pivot:specialist` |
-| Minor redesign                                               | one: the role that owns the problem (`ux` for UX, `visual` for a public page's look)                                                 | the slop check                                                         |
-| Small fix                                                    | none, unless the user asks                                                                                                           | verify the fix                                                         |
+| Work                                                         | Design stage (on the brief, before the mockups)                                                                                                                                           | QA (§10)                                                                                                                        |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **New design** (this skill's full flow), or a Major redesign | the `ux` skill; plus the `visual` skill for a public web page; plus the `motion` skill when the motion level is standard or advanced; plus the `copy` skill when the surface carries copy | the slop check, plus the `qa` skill's audit through `pivot:specialist`; plus the `copy` skill's review when it ran on the brief |
+| Minor redesign                                               | one: the role that owns the problem (`ux` for UX, `visual` for a public page's look)                                                                                                      | the slop check                                                                                                                  |
+| Small fix                                                    | none, unless the user asks                                                                                                                                                                | verify the fix                                                                                                                  |
 
+- **When a surface carries copy:** a public page, sign-up, onboarding, pricing, an empty state or an email: headlines, CTAs and sentences someone reads. An app screen whose text is labels, column names and short UI strings doesn't: skip the `copy` skill there, with that reason on the checkpoint line.
 - **"None" is only for a small fix, or when the user said not to use specialists** (quote their words, including their answer at the §1 options checkpoint). A project that has a design system or brand tokens is never a reason: tokens decide how it looks, not whether the structure works.
 - **A required specialist that can't run** (not installed, refused by the Skill tool, or `pivot:specialist` isn't in this session) is reported with its label (`unavailable`, or `consulted` when you read its files instead) and doesn't block the work. Never claim it ran.
 - Add one beyond the defaults only for a distinct problem they don't cover, and say why in one line.
@@ -106,6 +108,7 @@ Pin down, from the request and the codebase (the options below are asked at the 
 - the product's domain and audience;
 - hard constraints: platform, breakpoints, the existing layout it lives in, content that must appear;
 - **the motion level:** write `Motion: none | standard | advanced — <reason> (auto | set by you)` as [motion.md](motion.md) §2 says. The user's words, or their answer at the options checkpoint, override; none is the default and needs nothing more. For standard or advanced, follow motion.md through the brief, mockups, approval, build and QA.
+- **earlier decisions in this project:** call `get_design_session` without an id. It lists this folder's project by repo, with each session's status. Read the `done` and `building` sessions (and `approved` ones) on the repo you are designing for, newest first, at most three. Note what this design should keep from their approved directions: type, colour, density, radius, motion level, copy voice. They go in the brief's **Project decisions** line (§5). A session on another repo counts only when the user says the two should match. With no such session, there is nothing to carry over: leave the line out.
 
 ### Options checkpoint
 
@@ -216,6 +219,10 @@ Write this before any mockup and show it to the user in this shape, table includ
 **Constraints:** <design system, stack, breakpoints, required content>
 **Pages:** <several pages or screens only: each one, in order; every direction shows all of them>
 **Component API:** <a component only: props, variants and states; which existing component or primitive it extends, or why it is new>
+**Project decisions:** <what this design keeps from earlier approved sessions of this project, each with its session id; any departure, and why>
+**Type:** <the typefaces for headings, body and UI, and where each comes from: the project's DESIGN.md, a reference's style (its values), or a font the user named; the licence of any new one>
+**Copy:** <the headline, CTA and first-screen patterns taken from the references; the voice; words to avoid>
+**Icons:** <the project's icon set; with none, one open-licence set in one style>
 
 **UI layouts**
 
@@ -233,7 +240,13 @@ Write this before any mockup and show it to the user in this shape, table includ
 **Open questions:** <only what blocks the mockups>
 ```
 
-Leave out the **Component API** line for a page, the **Pages** line when the surface is a single page or component, and a references table with nothing in it. When the motion level isn't none, add the **Motion** block from motion.md §4 (each item tagged essential or detail) and mark each reference's motion evidence in its Inspected cell (motion.md §3).
+Leave out the **Component API** line for a page, the **Pages** line when the surface is a single page or component, the **Project decisions** line when §1 found none, and a references table with nothing in it. When the motion level isn't none, add the **Motion** block from motion.md §4 (each item tagged essential or detail) and mark each reference's motion evidence in its Inspected cell (motion.md §3).
+
+**Type, copy and icons** are where generated work shows first, so the brief decides them instead of leaving them to defaults:
+
+- **Type:** use the project's typefaces when its DESIGN.md or code sets them. A new design with none chooses one on purpose, from a reference's style (`get_reference` gives the fonts a captured page really uses) or the user's words. Never fall back to a default the project didn't choose (Inter, Geist, Roboto, Arial, the system stack). A new font needs a licence that allows the use: Google Fonts and Fontshare (ITF Free Font License) are free for commercial work; check any other font's own page.
+- **Copy:** read the references' headlines, buttons and first screens, and say which patterns the copy follows: one idea per screen, plain verbs, the product's own nouns. Real copy from the user or the project wins; placeholder copy in a mockup is marked as such. The `copy` skill, when the stack names one, writes these rules (`specialists.md` §2).
+- **Icons:** use the project's icon set. With none, pick one open-licence set in one style (Lucide, Tabler, Phosphor, or an Iconify pack) and use it as SVG. Never draw icons yourself, and never mix two sets.
 
 ## 6. Design session
 
@@ -375,8 +388,12 @@ Mockups are **temporary design prototypes**, not the implementation.
      - more than one primary action per screen;
      - spacing off the project's scale;
      - an icon set or radius that doesn't match the rest of the project;
+     - an icon drawn by the agent, or icons from two sets;
+     - a default typeface (Inter, Geist, Roboto, Arial, the system stack) that the project's DESIGN.md and the brief didn't choose;
      - decorative gradients, glows, glass or shadows the design system doesn't use;
      - generic or placeholder copy;
+     - copy that reads as AI-written: "it's not X, it's Y" reveals, "no X, no Y, no Z" lists, stacked superlatives, vague verbs ("unlock", "elevate", "seamless", "supercharge"), or one idea stretched over several lines;
+     - a departure from the brief's **Project decisions** that the brief doesn't state;
      - everything given the same weight, so nothing leads.
   3. **Critique, for new designs and Major redesigns:** read `impeccable`'s `reference/critique.md`. Judge the after screenshots against its criteria, as text only: never its `critique-storage write`.
   - Findings from all three follow the classes above: fix a bug, and report a refinement, a departure or a pre-existing issue as such.
