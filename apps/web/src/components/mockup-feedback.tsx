@@ -17,11 +17,13 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { tweakDefault, tweakLine } from "@pivot/core/mockup-tweaks";
 import type { DesignMockupDTO, DesignRoundDTO, DesignSessionDetailDTO } from "@pivot/core/types";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
+import { changedTweaks, type TweakValues } from "@/components/mockup-tweaks";
 import { hitAt, liveBox, mapDocument, type MapElement } from "@/lib/element-map";
 import { cn } from "@/lib/utils";
 
@@ -61,13 +63,16 @@ export interface FeedbackDraft {
   /** The view and width the notes were made at, as shown: `Tablet 834` (the page's own width may be a scrollbar less). */
   label?: string;
   pins: DraftPin[];
+  /** Values set with the version's tweaks (name → CSS), shown as tweak notes and sent with the rest. */
+  tweaks?: TweakValues;
 }
 
 /** Comment mode's tools: Select picks an element, Pin drops a note on a spot. */
 export type CommentTool = "select" | "pin";
 
 const EMPTY: FeedbackDraft = { scope: "version", text: "", width: null, pins: [] };
-export const hasContent = (d: FeedbackDraft) => !!d.text.trim() || d.pins.some((p) => p.text.trim());
+export const hasContent = (d: FeedbackDraft) =>
+  !!d.text.trim() || d.pins.some((p) => p.text.trim()) || Object.keys(d.tweaks ?? {}).length > 0;
 
 /** Drafts by version, kept for this browser tab (sessionStorage) across version switches and reloads. */
 export function useFeedbackDrafts(sessionId: string) {
@@ -1140,6 +1145,7 @@ export function FeedbackSection({
   const [earlier, setEarlier] = useState(false);
   const exploring = s.status === "exploring";
   const pins = draft.pins;
+  const tweaks = changedTweaks(mockup.tweaks ?? [], draft.tweaks);
   const canSend = exploring && hasContent(draft) && !sending;
   const past = (s.feedback ?? []).filter((f) => f.round === round).reverse();
 
@@ -1156,7 +1162,7 @@ export function FeedbackSection({
         await api(url, { method: "POST", json: { round, mockupId: null, text } });
         onChange((d) => ({ ...d, text: "" }));
       }
-      if (withPins.length || draft.scope === "version")
+      if (withPins.length || tweaks.length || draft.scope === "version")
         await api(url, {
           method: "POST",
           json: {
@@ -1174,6 +1180,8 @@ export function FeedbackSection({
               text: t.trim(),
               ...(element ? { element: { selector: element.selector } } : {}),
             })),
+            // tweaks belong to this version, whatever the text's scope
+            ...(tweaks.length ? { tweaks: tweaks.map(({ tweak, sent }) => ({ name: tweak.name, value: sent })) } : {}),
           },
         });
       await qc.invalidateQueries({ queryKey: ["design-session", s.id] });
@@ -1232,6 +1240,45 @@ export function FeedbackSection({
           <p id="feedback-help" className="mt-1 text-[12px] text-ink-muted">
             Claude answers with a new round.
           </p>
+          {tweaks.length > 0 && (
+            <ul aria-label="Tweaks" className="mt-2.5 flex flex-col gap-0.5">
+              {tweaks.map(({ tweak: t, value }) => (
+                <li key={t.name} className="flex items-start gap-2.5 rounded-xl bg-surface py-2 pr-1.5 pl-2">
+                  <span className="mt-px rounded-md bg-surface-raised px-1.5 font-mono text-[12px] text-ink-secondary">
+                    tweak
+                  </span>
+                  <span className="min-w-0 flex-1 text-[13px] leading-snug">
+                    <span className="block truncate font-mono text-[12px] text-ink">
+                      {t.name} {tweakDefault(t)} → {value}
+                    </span>
+                    <small className="block text-[12px] text-ink-muted">{t.label}</small>
+                  </span>
+                  <Button
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={`Remove the ${t.label} tweak`}
+                    onClick={() =>
+                      onChange((d) => {
+                        const next = { ...d.tweaks };
+                        delete next[t.name];
+                        // the button goes with its row: keep the keyboard in the section
+                        // (the section closes with the last note: then to the button that opens it again)
+                        requestAnimationFrame(() =>
+                          (
+                            document.getElementById("feedback-text") ??
+                            document.querySelector<HTMLElement>('[aria-controls="stage-feedback-section"]')
+                          )?.focus(),
+                        );
+                        return { ...d, tweaks: next };
+                      })
+                    }
+                  >
+                    <Trash2 />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
           {pins.length > 0 ? (
             <ol aria-label="Notes on the page" className="mt-2.5 flex flex-col gap-0.5">
               {[...pins]
@@ -1299,6 +1346,11 @@ export function FeedbackSection({
                 onClick={send}
               >
                 {sending ? <Loader2 className="animate-spin" /> : <Send />} Send to Claude
+                {tweaks.length > 0 && (
+                  <span className="font-normal opacity-70">
+                    · {tweaks.length} tweak{tweaks.length === 1 ? "" : "s"}
+                  </span>
+                )}
               </Button>
             )}
           </div>
@@ -1322,10 +1374,16 @@ export function FeedbackSection({
           <ul id="earlier-feedback" hidden={!earlier} className="mt-1.5 space-y-1.5">
             {past.map((f) => (
               <li key={f.id} className="rounded-xl bg-surface px-3 py-2 text-[13px]">
-                <span className="text-ink">{f.text || `${f.pins.length} note${f.pins.length === 1 ? "" : "s"}`}</span>
+                <span className="text-ink">
+                  {f.text ||
+                    (f.pins.length
+                      ? `${f.pins.length} note${f.pins.length === 1 ? "" : "s"}`
+                      : (f.tweaks ?? []).map(tweakLine).join(" · "))}
+                </span>
                 <span className="mt-0.5 block text-[12px] text-ink-muted">
                   {f.mockupId ? `Version ${s.mockups.find((m) => m.id === f.mockupId)?.n ?? "?"}` : "Whole round"}
-                  {f.pins.length ? ` · ${f.pins.length} note${f.pins.length === 1 ? "" : "s"}` : ""} ·{" "}
+                  {f.pins.length ? ` · ${f.pins.length} note${f.pins.length === 1 ? "" : "s"}` : ""}
+                  {f.tweaks?.length ? ` · ${f.tweaks.length} tweak${f.tweaks.length === 1 ? "" : "s"}` : ""} ·{" "}
                   {f.status === "open" ? (
                     "Open"
                   ) : (

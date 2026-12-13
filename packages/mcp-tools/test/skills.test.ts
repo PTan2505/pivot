@@ -51,6 +51,8 @@ describe("skills name real MCP tools and values", () => {
   const milestones = enumValues("DESIGN_MILESTONES");
   const kinds = enumValues("DESIGN_DECISION_KINDS");
   const tagKinds = enumValues("TAG_KINDS");
+  // a version's tweaks have kinds too (`kind: "length"` in pivot:design §7)
+  const tweakKinds = enumValues("MOCKUP_TWEAK_KINDS");
   // Tools of the user's own 21st.dev MCP, which pivot:design names in its §2 (search) and §9 (build) rules.
   // They are not PIVOT's, so they are allowed by name here instead of being matched against `tools`.
   const external21st = new Set([
@@ -69,7 +71,7 @@ describe("skills name real MCP tools and values", () => {
     it(`${f}: milestones, decision kinds, facet kinds and image 'which' values exist`, () => {
       expect(subset(all(/milestone: "([a-z_]+)"/g, t), milestones)).toEqual([]);
       const decisionKinds = new Set([...all(/kind: "([a-z_]+)"/g, t)].filter((k) => !tagKinds.has(k)));
-      expect(subset(decisionKinds, kinds)).toEqual([]);
+      expect(subset(decisionKinds, new Set([...kinds, ...tweakKinds]))).toEqual([]);
       const facetKinds = new Set([
         ...all(/\{kind: "([a-zA-Z]+)"/g, t),
         ...all(/`(pageType|domain|visualStyle|uiPattern|technology)[:`]/g, t),

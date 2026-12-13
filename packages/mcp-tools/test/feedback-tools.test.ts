@@ -23,6 +23,7 @@ const feedback: DesignFeedbackDTO = {
     { x: 200, y: 1260, text: "this block, smaller" },
     { x: 900, y: 40, text: "nav too loud" },
   ],
+  tweaks: [{ name: "--card-radius", label: "Card radius", from: "14px", to: "20px" }],
   status: "open",
   addressedRound: null,
   createdAt: "2026-11-20T00:00:00.000Z",
@@ -52,6 +53,7 @@ const session: DesignSessionDetailDTO = {
       n: 1,
       title: "One",
       interactive: false,
+      tweaks: [],
       digest: "a".repeat(64),
       createdAt: "",
     },
@@ -63,6 +65,7 @@ const session: DesignSessionDetailDTO = {
       n: 2,
       title: "Two",
       interactive: false,
+      tweaks: [],
       digest: "d".repeat(64),
       createdAt: "",
     },
@@ -171,6 +174,7 @@ describe("mockup feedback over MCP", () => {
     expect(out).toMatch(/1 open\. Answer it with a new round \(save_design_mockups with addressesFeedback\)/);
     expect(out).toContain(`OPEN · id ${FID} · round 1, version 2 "Two" at 1440px: "Warmer, please"`);
     expect(out).toContain('1. at (200, 1260) "this block, smaller"');
+    expect(out).toContain("Tweaks (values the user chose; bake them into the next round): --card-radius 14px → 20px");
     expect(out).toContain("answered by round 1 · id f-old");
     expect(out).toMatch(
       /Round 1 answers feedback f-old; proposes a DESIGN\.md change \(digest cccccccccccc\): Accent becomes orange/,

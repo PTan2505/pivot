@@ -12,7 +12,14 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import type { DesignFeedbackPin, DesignRepo, SessionStackDTO, StackRoles } from "../types";
+import type {
+  DesignFeedbackPin,
+  DesignFeedbackTweak,
+  DesignMockupTweak,
+  DesignRepo,
+  SessionStackDTO,
+  StackRoles,
+} from "../types";
 
 const id = () =>
   text("id")
@@ -408,6 +415,11 @@ export const designMockups = pgTable(
     htmlBytes: integer("html_bytes"),
     /** Whether the version runs its own scripts (an interactive prototype); static versions never do. */
     interactive: boolean("interactive").notNull().default(false),
+    /**
+     * The values the owner can adjust in the full-screen view: CSS custom properties the version reads (added
+     * 2026-12-13). Not part of the digest: a tweak changes nothing stored, and an approval binds the HTML.
+     */
+    tweaks: jsonb("tweaks").$type<DesignMockupTweak[]>().notNull().default([]),
     /** The version's content identity, `mockupDigest(html, interactive)`: what an approval is bound to. */
     digest: text("digest").notNull(),
     /** sha256 of the round's titles and HTML, so saving the same set again returns the same round. */
@@ -465,6 +477,8 @@ export const designFeedback = pgTable(
     width: integer("width"),
     /** Pins on the version's full-page render at `width`, in its pixels; a pin may name the element it is about. */
     pins: jsonb("pins").$type<DesignFeedbackPin[]>().notNull().default([]),
+    /** Values the owner set with the version's tweaks, as CSS, with the version's own (added 2026-12-13). */
+    tweaks: jsonb("tweaks").$type<DesignFeedbackTweak[]>().notNull().default([]),
     /** open | addressed */
     status: text("status").notNull().default("open"),
     /** The round that answered it. */

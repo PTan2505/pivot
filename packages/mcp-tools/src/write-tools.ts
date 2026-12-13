@@ -28,6 +28,7 @@ import {
   type DesignSessionDTO,
 } from "@pivot/core/types";
 import { cssVarsInput, undefinedCssVars } from "@pivot/core/css-vars";
+import { tweakLine } from "@pivot/core/mockup-tweaks";
 import { missingDependencies, missingFilesLine, missingLocalFiles } from "@pivot/core/imports";
 import { inlineMockup, MockupRejected } from "./mockups";
 import { previewCheckData, previewCheckLines } from "./preview-check";
@@ -250,6 +251,36 @@ const mockupsInput = {
           .describe(
             "true for a prototype whose scripts carry its interactions or motion: its scripts are kept (local .js files inlined) and run only in the separate, network-locked preview browser (scripts/preview.mjs), never on PIVOT's pages. Default false: a static mockup, scripts removed.",
           ),
+        tweaks: z
+          .array(
+            z.object({
+              name: z
+                .string()
+                .regex(/^--[a-zA-Z][a-zA-Z0-9_-]{0,62}$/)
+                .describe("The CSS custom property, declared on :root and read with var(), e.g. --card-radius."),
+              label: z.string().min(1).max(60).describe('What the user reads, e.g. "Card radius".'),
+              kind: z.enum(["length", "number", "color"]),
+              min: z.number().optional().describe("length and number: the slider's lowest value."),
+              max: z.number().optional().describe("length and number: the slider's highest value."),
+              step: z
+                .number()
+                .positive()
+                .optional()
+                .describe("length and number: the slider's step (a sensible default)."),
+              unit: z
+                .enum(["px", "rem", "em", "%", "vw", "vh", "ch"])
+                .optional()
+                .describe("length only; px by default."),
+              default: z
+                .union([z.number(), z.string()])
+                .describe("The value in the version's CSS: a number (length, number) or a hex colour (color)."),
+            }),
+          )
+          .max(12)
+          .optional()
+          .describe(
+            'Up to 12 values the user may adjust on this version in PIVOT\'s full-screen view (a radius, a gap, a type size, an accent): CSS custom properties the version declares on :root and reads with var(). PIVOT shows a slider or a colour field for each and applies it live; the user sends the values they chose as feedback (get_design_session lists them as "--card-radius 14px → 20px"), and the next round bakes them into the code. Declare only values worth exploring, not every token.',
+          ),
       }),
     )
     .min(1)
@@ -288,6 +319,7 @@ const saveDesignMockups: PivotTool<typeof mockupsInput> = {
     const dropped = new Set<string>();
     const missing = new Set<string>();
     const skipped = new Set<string>();
+    const unread = new Set<string>();
     const versions = [];
     for (const [i, m] of mockups.entries()) {
       if ((m.path == null) === (m.html == null))
@@ -317,7 +349,14 @@ const saveDesignMockups: PivotTool<typeof mockupsInput> = {
           "invalid_input",
           `Version ${i + 1} is over 2 MB once inlined: use smaller or fewer images (screenshots as WebP or JPEG).`,
         );
-      versions.push({ title: m.title, html, ...(m.interactive ? { interactive: true } : {}) });
+      // a tweak the page never reads can't do anything: say so, and still save it
+      for (const t of m.tweaks ?? []) if (!html.includes(`var(${t.name}`)) unread.add(`version ${i + 1} ${t.name}`);
+      versions.push({
+        title: m.title,
+        html,
+        ...(m.interactive ? { interactive: true } : {}),
+        ...(m.tweaks?.length ? { tweaks: m.tweaks } : {}),
+      });
     }
     const res = await w.saveDesignMockups(sessionId, {
       snapshotId,
@@ -342,6 +381,12 @@ const saveDesignMockups: PivotTool<typeof mockupsInput> = {
       dropped.size ? `Removed (scripts and remote files don't load in PIVOT): ${[...dropped].join(", ")}` : "",
       missing.size ? `Missing local files: ${[...missing].join(", ")}` : "",
       skipped.size ? `Not inlined: ${[...skipped].join(", ")}` : "",
+      versions.some((v) => "tweaks" in v)
+        ? `Tweaks: ${versions.flatMap((v, i) => ("tweaks" in v ? [`version ${i + 1} (${v.tweaks!.length})`] : [])).join(", ")}. The user adjusts them in the full-screen view and may send the values as feedback.`
+        : "",
+      unread.size
+        ? `Tweaks the page never reads with var(), so moving them changes nothing: ${[...unread].join(", ")}. Declare them on :root and use them in the CSS.`
+        : "",
     ];
     return {
       content: [text(lines.filter(Boolean).join("\n"))],
@@ -694,7 +739,10 @@ function sessionText(s: DesignSessionDetailDTO) {
           (r) =>
             `round ${r}: ${s.mockups
               .filter((m) => m.round === r)
-              .map((m) => `${m.n}. ${m.title} (id ${m.id}, digest ${m.digest.slice(0, 12)})`)
+              .map(
+                (m) =>
+                  `${m.n}. ${m.title} (id ${m.id}, digest ${m.digest.slice(0, 12)}${m.tweaks?.length ? `, tweaks ${m.tweaks.map((t) => t.name).join(" ")}` : ""})`,
+              )
               .join(", ")}`,
         )
         .join(" | ")}`,
@@ -726,7 +774,7 @@ function sessionText(s: DesignSessionDetailDTO) {
             f.pins.length
               ? ` Pins: ${f.pins.map((p, i) => `${p.n ?? i + 1}. ${pinPlace(p)} "${p.text}"`).join("; ")}`
               : ""
-          }`,
+          }${f.tweaks?.length ? ` Tweaks (values the user chose; bake them into the next round): ${f.tweaks.map(tweakLine).join("; ")}` : ""}`,
       ),
     );
   }

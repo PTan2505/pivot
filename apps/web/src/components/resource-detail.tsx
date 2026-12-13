@@ -37,6 +37,7 @@ import {
   type ResourceType,
 } from "@pivot/core/types";
 import { AssetGallery, useAttach } from "@/components/asset-gallery";
+import { ReferenceStyle } from "@/components/reference-style";
 import { Breadcrumbs, typeCrumbs } from "@/components/breadcrumbs";
 import { scanWarning } from "@/components/code-stage";
 import {
@@ -668,6 +669,7 @@ function Editor({ resource }: { resource: ResourceDetailDTO }) {
             </section>
           )}
           {showGallery && <AssetGallery resource={resource} compact={!def.visual} />}
+          {showGallery && <ReferenceStyle resource={resource} />}
           {component && <ComponentMain c={component} id={resource.id} title={draft.title || resource.title} />}
           {design && (
             <MyDesignMain d={design} id={resource.id} title={draft.title || resource.title} assets={resource.assets} />

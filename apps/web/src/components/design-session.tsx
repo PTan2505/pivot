@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { tweakLine } from "@pivot/core/mockup-tweaks";
 import type {
   DesignDecisionDTO,
   DesignFeedbackDTO,
@@ -490,6 +491,7 @@ export function DesignSessionView({ id }: { id: string }) {
     [
       f.text ? `“${f.text}”` : "",
       f.pins.length ? `${f.pins.length} note${f.pins.length === 1 ? "" : "s"}` : "",
+      f.tweaks?.length ? `${f.tweaks.length} tweak${f.tweaks.length === 1 ? "" : "s"}` : "",
       versionOf(f.mockupId) ? `on ${versionOf(f.mockupId)}` : `whole round ${f.round}`,
       f.status === "open" ? "open" : `answered in round ${f.addressedRound}`,
     ]
@@ -656,6 +658,16 @@ export function DesignSessionView({ id }: { id: string }) {
                                     </li>
                                   ))}
                                 </ol>
+                              )}
+                              {(item.f.tweaks?.length ?? 0) > 0 && (
+                                <ul className="space-y-1">
+                                  {item.f.tweaks.map((t) => (
+                                    <li key={t.name}>
+                                      <span className="font-mono text-ink">{tweakLine(t)}</span>{" "}
+                                      <span className="text-[12px] text-ink-muted">({t.label})</span>
+                                    </li>
+                                  ))}
+                                </ul>
                               )}
                               <p className="text-[13px] text-ink-muted">
                                 {item.f.status === "open"

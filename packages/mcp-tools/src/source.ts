@@ -119,6 +119,18 @@ export interface MyDesignUploadInput {
  * Writes, kept apart from reads: briefs and decisions of a design session, suggestions, notes and new references.
  * None of them overwrites what the user confirmed. A source without them makes the write tools say so.
  */
+/** A tweak as an agent declares it (the app checks it in full: packages/core/src/mockup-tweaks.ts). */
+export interface DesignMockupTweakInput {
+  name: string;
+  label: string;
+  kind: "length" | "number" | "color";
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: "px" | "rem" | "em" | "%" | "vw" | "vh" | "ch";
+  default: number | string;
+}
+
 export interface PivotWriter {
   saveDesignBrief(input: {
     sessionId?: string;
@@ -167,7 +179,7 @@ export interface PivotWriter {
     sessionId: string,
     input: {
       snapshotId?: string;
-      mockups: { title: string; html: string; interactive?: boolean }[];
+      mockups: { title: string; html: string; interactive?: boolean; tweaks?: DesignMockupTweakInput[] }[];
       addressesFeedback?: string[];
       designSystemChange?: { summary: string; markdown: string };
     },

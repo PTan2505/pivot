@@ -161,13 +161,15 @@ export function hitAt(els: MapElement[], x: number, y: number) {
  * first and blocks every request (only inline styles and `data:` images and fonts load); a meta refresh is dropped, so
  * nothing navigates the frame by itself; the doctype keeps it in standards mode, as the server renders it.
  */
-export function frameDocument(html: string) {
+export function frameDocument(html: string, rootProperties: Record<string, string> = {}) {
   const csp =
     "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; form-action 'none'; base-uri 'none'";
   // parsed, not pattern-matched, so an escaped "refresh" can't slip through
   const doc = new DOMParser().parseFromString(html, "text/html");
   for (const m of doc.querySelectorAll("meta[http-equiv]"))
     if ((m.getAttribute("http-equiv") ?? "").trim().toLowerCase() === "refresh") m.remove();
+  // custom properties on the root (a version's tweaks): set before the first paint, so motion runs on them
+  for (const [name, value] of Object.entries(rootProperties)) doc.documentElement.style.setProperty(name, value);
   return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${csp}">${doc.documentElement.outerHTML}`;
 }
 
