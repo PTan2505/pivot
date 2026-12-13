@@ -6,13 +6,13 @@ Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
 Tracks [design-quality-plan.md](design-quality-plan.md), approved by the owner on 2026-12-13 (type, copy and icon rules, a reference's style read at capture, Canvas UI, a `copy` role, earlier project decisions, tweaks on mockups). Details per phase are in that file's Progress.
 
-| Phase | Name                                         | Status                                           |
-| ----- | -------------------------------------------- | ------------------------------------------------ |
-| 1     | Type, copy, icons, earlier project decisions | Done on `feat/design-quality`, not committed     |
-| 2     | Canvas UI and new sources                    | Done on `feat/design-quality`, not committed     |
-| 3     | A reference's style, read at capture         | Done on `feat/design-quality`, not committed     |
-| 4     | A copy role in the skill stack               | Done on `feat/design-quality`, not committed     |
-| 5     | Style block and mockup tweaks (UI)           | To do: design session, then the owner's approval |
+| Phase | Name                                         | Status                                      |
+| ----- | -------------------------------------------- | ------------------------------------------- |
+| 1     | Type, copy, icons, earlier project decisions | Done (PR #195)                              |
+| 2     | Canvas UI and new sources                    | Done (PR #195)                              |
+| 3     | A reference's style, read at capture         | Done (PR #195)                              |
+| 4     | A copy role in the skill stack               | Done (PR #195)                              |
+| 5     | Style sheet and mockup tweaks (UI)           | Done on `feat/mockup-tweaks`, not committed |
 
 ## My designs (2026-11-24)
 

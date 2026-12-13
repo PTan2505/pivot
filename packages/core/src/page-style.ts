@@ -300,6 +300,14 @@ export async function readPageStyle(page: Pick<Page, "evaluate">): Promise<PageS
   return normalisePageStyle(raw);
 }
 
+/** A resource's stored style (`meta.style`), when it has the shape PIVOT stores; anything else is ignored. */
+export function pageStyleOf(meta: Record<string, unknown> | null | undefined): PageStyle | null {
+  const s = meta?.style as Partial<PageStyle> | undefined;
+  if (!s || typeof s !== "object" || typeof s.readAt !== "string" || !s.fonts || !s.colors) return null;
+  if (!Array.isArray(s.typeScale) || !Array.isArray(s.radii) || !Array.isArray(s.colors.accents)) return null;
+  return s as PageStyle;
+}
+
 /** One line per part, for an agent: "Headings: Inter Display 56px/60 600 (web font)". */
 export function pageStyleLines(s: PageStyle): string[] {
   const font = (label: string, f: PageStyleFont | null) =>

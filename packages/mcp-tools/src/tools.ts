@@ -8,7 +8,7 @@ import {
   type MotionItem,
   type MotionTrack,
 } from "@pivot/core/motion-track";
-import { pageStyleLines } from "@pivot/core/page-style";
+import { pageStyleLines, pageStyleOf } from "@pivot/core/page-style";
 import { hostOf } from "@pivot/core/source-match";
 import type { PageStyle } from "@pivot/core/types";
 import {
@@ -442,12 +442,7 @@ const idInput = {
 };
 
 /** A captured page's style (`meta.style`), when it has the shape PIVOT stores; anything else is ignored. */
-export function styleOf(meta: Record<string, unknown>): PageStyle | null {
-  const s = meta.style as Partial<PageStyle> | undefined;
-  if (!s || typeof s !== "object" || typeof s.readAt !== "string" || !s.fonts || !s.colors) return null;
-  if (!Array.isArray(s.typeScale) || !Array.isArray(s.radii) || !Array.isArray(s.colors.accents)) return null;
-  return s as PageStyle;
-}
+export const styleOf = (meta: Record<string, unknown>): PageStyle | null => pageStyleOf(meta);
 
 const getReference: PivotTool<typeof idInput> = {
   name: "get_reference",

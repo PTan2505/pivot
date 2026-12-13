@@ -94,13 +94,13 @@ Each phase: `pnpm check`; Phases 2 to 4 also tried end to end on the scratch PIV
 
 ## Progress
 
-| Phase | State                                                 |
-| ----- | ----------------------------------------------------- |
-| 1     | Done on `feat/design-quality`, not committed          |
-| 2     | Done on `feat/design-quality`, not committed          |
-| 3     | Done on `feat/design-quality`, not committed          |
-| 4     | Done on `feat/design-quality`, not committed          |
-| 5     | To do: design session first, build after the approval |
+| Phase | State                                       |
+| ----- | ------------------------------------------- |
+| 1     | Done (PR #195)                              |
+| 2     | Done (PR #195)                              |
+| 3     | Done (PR #195)                              |
+| 4     | Done (PR #195)                              |
+| 5     | Done on `feat/mockup-tweaks`, not committed |
 
 ### Phase 1 — Type, copy, icons and earlier project decisions (2026-12-13)
 
@@ -137,3 +137,16 @@ Each phase: `pnpm check`; Phases 2 to 4 also tried end to end on the scratch PIV
 - Checks run and results: `skill-stack.test.ts` 13/13 (copy labels; five roles resolved); mcp-tools 409/409 after `pnpm mcp:build`.
 - Manual verification: scratch PIVOT, `GET /api/design/stack` resolves five roles with `copy → copywriting`; Settings › Design stack shows five cards at 1440 (one row, 157px each) and at 390 (two columns, the copy card full width), no sideways scroll.
 - Remaining issues: none.
+
+### Phase 5 — Style sheet and mockup tweaks (2026-12-13)
+
+- Status: Done
+- Design session: `d3ae7239` in PIVOT. Round 1 had two versions; the owner approved version 2, "Style sheet + tweaks inside Feedback", in PIVOT (no note). Specialists: `ui-ux-pro-max` on the brief (partly adopted), `animate` on the motion (adopted: snap on input, the changed dot and Copy style's icon cross-fade, a 200ms reset), both recorded in the brief.
+- Existing functionality reused: Phase 3's `meta.style` and its text lines (`pageStyleLines`, now shared through `pageStyleOf`), the full-screen view's drawer and per-version feedback drafts (`sessionStorage`), Send to Claude and the feedback API, the watcher, backups.
+- Files changed: new `packages/core/src/mockup-tweaks.ts` (declared tweaks checked, values written as CSS, sent tweaks checked against the version), migration `0017` (`tweaks` on `design_mockups` and `design_feedback`, additive), `design.ts` (save, digest only when a round has tweaks), `design-feedback.ts`, `backup.ts`, `capabilities.ts` (`design.tweaks`), `types.ts`, the mockups and feedback routes; MCP `save_design_mockups` (`tweaks`, a warning for a tweak the HTML never reads), `get_design_session`, `http-source.ts` (refuses tweaks for an older app), the watcher; web: new `mockup-tweaks.tsx` and `reference-style.tsx`, `mockup-stage.tsx`, `mockup-feedback.tsx`, `design-mockups.tsx`, `design-session.tsx`, `resource-detail.tsx`; `pivot:design` §7 and feedback.md; SPEC §1 row 49, §12 and §15; DESIGN.md (Style sheet, Mockup tweaks, Tweak notes).
+- Checks run and results: `pnpm check` passes (core 395, mcp-tools 410, cli 22, extension 12). New `mockup-tweaks.test.ts` (5) and `design-feedback.test.ts` "tweaks" (2); `write-tools`, `feedback-tools`, `wait-for-decision` and `skills` tests extended.
+- Manual verification (scratch PIVOT, port 4400, real clicks and keys): a round saved with five tweaks; End and arrow keys, typed values (Enter, Tab, Esc), an out-of-range value going back, a colour by hex, reset and Reset all keeping focus in the section, the Tweaked chip and the line above Approve; Send to Claude stored `--card-radius 14px → 20px` and `--accent #ff6a13 → #7c5cff` with the text; the session page's link and History. The Style sheet on the captured linear.app at 1440 and 390, Copy style's text, icon and announcement. No sideways scroll at 390.
+- Bugs found while verifying, fixed: the Tweaks and Feedback sections shared a React key, so each change added another Tweaks section; the page sent values with their unit (`28px`) where the API takes a number (409); focus fell to the page after a reset; "Reset all" sat inside the heading; Copy style, Retake and Reset all were small on phones.
+- QA: impeccable's detector (40 advisory 13px findings, 35 already there, the rest the drawer's documented row size); the impeccable audit through `pivot:specialist` (16/20), whose findings were fixed: the bar takes the pointer itself (a press anywhere sets the value, a touch waits for its first move), the caveat is read with Approve, focus stays in the section after a tweak note is removed, tweaks are written into the document before it paints, a hex without `#` is accepted, Reset all is announced each time, the Tweaked chip lost its tint (3.9:1 over a white mockup, now 4.92:1), the colour bar opens the picker, and the value field is as wide as its text. Re-checked in Chromium (mouse and touch). Recorded in PIVOT with `record_design_qa`.
+- Unverified: touch on iOS Safari (WebKit isn't installed for Playwright here), a screen reader run, the native colour picker.
+- Remaining issues: pins placed while tweaks are on are placed on the tweaked page, but the server's render (crops) shows the stored version; after Send the draft clears, so the page shows the stored values again until the next round. Neither changes what an approval binds.

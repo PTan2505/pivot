@@ -120,6 +120,13 @@
       "when": 1796971494510,
       "tag": "0016_dapper_shard",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797162721722,
+      "tag": "0017_ordinary_silver_samurai",
+      "breakpoints": true
     }
   ]
 }

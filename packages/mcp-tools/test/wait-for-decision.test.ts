@@ -40,6 +40,7 @@ const fb = (id: string, status = "open") => ({
   mockupId: "m2",
   text: `note ${id}`,
   pins: [{}, { element: { selector: "#cta" } }],
+  tweaks: [{ name: "--r", label: "Radius", from: "14px", to: "20px" }],
   status,
 });
 
@@ -56,7 +57,9 @@ describe("wait-for-decision", () => {
     expect(await watch(url, ["--settle-s", "0"])).toEqual({
       sessionId: SID,
       event: "feedback",
-      feedback: [{ id: "f1", round: 1, version: "2. Two", text: "note f1", pins: 2, elements: 1 }],
+      feedback: [
+        { id: "f1", round: 1, version: "2. Two", text: "note f1", pins: 2, elements: 1, tweaks: ["--r 14px → 20px"] },
+      ],
     });
   });
 

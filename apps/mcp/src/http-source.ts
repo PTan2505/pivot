@@ -227,7 +227,9 @@ export class HttpSource implements PivotSource, PivotWriter {
     return this.post<{ id: string }>(`/api/design/sessions/${encodeURIComponent(sessionId)}/decisions`, input);
   }
 
-  saveDesignMockups(sessionId: string, input: Parameters<PivotWriter["saveDesignMockups"]>[1]) {
+  async saveDesignMockups(sessionId: string, input: Parameters<PivotWriter["saveDesignMockups"]>[1]) {
+    // an older app would drop the tweaks without a word
+    if (input.mockups.some((m) => m.tweaks?.length)) await this.requireFeature("design.tweaks");
     return this.post<Awaited<ReturnType<PivotWriter["saveDesignMockups"]>>>(
       `/api/design/sessions/${encodeURIComponent(sessionId)}/mockups`,
       input,

@@ -19,6 +19,7 @@ import {
   storeMockupHtml,
   type StoredMockupHtml,
 } from "./mockup-store";
+import { normaliseTweaks, TweakError } from "./mockup-tweaks";
 import { authorizeOwner } from "./owner-approval";
 import {
   DESIGN_QA_DETECTOR,
@@ -122,6 +123,7 @@ const MOCKUP_COLUMNS = {
   n: designMockups.n,
   title: designMockups.title,
   interactive: designMockups.interactive,
+  tweaks: designMockups.tweaks,
   digest: designMockups.digest,
   createdAt: designMockups.createdAt,
 };
@@ -700,7 +702,7 @@ export async function saveDesignMockups(input: {
   sessionId: string;
   snapshotId?: string;
   /** `interactive` marks a prototype that runs its own scripts, only ever in the separate preview browser. */
-  mockups: { title: string; html: string; interactive?: boolean }[];
+  mockups: { title: string; html: string; interactive?: boolean; tweaks?: unknown }[];
   /** The owner's feedback this round answers: marked addressed once the round is saved. */
   addressesFeedback?: string[];
   /** A change to the target project's DESIGN.md the round proposes, written only after the owner approves a version. */
@@ -728,6 +730,13 @@ export async function saveDesignMockups(input: {
     if (Buffer.byteLength(m.html) > MOCKUP_LIMITS.bytes)
       throw new DesignError(`Version ${i + 1} is over ${MOCKUP_LIMITS.bytes / 1024 / 1024} MB.`);
   }
+  const tweaks = mockups.map((m, i) => {
+    try {
+      return normaliseTweaks(m.tweaks, `Version ${i + 1}`);
+    } catch (err) {
+      throw err instanceof TweakError ? new DesignError(err.message) : err;
+    }
+  });
   const db = await getDb();
   const [s] = await db.select().from(designSessions).where(eq(designSessions.id, input.sessionId)).limit(1);
   if (!s) throw new DesignError(`No design session ${input.sessionId}.`);
@@ -740,6 +749,8 @@ export async function saveDesignMockups(input: {
     )
     // what the round answers and proposes is part of it too, only when there is any (older rounds hash as before)
     .update(addresses.length || changeDigest ? JSON.stringify({ addresses: [...addresses].sort(), changeDigest }) : "")
+    // and the versions' tweaks, only when one has any
+    .update(tweaks.some((t) => t.length) ? JSON.stringify({ tweaks }) : "")
     .digest("hex");
   const same = await db
     .select({ id: designMockups.id, round: designMockups.round })
@@ -792,6 +803,7 @@ export async function saveDesignMockups(input: {
         html: stored[i] ? null : m.html,
         ...(stored[i] ?? {}),
         interactive: m.interactive === true,
+        tweaks: tweaks[i],
         digest: mockupDigest(m.html, m.interactive === true),
         roundDigest: digest,
       })),

@@ -8,7 +8,8 @@ import { DesignError, MOCKUP_CONTENT_COLUMNS } from "./design";
 import { mockupHtml, MockupStoreError, type MockupContentRow } from "./mockup-store";
 import { OwnerAuthError } from "./owner-approval";
 import { storeFor, writeStore, type StorageKind } from "./storage";
-import type { DesignFeedbackDTO, DesignFeedbackElement, DesignFeedbackPin } from "./types";
+import { feedbackTweaks, TweakError } from "./mockup-tweaks";
+import type { DesignFeedbackDTO, DesignFeedbackElement, DesignFeedbackPin, DesignFeedbackTweak } from "./types";
 
 /**
  * The owner's feedback on a mockup round, written in PIVOT and sent to the agent (docs/mockup-feedback-plan.md). Text,
@@ -45,6 +46,7 @@ export function feedbackDTO(r: FeedbackRow): DesignFeedbackDTO {
     text: r.text,
     width: r.width,
     pins: r.pins ?? [],
+    tweaks: r.tweaks ?? [],
     status: r.status === "addressed" ? "addressed" : "open",
     addressedRound: r.addressedRound,
     createdAt: r.createdAt.toISOString(),
@@ -69,8 +71,9 @@ export async function getFeedback(id: string): Promise<DesignFeedbackDTO | null>
 }
 
 /**
- * Stores the owner's feedback on a round of an exploring session: text for the round or one version, and pins on that
- * version's render at a width. Refuses a request carrying the API token. Throws DesignError for anything else wrong.
+ * Stores the owner's feedback on a round of an exploring session: text for the round or one version, values set with
+ * that version's tweaks, and pins on that version's render at a width. Refuses a request carrying the API token. Throws
+ * DesignError for anything else wrong.
  */
 export interface FeedbackPinInput {
   x: number;
@@ -163,6 +166,8 @@ export async function addFeedback(input: {
    * preview) carries the element as the preview saw it and its `capture`: a JPEG or PNG crop, base64.
    */
   pins?: FeedbackPinInput[];
+  /** Values set with the version's tweaks (`{ name, value }`), checked against what the version declares. */
+  tweaks?: { name: string; value: number | string }[];
   /** The request's Authorization header: any value is an agent's request. */
   bearer?: string | null;
 }): Promise<DesignFeedbackDTO> {
@@ -189,7 +194,9 @@ export async function addFeedback(input: {
   if (text.length > FEEDBACK_LIMITS.text)
     throw new DesignError(`Feedback is at most ${FEEDBACK_LIMITS.text} characters.`);
   if (pins.length > FEEDBACK_LIMITS.pins) throw new DesignError(`At most ${FEEDBACK_LIMITS.pins} pins at a time.`);
-  if (!text && !pins.some((p) => p.text)) throw new DesignError("Write what to change, in the text or on a pin.");
+  const sentTweaks = input.tweaks ?? [];
+  if (!text && !pins.some((p) => p.text) && !sentTweaks.length)
+    throw new DesignError("Write what to change, in the text or on a pin, or send a tweak.");
   const db = await getDb();
   const [s] = await db.select().from(designSessions).where(eq(designSessions.id, input.sessionId)).limit(1);
   if (!s) throw new DesignError(`No design session ${input.sessionId}.`);
@@ -198,12 +205,21 @@ export async function addFeedback(input: {
       `The session is ${s.status}. Feedback asks for a new round, which is made while the session is exploring.`,
     );
   const roundVersions = await db
-    .select({ id: designMockups.id, digest: designMockups.digest })
+    .select({ id: designMockups.id, digest: designMockups.digest, tweaks: designMockups.tweaks })
     .from(designMockups)
     .where(and(eq(designMockups.sessionId, input.sessionId), eq(designMockups.round, input.round)));
   if (!roundVersions.length) throw new DesignError(`This session has no round ${input.round}.`);
   const version = input.mockupId ? roundVersions.find((m) => m.id === input.mockupId) : undefined;
   if (input.mockupId && !version) throw new DesignError("That version isn't in this round.");
+  let tweaks: DesignFeedbackTweak[] = [];
+  if (sentTweaks.length) {
+    if (!version) throw new DesignError("Tweaks belong to one version: say which (mockupId).");
+    try {
+      tweaks = feedbackTweaks(version.tweaks ?? [], sentTweaks);
+    } catch (err) {
+      throw err instanceof TweakError ? new DesignError(err.message) : err;
+    }
+  }
   let width: number | null = null;
   if (pins.length) {
     if (!version) throw new DesignError("Pins are placed on one version: say which (mockupId).");
@@ -286,6 +302,7 @@ export async function addFeedback(input: {
       mockupDigest: version?.digest ?? null,
       text,
       width,
+      tweaks,
       pins: pins.map((p, i) => {
         if (p.live) {
           const element = liveElement(p.raw.element, width!);

@@ -67,6 +67,11 @@ export const API_FEATURES = [
    * `projectId`/`repos` on `PATCH /api/design/sessions/[id]`.
    */
   "design.projects",
+  /**
+   * Tweaks on mockups (docs/design-quality-plan.md, Phase 5): `tweaks` on a version when saving mockups (CSS custom
+   * properties the owner adjusts in the full-screen view), and `tweaks: [{ name, value }]` on feedback.
+   */
+  "design.tweaks",
 ] as const;
 
 export type ApiFeature = (typeof API_FEATURES)[number];

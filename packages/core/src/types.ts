@@ -1096,6 +1096,42 @@ export interface DesignFeedbackElement {
   html?: string;
 }
 
+/** What a tweak changes: a length (a number and its unit), a plain number, or a colour. */
+export const MOCKUP_TWEAK_KINDS = ["length", "number", "color"] as const;
+export type MockupTweakKind = (typeof MOCKUP_TWEAK_KINDS)[number];
+/** The units a length tweak can use. */
+export const MOCKUP_TWEAK_UNITS = ["px", "rem", "em", "%", "vw", "vh", "ch"] as const;
+export type MockupTweakUnit = (typeof MOCKUP_TWEAK_UNITS)[number];
+
+/**
+ * A value the agent lets the owner adjust on a version: a CSS custom property its stylesheet reads (`var(--card-radius)`),
+ * declared on `:root`. PIVOT's full-screen view shows a slider or a colour field for it and sets the property on the
+ * page's root as the owner moves it; nothing stored changes until they send it as feedback.
+ */
+export interface DesignMockupTweak {
+  /** The custom property, `--card-radius`. */
+  name: string;
+  /** What the owner reads, "Card radius". */
+  label: string;
+  kind: MockupTweakKind;
+  /** length and number: the range and the step of the slider. */
+  min?: number;
+  max?: number;
+  step?: number;
+  /** length only: the unit the value is written with. */
+  unit?: MockupTweakUnit;
+  /** The value in the version's CSS: a number for length and number, `#rrggbb` for color. */
+  default: number | string;
+}
+
+/** A tweak the owner sent as feedback: the value they chose, as CSS (`20px`, `1.1`, `#7c5cff`), and the version's own. */
+export interface DesignFeedbackTweak {
+  name: string;
+  label: string;
+  from: string;
+  to: string;
+}
+
 /** The owner's feedback on a round, sent from PIVOT; the agent answers it with a new round. Never an approval. */
 export interface DesignFeedbackDTO {
   id: string;
@@ -1108,6 +1144,8 @@ export interface DesignFeedbackDTO {
   /** The render width the pins sit on, or null without pins. */
   width: number | null;
   pins: DesignFeedbackPin[];
+  /** Values the owner set with the version's tweaks, to bake into the next round. */
+  tweaks: DesignFeedbackTweak[];
   status: "open" | "addressed";
   /** The round that answered it. */
   addressedRound: number | null;
@@ -1137,6 +1175,8 @@ export interface DesignMockupDTO {
   title: string;
   /** Whether the version runs its own scripts; static versions never do. */
   interactive: boolean;
+  /** The values the owner can adjust in the full-screen view (none for most versions). */
+  tweaks: DesignMockupTweak[];
   /** The version's content identity (sha256 of its HTML and whether it is interactive); approvals are bound to it. */
   digest: string;
   createdAt: string;

@@ -10,6 +10,7 @@ import {
   Loader2,
   Maximize2,
   MessageSquarePlus,
+  SlidersHorizontal,
   RotateCcw,
   X,
 } from "lucide-react";
@@ -619,12 +620,27 @@ export function DesignMockups({
       <div id="mockup-panel" role="tabpanel" aria-label={`Version ${current.n}: ${current.title}`}>
         <Frame mockup={current} width={width} run={run} />
       </div>
-      {canApprove && (
-        <Button size="sm" variant="ghost" asChild className="-ml-3 [@media(pointer:coarse)]:h-11">
-          <Link href={fullScreen}>
-            <MessageSquarePlus /> Comment in full screen
-          </Link>
-        </Button>
+      {(canApprove || (current.tweaks?.length ?? 0) > 0) && (
+        <div className="-ml-3 flex flex-wrap items-center gap-x-1">
+          {canApprove && (
+            <Button size="sm" variant="ghost" asChild className="[@media(pointer:coarse)]:h-11">
+              <Link href={fullScreen}>
+                <MessageSquarePlus /> Comment in full screen
+              </Link>
+            </Button>
+          )}
+          {/* this frame is fully sandboxed: its values can only be adjusted in the full-screen view */}
+          {(current.tweaks?.length ?? 0) > 0 && (
+            <Button size="sm" variant="ghost" asChild className="[@media(pointer:coarse)]:h-11">
+              <Link href={fullScreen}>
+                <SlidersHorizontal /> Tweak in full screen
+                <span className="font-normal text-ink-muted">
+                  · {current.tweaks.length} value{current.tweaks.length === 1 ? "" : "s"}
+                </span>
+              </Link>
+            </Button>
+          )}
+        </div>
       )}
 
       <ApproveDialog

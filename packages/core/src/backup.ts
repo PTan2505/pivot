@@ -9,6 +9,7 @@ import { writeStore } from "./storage";
 import { getDb } from "./db/client";
 import { designSystemDigest, mockupDigest } from "./design";
 import { mockupHtmlOrNull, storeMockupHtml } from "./mockup-store";
+import { normaliseTweaks } from "./mockup-tweaks";
 import {
   appSettings,
   assetAnnotations,
@@ -35,6 +36,15 @@ import {
 import { cleanRepos } from "./design-repos";
 import { urlKey } from "./net-guard";
 import { restoreStackRows, stackBackupRows } from "./skill-stack";
+
+/** A backup's tweaks for a version, checked again; anything that doesn't pass is dropped. */
+function restoredTweaks(raw: unknown) {
+  try {
+    return normaliseTweaks(raw);
+  } catch {
+    return [];
+  }
+}
 
 export class BackupError extends Error {}
 
@@ -66,12 +76,14 @@ export interface BackupData {
   /** Missing in backups made before mockups were stored in PIVOT; `digest` and `interactive` before approval binding. */
   designMockups?: (Omit<
     Rows<typeof designMockups>[number],
-    "digest" | "interactive" | "html" | "htmlKey" | "htmlStorage" | "htmlParts" | "htmlBytes"
+    "digest" | "interactive" | "tweaks" | "html" | "htmlKey" | "htmlStorage" | "htmlParts" | "htmlBytes"
   > & {
     /** Always the whole HTML: a version kept in the blob store is rebuilt for the backup (added 2026-12-03). */
     html: string;
     digest?: string;
     interactive?: boolean;
+    /** Missing in backups made before tweaks (2026-12-13). */
+    tweaks?: unknown;
   })[];
   /** Missing in backups made before mockup feedback (2026-11-20). */
   designRounds?: Rows<typeof designRounds>;
@@ -577,6 +589,8 @@ export async function restoreBackup(
         html: stored ? null : m.html,
         ...(stored ?? {}),
         interactive,
+        // checked like a saved round's; a file's tweaks that aren't valid are dropped, the version kept
+        tweaks: restoredTweaks(m.tweaks),
         digest: mockupDigest(m.html, interactive),
         createdAt: new Date(m.createdAt),
       })
@@ -600,7 +614,7 @@ export async function restoreBackup(
   for (const f of data.designFeedback ?? []) {
     await db
       .insert(designFeedback)
-      .values({ ...f, createdAt: new Date(f.createdAt) })
+      .values({ ...f, tweaks: Array.isArray(f.tweaks) ? f.tweaks : [], createdAt: new Date(f.createdAt) })
       .onConflictDoNothing();
   }
   // live notes' crops: a file is taken only when its bytes match its name's sha256
