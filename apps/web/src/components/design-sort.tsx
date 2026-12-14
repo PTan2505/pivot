@@ -202,13 +202,16 @@ function Review({ initial, projects, unsorted }: { initial: Group[]; projects: D
         placed: undefined,
         ...(p.created ? { target: "new", made: undefined } : {}),
       }));
-      requestAnimationFrame(() => headings.current.get(g.key)?.focus());
       toast(`Back in Unsorted: ${p.sessions.length} session${p.sessions.length === 1 ? "" : "s"}`);
     } catch (err) {
       update(g.key, (x) => ({ ...x, state: "placed" }));
       toast.error(err instanceof Error ? err.message : "Could not undo");
+      await refresh();
+      return;
     }
     await refresh();
+    // After the refresh: it re-renders the review (from "All sorted." back to the groups) and would drop focus set before.
+    requestAnimationFrame(() => headings.current.get(g.key)?.focus());
   };
 
   const placedCount = groups.filter((g) => g.state === "placed" || g.state === "placing").length;
