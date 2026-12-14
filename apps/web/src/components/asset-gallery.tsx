@@ -730,13 +730,14 @@ function GalleryPanel({
   onClose: () => void;
   children: React.ReactNode;
 }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  // it opens below the thumbnails, often out of view: bring it in (the menu that opened it then focuses its heading)
-  useEffect(() => heading.current?.scrollIntoView({ block: "nearest" }), []);
+  const panel = useRef<HTMLElement>(null);
+  // It opens below the thumbnails, often out of view: bring the whole panel in, not just its heading (the menu that
+  // opened it then focuses the heading, which doesn't scroll again since it is already visible).
+  useEffect(() => panel.current?.scrollIntoView({ block: "nearest" }), []);
   return (
-    <section aria-label={title} className="space-y-2 rounded-[14px] bg-surface p-3">
+    <section ref={panel} aria-label={title} className="scroll-mt-24 space-y-2 rounded-[14px] bg-surface p-3">
       <div className="flex items-center gap-2">
-        <h3 ref={heading} id={id} tabIndex={-1} className="min-w-0 flex-1 text-xs text-ink-subtle outline-none">
+        <h3 id={id} tabIndex={-1} className="min-w-0 flex-1 text-xs text-ink-subtle outline-none">
           {title}
         </h3>
         <Button size="icon-xs" variant="ghost" aria-label={`Close ${title.toLowerCase()}`} onClick={onClose}>

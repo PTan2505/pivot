@@ -128,13 +128,14 @@ function Rail({
           <Count n={p.sessionCount} />
         </Link>
       ))}
-      {unsorted > 0 && (
+      {/* Kept while it is the page shown, so placing the last group doesn't leave the rail with no current row. */}
+      {(unsorted > 0 || chosen === "unsorted") && (
         <>
           <Link href={placeHref(null)} aria-current={current("unsorted")} className={cn(railRow, "mt-0.5")}>
             <span className="min-w-0 flex-1 truncate">Unsorted</span>
             <Count n={unsorted} className="text-warning" />
           </Link>
-          <p className="mt-0.5 ml-2.5 text-xs text-ink-subtle">Not in a project yet</p>
+          {unsorted > 0 && <p className="mt-0.5 ml-2.5 text-xs text-ink-subtle">Not in a project yet</p>}
         </>
       )}
     </nav>
@@ -190,7 +191,7 @@ function Picker({
                 <Count n={p.sessionCount} />
               </DropdownMenuRadioItem>
             ))}
-            {unsorted > 0 && (
+            {(unsorted > 0 || chosen === "unsorted") && (
               <DropdownMenuRadioItem value="unsorted" className="min-h-11 pr-8">
                 <span className="flex-1">Unsorted</span>
                 <Count n={unsorted} className="text-warning" />

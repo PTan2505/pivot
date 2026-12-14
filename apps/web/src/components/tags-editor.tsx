@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { TAG_KIND_LABELS, type TagKind } from "@pivot/core/types";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -21,6 +21,7 @@ function KindPicker({
   const { data: tags = [] } = useTags();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const addButton = useRef<HTMLButtonElement>(null);
   const mine = value.filter((t) => t.kind === kind);
   const has = (name: string) => mine.some((t) => t.name.toLowerCase() === name.toLowerCase());
   const options = tags.filter((t) => t.kind === kind && !has(t.name));
@@ -32,7 +33,11 @@ function KindPicker({
     onChange([...value, { kind, name }]);
     setSearch("");
   };
-  const remove = (name: string) => onChange(value.filter((t) => !(t.kind === kind && t.name === name)));
+  const remove = (name: string) => {
+    onChange(value.filter((t) => !(t.kind === kind && t.name === name)));
+    // The chip and its button go away; keep focus in this row instead of dropping it to the page.
+    addButton.current?.focus();
+  };
 
   return (
     <div className="flex flex-wrap items-center gap-1">
@@ -55,6 +60,7 @@ function KindPicker({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
+            ref={addButton}
             type="button"
             variant="secondary"
             size="xs"
@@ -68,15 +74,11 @@ function KindPicker({
           <Command>
             <CommandInput placeholder={`${TAG_KIND_LABELS[kind]}…`} value={search} onValueChange={setSearch} />
             <CommandList>
-              <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">
-                Type to create one.
-              </CommandEmpty>
-              {canCreate && (
-                <CommandGroup>
-                  <CommandItem value={`__create__${trimmed}`} onSelect={() => add(trimmed)}>
-                    <Plus /> Create “{trimmed}”
-                  </CommandItem>
-                </CommandGroup>
+              {/* With a new name typed, the Create row below is the answer. */}
+              {!canCreate && (
+                <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">
+                  Type to create one.
+                </CommandEmpty>
               )}
               <CommandGroup>
                 {options.map((t) => (
@@ -88,6 +90,14 @@ function KindPicker({
                   </CommandItem>
                 ))}
               </CommandGroup>
+              {/* Last, so Enter picks an existing match ("dash" → Dashboard) before it makes a new one. */}
+              {canCreate && (
+                <CommandGroup forceMount>
+                  <CommandItem forceMount value={`create ${trimmed}`} onSelect={() => add(trimmed)}>
+                    <Plus /> Create “{trimmed}”
+                  </CommandItem>
+                </CommandGroup>
+              )}
             </CommandList>
           </Command>
         </PopoverContent>

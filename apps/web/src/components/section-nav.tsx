@@ -108,6 +108,16 @@ export function SectionNav() {
   const openRef = useRef<PanelKey | null>(null);
   const prev = useRef<PanelKey | null>(null);
   const hover = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const leave = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // when pointing opened the panel: a click on the chevron just after it keeps it open instead of closing it
+  const hoverOpenedAt = useRef(0);
+  useEffect(
+    () => () => {
+      clearTimeout(hover.current);
+      clearTimeout(leave.current);
+    },
+    [],
+  );
 
   useIndicator(listRef, indRef, shown, 999);
 
@@ -261,10 +271,25 @@ export function SectionNav() {
           data-key={s.id}
           data-active={shown === s.id || undefined}
           className={item}
-          onPointerEnter={() => {
-            // a short pause, so a diagonal move toward the open panel can cross a neighbour without switching
-            if (panel && openRef.current && openRef.current !== s.id)
-              hover.current = setTimeout(() => openRef.current && show(s.id), 120);
+          onPointerEnter={(e) => {
+            // a mouse opens a section's panel by pointing at it; touch and pen keep the chevron
+            if (e.pointerType !== "mouse") return;
+            clearTimeout(hover.current);
+            if (panel) {
+              if (openRef.current === s.id) return;
+              // a short pause, so passing over the bar opens nothing and a diagonal move toward the open panel can
+              // cross a neighbour without switching
+              hover.current = setTimeout(
+                () => {
+                  if (!openRef.current) hoverOpenedAt.current = Date.now();
+                  show(s.id);
+                },
+                openRef.current ? 120 : 150,
+              );
+            } else if (openRef.current) {
+              // a section with no panel (My designs) closes the one that is open
+              hover.current = setTimeout(() => setOpen(null), 120);
+            }
           }}
           onPointerLeave={() => clearTimeout(hover.current)}
         >
@@ -292,7 +317,10 @@ export function SectionNav() {
               aria-label={`${s.label} ${s.id === "sources" ? "categories" : "types"}`}
               aria-expanded={open === s.id}
               aria-controls="section-panel"
-              onClick={(e) => show(open === s.id ? null : s.id, e.detail === 0)}
+              onClick={(e) => {
+                if (open === s.id && Date.now() - hoverOpenedAt.current < 600) return;
+                show(open === s.id ? null : s.id, e.detail === 0);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "ArrowDown") {
                   e.preventDefault();
@@ -316,6 +344,12 @@ export function SectionNav() {
       ref={navRef}
       aria-label="Main"
       className="relative"
+      // the panel hangs below the bar with a gap: leaving both for a moment closes it, coming back keeps it
+      onPointerEnter={() => clearTimeout(leave.current)}
+      onPointerLeave={(e) => {
+        clearTimeout(hover.current);
+        if (e.pointerType === "mouse" && openRef.current) leave.current = setTimeout(() => setOpen(null), 250);
+      }}
       onBlur={(e) => {
         // Tab leaving the nav closes it; pointer moves are handled by the outside-click listener
         const to = e.relatedTarget as Node | null;

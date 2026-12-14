@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Check, Link2, Plus, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { LINK_KINDS, LINK_LABELS, type LinkKind, type ResourceLinkDTO } from "@pivot/core/types";
@@ -41,8 +41,16 @@ export function ResourceLinks({
   const [adding, setAdding] = useState(false);
   const [kind, setKind] = useState<LinkKind>("related_to");
   const [q, setQ] = useState("");
-  const { data: results = [] } = useResources({ q, limit: 6 }, { enabled: adding && q.trim().length > 1 });
+  const { data: results = [], isFetched } = useResources({ q, limit: 6 }, { enabled: adding && q.trim().length > 1 });
   const links = data?.links ?? [];
+  const matches = results.filter((r) => r.id !== resourceId);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef<HTMLUListElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  // Opening the form puts the caret in the search, where the next keystroke belongs.
+  useEffect(() => {
+    if (adding) searchRef.current?.focus();
+  }, [adding]);
 
   const refresh = () => qc.invalidateQueries({ queryKey: key });
   const run = async (fn: () => Promise<unknown>, message: string) => {
@@ -55,8 +63,42 @@ export function ResourceLinks({
     }
   };
 
+  const link = (r: { id: string; title: string }) =>
+    run(
+      () => api(`/api/resources/${resourceId}/links`, { method: "POST", json: { toId: r.id, kind } }),
+      `Linked: ${LINK_LABELS[kind].out.toLowerCase()} ${r.title}`,
+    ).then(() => {
+      setAdding(false);
+      setQ("");
+      toggleRef.current?.focus();
+    });
+  const close = () => {
+    setAdding(false);
+    setQ("");
+    toggleRef.current?.focus();
+  };
+  // ↑/↓ move between the results, Enter in the search links the first one, Esc closes the form.
+  const onKeys = (e: React.KeyboardEvent) => {
+    const buttons = [...(resultsRef.current?.querySelectorAll("button") ?? [])];
+    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === "ArrowDown" && buttons.length) {
+      e.preventDefault();
+      buttons[Math.min(at + 1, buttons.length - 1)].focus();
+    } else if (e.key === "ArrowUp" && at >= 0) {
+      e.preventDefault();
+      (at === 0 ? searchRef.current : buttons[at - 1])?.focus();
+    } else if (e.key === "Enter" && e.target === searchRef.current && matches[0]) {
+      e.preventDefault();
+      void link(matches[0]);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      close();
+    }
+  };
+
   const addButton = (
     <Button
+      ref={toggleRef}
       size="xs"
       variant="ghost"
       className={bare ? "-ml-2.5 text-ink-muted max-sm:h-11" : "ml-auto"}
@@ -129,36 +171,32 @@ export function ResourceLinks({
               ))}
             </SelectContent>
           </Select>
-          <Input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Find a reference"
-            aria-label="Find a reference to link"
-            className="h-8 text-xs"
-          />
-          <ul className="space-y-1">
-            {results
-              .filter((r) => r.id !== resourceId)
-              .map((r) => (
+          <div onKeyDown={onKeys} className="space-y-2">
+            <Input
+              ref={searchRef}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Find a reference"
+              aria-label="Find a reference to link"
+              className="h-8 text-xs"
+            />
+            <ul ref={resultsRef} className="space-y-1" aria-label="References to link">
+              {matches.map((r) => (
                 <li key={r.id}>
                   <button
                     type="button"
-                    className="w-full truncate rounded-[10px] px-2 py-1.5 text-left text-xs hover:bg-surface-raised"
-                    onClick={() =>
-                      run(
-                        () => api(`/api/resources/${resourceId}/links`, { method: "POST", json: { toId: r.id, kind } }),
-                        `Linked: ${LINK_LABELS[kind].out.toLowerCase()} ${r.title}`,
-                      ).then(() => {
-                        setAdding(false);
-                        setQ("");
-                      })
-                    }
+                    className="w-full truncate rounded-[10px] px-2 py-1.5 text-left text-xs outline-none hover:bg-surface-raised focus-visible:bg-surface-raised focus-visible:ring-1 focus-visible:ring-accent-text"
+                    onClick={() => void link(r)}
                   >
                     {r.title}
                   </button>
                 </li>
               ))}
-          </ul>
+            </ul>
+            {q.trim().length > 1 && isFetched && !matches.length && (
+              <p className="px-2 text-xs text-ink-subtle">No reference matches “{q.trim()}”.</p>
+            )}
+          </div>
         </div>
       )}
       {bare && addButton}

@@ -31,7 +31,9 @@ function NameInput({ id, initial }: { id: string; initial: string }) {
       onBlur={rename}
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       aria-label="Collection name"
-      className="w-full min-w-0 bg-transparent text-[clamp(44px,6vw,72px)] leading-[0.96] font-medium tracking-[-0.045em] text-ink outline-none"
+      // As wide as the name (the count sits right after it, as on Library); `size` is the fallback where field-sizing
+      // isn't supported.
+      className="field-sizing-content max-w-full min-w-[3ch] bg-transparent text-[clamp(44px,6vw,72px)] leading-[0.96] font-medium tracking-[-0.045em] text-ink outline-none"
       size={Math.max(6, name.length)}
     />
   );

@@ -24,19 +24,23 @@ import { api, useBulk, useCollections, useInvalidate, useShowOther } from "@/lib
 
 export function AddToCollection({
   ids,
+  exclude = [],
   onDone,
   children,
 }: {
   ids: string[];
+  /** Collections the items are already in: not offered again (a name typed for one still isn't created twice). */
+  exclude?: string[];
   onDone?: () => void;
   children: React.ReactNode;
 }) {
-  const { data: collections = [] } = useCollections();
+  const { data: all = [] } = useCollections();
+  const collections = all.filter((c) => !exclude.includes(c.id));
   const bulk = useBulk();
   const invalidate = useInvalidate();
   const [query, setQuery] = useState("");
   const name = query.trim();
-  const exists = collections.some((c) => c.name.toLowerCase() === name.toLowerCase());
+  const exists = all.some((c) => c.name.toLowerCase() === name.toLowerCase());
 
   const addTo = async (collection: { id: string; name: string }) => {
     await bulk.mutateAsync({ action: "addToCollection", ids, collectionId: collection.id });
@@ -62,7 +66,15 @@ export function AddToCollection({
           <CommandInput placeholder="Find or create a collection…" value={query} onValueChange={setQuery} />
           <CommandList>
             {/* With a name typed, the Create row below is the answer. */}
-            {!name && <CommandEmpty>No collections yet. Type a name to create one.</CommandEmpty>}
+            {(!name || exists) && (
+              <CommandEmpty>
+                {name
+                  ? "Already in that collection."
+                  : all.length
+                    ? "Already in every collection. Type a name to create one."
+                    : "No collections yet. Type a name to create one."}
+              </CommandEmpty>
+            )}
             <CommandGroup>
               {collections.map((c) => (
                 <CommandItem key={c.id} value={c.name} onSelect={() => addTo(c)}>
@@ -136,7 +148,23 @@ export function SelectionBar({
 
   const run = async (action: "trash" | "restore" | "purge" | "removeFromCollection" | "reviewed", message: string) => {
     await bulk.mutateAsync({ action, ids, collectionId });
-    toast.success(message);
+    const moved = [...ids];
+    toast.success(
+      message,
+      // Trash is one click with no dialog, so it can be taken back from the toast.
+      action === "trash"
+        ? {
+            action: {
+              label: "Undo",
+              onClick: () =>
+                void bulk
+                  .mutateAsync({ action: "restore", ids: moved })
+                  .then(() => toast.success(`Restored ${moved.length}`))
+                  .catch(() => toast.error("Couldn't restore. Open Trash to restore them.")),
+            },
+          }
+        : undefined,
+    );
     onClear();
   };
 
