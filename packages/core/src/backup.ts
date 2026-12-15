@@ -23,8 +23,6 @@ import {
   designProjects,
   designRounds,
   designSessions,
-  designSkills,
-  designStacks,
   designSnapshots,
   resourceAssets,
   resourceLinks,
@@ -35,7 +33,6 @@ import {
 } from "./db/schema";
 import { cleanRepos } from "./design-repos";
 import { urlKey } from "./net-guard";
-import { restoreStackRows, stackBackupRows } from "./skill-stack";
 
 /** A backup's tweaks for a version, checked again; anything that doesn't pass is dropped. */
 function restoredTweaks(raw: unknown) {
@@ -92,9 +89,12 @@ export interface BackupData {
   designCaptures?: string[];
   suggestions: Rows<typeof resourceSuggestions>;
   settings: Rows<typeof appSettings>;
-  /** The skill stacks and each skill's label; missing in backups made before skill stacks (2026-12-07). */
-  designStacks?: Rows<typeof designStacks>;
-  designSkills?: Rows<typeof designSkills>;
+  /**
+   * The default and project skill stacks and the synced skills' labels, in backups made from 2026-12-07 to 2026-12-15.
+   * Skill stacks are chosen per session now: a restore ignores them.
+   */
+  designStacks?: unknown[];
+  designSkills?: unknown[];
 }
 
 function folderFor(targetDir: string | undefined) {
@@ -145,7 +145,6 @@ export async function createBackup({ targetDir }: { targetDir?: string } = {}) {
     designFeedback: await db.select().from(designFeedback),
     suggestions: inIds(await db.select().from(resourceSuggestions).where(eq(resourceSuggestions.status, "pending"))),
     settings: await db.select().from(appSettings),
-    ...(await stackBackupRows()),
   };
   let missing = 0;
   // every version with its whole HTML, so a backup doesn't depend on the blob store's mockup files
@@ -550,7 +549,6 @@ export async function restoreBackup(
       })
       .onConflictDoNothing();
   }
-  await restoreStackRows(data);
   for (const s of data.designSnapshots) {
     await db
       .insert(designSnapshots)

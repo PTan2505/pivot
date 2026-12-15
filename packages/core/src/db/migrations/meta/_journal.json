@@ -127,6 +127,13 @@
       "when": 1797162721722,
       "tag": "0017_ordinary_silver_samurai",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797331131799,
+      "tag": "0018_happy_kitty_pryde",
+      "breakpoints": true
     }
   ]
 }

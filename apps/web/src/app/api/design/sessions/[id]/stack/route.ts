@@ -5,6 +5,11 @@ import { body, HttpError, json, route, type IdParams } from "@/lib/server/http";
 
 const input = z.object({
   roles: z.record(z.string(), z.string().max(STACK_LIMITS.name)),
+  extra: z
+    .array(z.object({ skill: z.string().max(STACK_LIMITS.name), job: z.string().max(STACK_LIMITS.job) }))
+    .max(STACK_LIMITS.extra)
+    .optional(),
+  reason: z.string().max(STACK_LIMITS.reason).optional(),
   userWords: z.string().max(STACK_LIMITS.userWords),
 });
 

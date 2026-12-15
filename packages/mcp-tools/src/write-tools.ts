@@ -28,6 +28,7 @@ import {
   type DesignSessionDTO,
 } from "@pivot/core/types";
 import { cssVarsInput, undefinedCssVars } from "@pivot/core/css-vars";
+import { sessionStackLines } from "./stack-tools";
 import { tweakLine } from "@pivot/core/mockup-tweaks";
 import { missingDependencies, missingFilesLine, missingLocalFiles } from "@pivot/core/imports";
 import { inlineMockup, MockupRejected } from "./mockups";
@@ -721,6 +722,11 @@ function sessionText(s: DesignSessionDetailDTO) {
         .join(" | ") || "none"
     }`,
   ];
+  if (s.stack)
+    lines.push(
+      "Skills chosen for this session (use these; don't ask again unless the user wants a change):",
+      ...sessionStackLines(s.stack),
+    );
   if (!s.currentApprovalId && s.decisions.some((d) => d.kind === "approval"))
     lines.push(
       "No approval counts now (the session went back to exploring after it, or approvals conflict): the direction needs approving again before building.",

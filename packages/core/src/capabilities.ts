@@ -55,11 +55,11 @@ export const API_FEATURES = [
    */
   "my-designs",
   /**
-   * The skill stack (docs/skill-stack-plan.md): `GET /api/design/skills`, `POST /api/design/skills/sync` and
-   * `/classify`, `GET /api/design/stack?project=&session=` (resolved), `GET|PUT /api/design/stacks` (owner only for
-   * PUT) and `PUT /api/design/sessions/[id]/stack`.
+   * A design session's skill stack, chosen at its options checkpoint: `PUT /api/design/sessions/[id]/stack` with
+   * `{ roles, extra?, reason?, userWords }`. Replaces `design.stack` (default and project stacks, skill sync and
+   * labels), removed on 2026-12-15.
    */
-  "design.stack",
+  "design.session-stack",
   /**
    * Sessions grouped by project and repo (docs/design-projects-plan.md): `workspace` and `repos` when saving a brief,
    * `GET|POST /api/design/projects` (`?path=` finds a folder's project), `PATCH /api/design/projects/[id]` (rename or

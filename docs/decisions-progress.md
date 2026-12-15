@@ -2,6 +2,18 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Skills chosen per session, no design stack (2026-12-15)
+
+The owner decided (2026-12-15) to drop the design stack: no default or project stack and no skill sync or labels. Claude chooses each design session's skills from the kind of interface and what is installed, recommends them with one or two alternatives at the options checkpoint, and the user picks. The roles and the risk rules stay. The old tables are dropped by migration, as the owner chose.
+
+- Status: Done (branch `feat/drop-design-stack`)
+- Existing functionality reused: the session's `stack` column and `PUT /api/design/sessions/[id]/stack`, `set_design_stack`, the roles and risk rules of `specialists.md`.
+- Files changed: `packages/core` (`types.ts`, `skill-stack.ts` reduced to the session's stack, `skill-labels.ts` removed, `schema.ts` and migration `0018` dropping `design_skills` and `design_stacks`, `backup.ts`, `capabilities.ts` with `design.session-stack`); `apps/web` (the stack and skills routes and Settings › Design stack removed, `session-stack-rows.tsx`); `packages/mcp-tools` and `apps/mcp` (`get_design_stack`, `sync_skills` and `classify_skills` removed, `set_design_stack` takes extras and a reason, `get_design_session` prints the stack); `plugin/` (`/pivot:skills` removed, `specialists.md` §0 "Choosing the session's skills", `design` and `redesign` SKILL.md, plugin 0.11.0); SPEC #44, #48, §10, §23; DESIGN.md; READMEs; `apps/cli` 0.11.0.
+- Checks run and results: `pnpm check` passes (core 384, mcp-tools 407, cli 22, extension 12); `pnpm plugin:validate` passes.
+- Manual verification: scratch PIVOT (port 4400): migration applied with no server error; the removed routes answer 404; `design.session-stack` is listed and `design.stack` isn't; `PUT …/stack` records roles, an extra, the reason and the user's words (an unknown role gets 400); the session page's Skills row lists them in role order; Settings has no Design stack section.
+- Remaining issues: an app older than this answers `set_design_stack` with "update PIVOT"; the 0.10.0 plugin's `get_design_stack` fails against this app until the plugin is updated too.
+- Next step: release with the next `dev` → `main` merge (npm 0.11.0, plugin 0.11.0). Back up the real data before the first start of 0.11.0, since migration `0018` drops two tables.
+
 ## Design quality (2026-12-13)
 
 Tracks [design-quality-plan.md](design-quality-plan.md), approved by the owner on 2026-12-13 (type, copy and icon rules, a reference's style read at capture, Canvas UI, a `copy` role, earlier project decisions, tweaks on mockups). Details per phase are in that file's Progress.
