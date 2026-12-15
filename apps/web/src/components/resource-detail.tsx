@@ -17,6 +17,7 @@ import {
   MoreHorizontal,
   PackageOpen,
   Plus,
+  RotateCcw,
   Trash2,
   X,
 } from "lucide-react";
@@ -37,6 +38,7 @@ import {
   type ResourceType,
 } from "@pivot/core/types";
 import { AssetGallery, useAttach } from "@/components/asset-gallery";
+import { ReferenceStyle } from "@/components/reference-style";
 import { Breadcrumbs, typeCrumbs } from "@/components/breadcrumbs";
 import { scanWarning } from "@/components/code-stage";
 import {
@@ -647,6 +649,7 @@ function Editor({ resource }: { resource: ResourceDetailDTO }) {
 
       <div className="grid flex-1 gap-6 px-4 pt-5 pb-16 md:px-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
         <div className="min-w-0 space-y-5">
+          {resource.deletedAt && <TrashBanner id={resource.id} deletedAt={resource.deletedAt} />}
           {resource.reviewStatus === "needs_review" && <ReviewBanner id={resource.id} />}
           <Suggestions resourceId={resource.id} />
           {draft.type === "skill" && <SkillBar resource={resource} flush={flush} content={draft.content ?? ""} />}
@@ -668,6 +671,7 @@ function Editor({ resource }: { resource: ResourceDetailDTO }) {
             </section>
           )}
           {showGallery && <AssetGallery resource={resource} compact={!def.visual} />}
+          {showGallery && <ReferenceStyle resource={resource} />}
           {component && <ComponentMain c={component} id={resource.id} title={draft.title || resource.title} />}
           {design && (
             <MyDesignMain d={design} id={resource.id} title={draft.title || resource.title} assets={resource.assets} />
@@ -819,9 +823,15 @@ function HeaderActions({
             </DropdownMenuSub>
           )}
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={trash}>
-            <Trash2 /> Move to trash
-          </DropdownMenuItem>
+          {resource.deletedAt ? (
+            <DropdownMenuItem onSelect={() => restoreFromTrash(bulk, resource.id)}>
+              <RotateCcw /> Restore from trash
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem variant="destructive" onSelect={trash}>
+              <Trash2 /> Move to trash
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
@@ -866,7 +876,7 @@ function CollectionsField({
             </button>
           </span>
         ))}
-        <AddToCollection ids={[resource.id]}>
+        <AddToCollection ids={[resource.id]} exclude={resource.collections.map((c) => c.id)}>
           <Button
             variant="secondary"
             size="xs"
@@ -1362,6 +1372,41 @@ export function ResourceDetail({ id }: { id: string }) {
 }
 
 /** A quick save waiting in the Inbox: organise it, then take it out. */
+function restoreFromTrash(bulk: ReturnType<typeof useBulk>, id: string) {
+  bulk.mutate(
+    { action: "restore", ids: [id] },
+    {
+      onSuccess: () => toast.success("Restored from trash"),
+      onError: () => toast.error("Couldn't restore it"),
+    },
+  );
+}
+
+/** Opened from Trash: say so, with the way back (the page is otherwise the usual editor). */
+function TrashBanner({ id, deletedAt }: { id: string; deletedAt: string }) {
+  const bulk = useBulk();
+  // TRASH_RETENTION_DAYS in @pivot/core/resources (a server module); the Trash page says the same 30 days.
+  const until = new Date(new Date(deletedAt).getTime() + 30 * 24 * 60 * 60 * 1000).toLocaleDateString();
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-2 rounded-full bg-surface px-4 py-2 text-xs text-ink-muted"
+    >
+      <Trash2 className="size-3.5 shrink-0 text-ink-subtle" aria-hidden />
+      <span className="min-w-0 flex-1">In the trash. It is deleted for good on {until} unless you restore it.</span>
+      <Button
+        size="xs"
+        variant="secondary"
+        className="bg-surface-raised max-sm:h-11"
+        disabled={bulk.isPending}
+        onClick={() => restoreFromTrash(bulk, id)}
+      >
+        <RotateCcw /> Restore
+      </Button>
+    </div>
+  );
+}
+
 function ReviewBanner({ id }: { id: string }) {
   const bulk = useBulk();
   return (

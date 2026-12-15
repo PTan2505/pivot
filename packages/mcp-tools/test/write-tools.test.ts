@@ -442,6 +442,34 @@ describe("save_design_mockups", () => {
     expect((res.content[0] as { text: string }).text).toMatch(/Interactive versions: 2\..*preview\.mjs 11111111-/);
   });
 
+  it("sends a version's tweaks and says which ones the page never reads", async () => {
+    const { source, calls } = writerSource();
+    const html = "<style>:root{--r:14px}.c{border-radius:var(--r)}</style><div class=c></div>";
+    const res = await runTool(tool("save_design_mockups"), source, {
+      sessionId: ID,
+      mockups: [
+        {
+          title: "Soft",
+          html,
+          tweaks: [
+            { name: "--r", label: "Card radius", kind: "length", min: 0, max: 32, default: 14 },
+            { name: "--gap", label: "Gap", kind: "length", min: 0, max: 64, default: 24 },
+          ],
+        },
+        { title: "Plain", html: "<p>2</p>" },
+      ],
+    });
+    expect(res.isError).toBeFalsy();
+    const sent = calls.find((c) => c.method === "saveDesignMockups")!.args[1] as {
+      mockups: { title: string; tweaks?: { name: string }[] }[];
+    };
+    expect(sent.mockups[0].tweaks!.map((t) => t.name)).toEqual(["--r", "--gap"]);
+    expect(sent.mockups[1]).not.toHaveProperty("tweaks");
+    const out = (res.content[0] as { text: string }).text;
+    expect(out).toMatch(/Tweaks: version 1 \(2\)/);
+    expect(out).toMatch(/never reads with var\(\).*version 1 --gap/);
+  });
+
   it("needs exactly one of path or html, an absolute path, and at most 9 versions", async () => {
     const { source } = writerSource();
     const run = (mockups: unknown[]) => runTool(tool("save_design_mockups"), source, { sessionId: ID, mockups });

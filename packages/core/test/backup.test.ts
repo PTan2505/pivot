@@ -102,6 +102,49 @@ describe("backup and restore", () => {
     expect((await resources.listResources({ q: "Pricing" })).length).toBe(2);
   });
 
+  it("restores projects with their folders and sessions, and an older backup's sessions as Unsorted", async () => {
+    const work = path.join(tmp, "work", "acme");
+    await fs.mkdir(work, { recursive: true });
+    const brief = await design.saveDesignBrief({
+      title: "Filed",
+      milestone: "initial",
+      markdown: "## Filed",
+      workspace: work,
+      repos: [{ remote: "github.com/acme/site" }],
+    });
+    const projects = await import("../src/design-projects");
+    const project = (await projects.findDesignProject(work))!;
+    await projects.renameDesignProject(project.id, "Acme");
+    const made = await backup.createBackup({ targetDir: path.join(tmp, "projects") });
+    const file = path.join(made.path, "data.json");
+    const data = JSON.parse(await fs.readFile(file, "utf8"));
+    const { designProjects } = await import("../src/db/schema");
+    const { eq } = await import("drizzle-orm");
+    const wipe = async () => (await db.getDb()).delete(designProjects).where(eq(designProjects.id, project.id));
+    const { designSessions } = await import("../src/db/schema");
+    const drop = async () => (await db.getDb()).delete(designSessions).where(eq(designSessions.id, brief.sessionId));
+
+    await drop();
+    await wipe();
+    await backup.restoreBackup(made.path);
+    let s = (await design.getDesignSession(brief.sessionId))!;
+    expect(s.project).toEqual({ id: project.id, name: "Acme" });
+    expect(s.repos.map((r) => r.key)).toEqual(["github.com/acme/site"]);
+    expect((await projects.findDesignProject(work))?.id).toBe(project.id);
+
+    // a backup from before projects, and one whose repos were edited: Unsorted, and only real repos kept
+    delete data.designProjects;
+    delete data.designProjectPaths;
+    data.designSessions.find((x: { id: string }) => x.id === brief.sessionId).repos = [{ key: "not a repo" }, "x"];
+    await fs.writeFile(file, JSON.stringify(data));
+    await drop();
+    await wipe();
+    await backup.restoreBackup(made.path);
+    s = (await design.getDesignSession(brief.sessionId))!;
+    expect(s.project).toBeNull();
+    expect(s.repos).toEqual([]);
+  });
+
   it("restores mockups with digests recomputed from their HTML, so a bound approval still says what changed", async () => {
     const brief = await design.saveDesignBrief({ title: "Bound", milestone: "initial", markdown: "## Bound" });
     const { ids } = await design.saveDesignMockups({

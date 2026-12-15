@@ -14,7 +14,8 @@ A redesign changes how something **that already exists** looks and is laid out. 
 - `ux` (default `ui-ux-pro-max`): UX structure and patterns;
 - `visual` (default `design-taste-frontend`): visual direction, for public web pages only when the skill says so (Taste does);
 - `qa` (default `impeccable`): a technical QA audit;
-- `motion` (default `animate`), when the change is about motion.
+- `motion` (default `animate`), when the change is about motion;
+- `copy` (default `copywriting`), when the redesign changes the words on a surface that carries copy (`pivot:design`'s table).
 
 You run them yourself, through the `pivot:specialist` agent (`specialists.md` §1); the user doesn't invoke them. A specialist never replaces this skill's approval, design-system or impact rules.
 
@@ -27,7 +28,7 @@ Required defaults by risk (`specialists.md` §2):
 
 - **Small fix:** none, unless the user asks.
 - **Minor:** one design-stage specialist, the role that owns the problem (`ux` for UX or an app screen, `visual` for a public page's look).
-- **Major:** the `ux` skill on the brief, always; plus the `visual` skill for a public web page; plus the `motion` skill when motion changes. At QA, the `qa` skill's audit through `pivot:specialist` after the slop check.
+- **Major:** the `ux` skill on the brief, always; plus the `visual` skill for a public web page; plus the `motion` skill when motion changes; plus the `copy` skill when the redesign changes the words of a surface that carries copy. At QA, the `qa` skill's audit through `pivot:specialist` after the slop check, and the `copy` skill's review when it ran on the brief.
 - **"None" at Minor or Major** only when the user said not to use specialists (quote their words). The project's design system or tokens are never the reason: they decide how it looks, not whether the structure works.
 - A required specialist that can't run is reported as `unavailable` (or `consulted`) and doesn't block the work.
 
@@ -68,6 +69,7 @@ If it's unclear which component or page to match ("make it look like the rest of
    - Any change that would reach unrelated pages, or alter a shared public API (props, exports, class names or tokens others rely on), is **Major** and needs approval, with the affected consumers listed.
 3. **Keep list:** behaviour, data, props/API, routes, analytics hooks, test ids, copy (unless asked), and accessibility that already works.
 4. **Before baseline:** capture what §6 asks for at this risk level, before any edit.
+5. **Earlier decisions in this project** (Minor and Major): as `pivot:design` §1 says, list this folder's project with `get_design_session` (no id) and read the approved directions of up to three `done`, `building` or `approved` sessions on the same repo. What the redesign keeps from them goes in its brief's **Project decisions** line, and a departure is stated there.
 
 ## 2. Path A: reference-led
 
@@ -111,6 +113,8 @@ No library search unless the user asks for references (then switch to path A).
    - what changes and why;
    - what stays (keep);
    - which tokens and components it uses;
+   - type, copy and icons, when the redesign touches them, decided as `pivot:design` §5 says (never a default typeface or icons you draw);
+   - the project decisions it keeps (§1 step 5);
    - its impact.
 3. **Save** it as `initial` (§4 step 1).
 4. **Mockup:** for a Major change, follow `pivot:design` §7: 2–3 directions when the look is open (4–5 only when broad exploration helps), or one when the direction is already settled. Save them to the session in PIVOT either way and start the watcher, so the user can approve there.
@@ -121,7 +125,7 @@ No library search unless the user asks for references (then switch to path A).
 
 Small fixes get no session and no approval step. Minor and Major changes follow this lifecycle on both paths:
 
-1. **Save the proposal before asking, right after you show it.** Call `save_design_brief` with `milestone: "initial"`, `targetProject` and `surface`; on path A, also the redesign brief and `referenceIds`.
+1. **Save the proposal before asking, right after you show it.** Call `save_design_brief` with `milestone: "initial"`, `targetProject`, `surface` and `repoPaths` (the repo or repos the redesign is in, as `pivot:design` §6 says); on path A, also the redesign brief and `referenceIds`.
    - Save it before any mockup. "Before asking" sets the latest point to save; it doesn't allow writing the brief only after the mockups.
    - `initial` is a **proposed** direction: it approves nothing.
    - Keep the `sessionId` it returns.

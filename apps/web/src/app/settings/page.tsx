@@ -17,6 +17,16 @@ import {
 import { BackupSection } from "@/components/backup-section";
 import { DesignStackSection } from "@/components/design-stack-section";
 import { ConfirmButton } from "@/components/confirm-button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -65,29 +75,56 @@ function Row({
   );
 }
 
-function TagRow({ tag }: { tag: TagDTO }) {
+function TagRow({ tag, siblings }: { tag: TagDTO; siblings: TagDTO[] }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(tag.name);
+  // a rename onto another facet's name merges the two, which can't be undone: it asks first
+  const [mergeInto, setMergeInto] = useState<TagDTO | null>(null);
+  const renameButton = useRef<HTMLButtonElement>(null);
   const invalidate = useInvalidate();
-  const save = async () => {
+  const stop = (keep: boolean) => {
     setEditing(false);
-    if (!name.trim() || name === tag.name) return setName(tag.name);
+    if (!keep) setName(tag.name);
+    requestAnimationFrame(() => renameButton.current?.focus());
+  };
+  const rename = async (to: string) => {
     try {
-      await api(`/api/tags/${tag.id}`, { method: "PATCH", json: { name } });
+      await api(`/api/tags/${tag.id}`, { method: "PATCH", json: { name: to } });
       invalidate();
     } catch (err) {
+      setName(tag.name);
       toast.error(err instanceof Error ? err.message : "Rename failed");
     }
+  };
+  const save = () => {
+    if (!editing) return;
+    const to = name.trim();
+    if (!to || to === tag.name) return stop(false);
+    const clash = siblings.find((t) => t.id !== tag.id && t.name.toLowerCase() === to.toLowerCase());
+    setEditing(false);
+    if (clash) return setMergeInto(clash);
+    void rename(to).then(() => requestAnimationFrame(() => renameButton.current?.focus()));
   };
   return (
     <li className="group flex h-9 items-center gap-2 rounded-full px-3 text-[14px] hover:bg-surface-raised">
       {editing ? (
         <Input
           autoFocus
+          aria-label={`New name for ${tag.name}`}
           value={name}
           onChange={(e) => setName(e.target.value)}
           onBlur={save}
-          onKeyDown={(e) => e.key === "Enter" && save()}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              // else the same Enter presses the merge dialog's first button as it opens
+              e.preventDefault();
+              save();
+            }
+            if (e.key === "Escape") {
+              e.preventDefault();
+              stop(false);
+            }
+          }}
           className="h-7 text-[14px]"
         />
       ) : (
@@ -95,7 +132,15 @@ function TagRow({ tag }: { tag: TagDTO }) {
       )}
       <span className="ml-auto font-mono text-[12px] text-muted-foreground tabular-nums">{tag.count}</span>
       <div className="flex opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
-        <Button variant="ghost" size="icon-xs" aria-label={`Rename ${tag.name}`} onClick={() => setEditing(true)}>
+        <Button
+          ref={renameButton}
+          variant="ghost"
+          size="icon-xs"
+          aria-label={editing ? `Save the new name for ${tag.name}` : `Rename ${tag.name}`}
+          // keep the field's blur from saving before the click does
+          onMouseDown={(e) => editing && e.preventDefault()}
+          onClick={() => (editing ? save() : setEditing(true))}
+        >
           {editing ? <Check /> : <Pencil />}
         </Button>
         <ConfirmButton
@@ -112,6 +157,41 @@ function TagRow({ tag }: { tag: TagDTO }) {
           </Button>
         </ConfirmButton>
       </div>
+      <AlertDialog
+        open={!!mergeInto}
+        onOpenChange={(open) => {
+          if (open) return;
+          setMergeInto(null);
+          stop(false);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Merge “{tag.name}” into “{mergeInto?.name}”?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              “{mergeInto?.name}” already exists.{" "}
+              {tag.count
+                ? `Its ${tag.count} resource${tag.count > 1 ? "s get" : " gets"} “${mergeInto?.name}” instead, and “${tag.name}” is removed.`
+                : `“${tag.name}” is removed.`}{" "}
+              This can’t be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const into = mergeInto;
+                setMergeInto(null);
+                if (into) void rename(into.name).then(() => toast.success(`Merged “${tag.name}” into “${into.name}”`));
+              }}
+            >
+              Merge
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </li>
   );
 }
@@ -553,7 +633,7 @@ export default function SettingsPage() {
                 {list.length ? (
                   <ul className="max-h-64 overflow-y-auto">
                     {list.map((t) => (
-                      <TagRow key={t.id} tag={t} />
+                      <TagRow key={t.id} tag={t} siblings={list} />
                     ))}
                   </ul>
                 ) : (

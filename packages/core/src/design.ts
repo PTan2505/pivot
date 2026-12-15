@@ -1,7 +1,16 @@
 import crypto from "node:crypto";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { getDb } from "./db/client";
-import { designDecisions, designMockups, designRounds, designSessions, designSnapshots } from "./db/schema";
+import {
+  designDecisions,
+  designMockups,
+  designProjects,
+  designRounds,
+  designSessions,
+  designSnapshots,
+} from "./db/schema";
+import { adoptRemoteRepos, resolveDesignProject } from "./design-projects";
+import { cleanRepos, mergeRepos } from "./design-repos";
 import {
   mockupDigest,
   mockupHtml,
@@ -10,6 +19,7 @@ import {
   storeMockupHtml,
   type StoredMockupHtml,
 } from "./mockup-store";
+import { normaliseTweaks, TweakError } from "./mockup-tweaks";
 import { authorizeOwner } from "./owner-approval";
 import {
   DESIGN_QA_DETECTOR,
@@ -51,11 +61,13 @@ export function designSystemDigest(change: DesignSystemChange) {
 
 type SessionRow = typeof designSessions.$inferSelect;
 
-function sessionDTO(r: SessionRow): DesignSessionDTO {
+function sessionDTO(r: SessionRow, project: { id: string; name: string } | null): DesignSessionDTO {
   return {
     id: r.id,
     title: r.title,
     targetProject: r.targetProject,
+    project: project && r.projectId ? project : null,
+    repos: r.repos ?? [],
     surface: r.surface,
     status: r.status as DesignStatus,
     approvalResetAt: r.approvalResetAt?.toISOString() ?? null,
@@ -111,6 +123,7 @@ const MOCKUP_COLUMNS = {
   n: designMockups.n,
   title: designMockups.title,
   interactive: designMockups.interactive,
+  tweaks: designMockups.tweaks,
   digest: designMockups.digest,
   createdAt: designMockups.createdAt,
 };
@@ -271,6 +284,10 @@ export async function saveDesignBrief(input: {
   sessionId?: string;
   title: string;
   targetProject?: string;
+  /** The folder the Claude Code session was opened in: the session's project (docs/design-projects-plan.md). */
+  workspace?: string;
+  /** The repos the design is for; with a sessionId they are added to the session's. */
+  repos?: { key?: string; name?: string; remote?: string }[];
   surface?: string;
   milestone: DesignMilestone;
   markdown: string;
@@ -280,24 +297,40 @@ export async function saveDesignBrief(input: {
   const db = await getDb();
   let sessionId = input.sessionId;
   let created = false;
+  let repos: ReturnType<typeof cleanRepos>;
+  try {
+    repos = cleanRepos(input.repos ?? []);
+  } catch (err) {
+    throw new DesignError((err as Error).message);
+  }
+  let projectId: string | null = null;
   if (sessionId) {
     const [s] = await db.select().from(designSessions).where(eq(designSessions.id, sessionId)).limit(1);
     if (!s) throw new DesignError(`No design session ${sessionId}.`);
+    // a session from before projects, continued from a folder, joins that folder's project; a placed one stays put
+    projectId = s.projectId ?? (input.workspace ? ((await resolveDesignProject(input.workspace))?.id ?? null) : null);
+    const next = mergeRepos(s.repos ?? [], repos);
+    if (projectId !== s.projectId || next.length !== (s.repos ?? []).length)
+      await db.update(designSessions).set({ projectId, repos: next }).where(eq(designSessions.id, sessionId));
   } else {
     if (input.milestone !== "initial") {
       throw new DesignError("Only the first complete brief (milestone initial) starts a session; pass sessionId.");
     }
+    projectId = input.workspace ? ((await resolveDesignProject(input.workspace))?.id ?? null) : null;
     const [s] = await db
       .insert(designSessions)
       .values({
         title: input.title.trim() || "Untitled design",
         targetProject: input.targetProject?.trim() ?? "",
+        projectId,
+        repos,
         surface: input.surface?.trim() ?? "",
       })
       .returning();
     sessionId = s.id;
     created = true;
   }
+  if (projectId && repos.some((r) => r.remote)) await adoptRemoteRepos(projectId);
   const digest = crypto.createHash("sha256").update(input.markdown).digest("hex");
   const [same] = await db
     .select()
@@ -310,7 +343,15 @@ export async function saveDesignBrief(input: {
       ),
     )
     .limit(1);
-  if (same) return { sessionId, snapshotId: same.id, created: false, duplicate: true };
+  const filed = async () => {
+    const [row] = await db
+      .select({ repos: designSessions.repos, projectId: designSessions.projectId })
+      .from(designSessions)
+      .where(eq(designSessions.id, sessionId))
+      .limit(1);
+    return { project: await sessionProject(row?.projectId ?? null), repos: row?.repos ?? [] };
+  };
+  if (same) return { sessionId, snapshotId: same.id, created: false, duplicate: true, ...(await filed()) };
   const [snap] = await db
     .insert(designSnapshots)
     .values({
@@ -326,7 +367,7 @@ export async function saveDesignBrief(input: {
   await touch(sessionId, input.milestone === "major_change" ? { status: "exploring" } : {}, {
     resetApprovals: input.milestone === "major_change",
   });
-  return { sessionId, snapshotId: snap.id, created, duplicate: false };
+  return { sessionId, snapshotId: snap.id, created, duplicate: false, ...(await filed()) };
 }
 
 /**
@@ -544,18 +585,47 @@ export async function setDesignSessionStatus(
   await touch(sessionId, { status }, { resetApprovals: status === "exploring" });
 }
 
+/**
+ * Sessions, most recently changed first. `targetProject` is the old free text; `projectId` one project, `unsorted` the
+ * sessions with none; `repo` those that list a repo of that name (case ignored).
+ */
 export async function listDesignSessions({
   targetProject,
+  projectId,
+  unsorted = false,
+  repo,
   limit = 50,
-}: { targetProject?: string; limit?: number } = {}) {
+}: { targetProject?: string; projectId?: string; unsorted?: boolean; repo?: string; limit?: number } = {}) {
   const db = await getDb();
   const rows = await db
-    .select()
+    .select({ s: designSessions, p: { id: designProjects.id, name: designProjects.name } })
     .from(designSessions)
-    .where(targetProject ? eq(designSessions.targetProject, targetProject) : undefined)
+    .leftJoin(designProjects, eq(designProjects.id, designSessions.projectId))
+    .where(
+      and(
+        targetProject ? eq(designSessions.targetProject, targetProject) : undefined,
+        projectId ? eq(designSessions.projectId, projectId) : undefined,
+        unsorted ? isNull(designSessions.projectId) : undefined,
+        repo
+          ? sql`exists (select 1 from jsonb_array_elements(${designSessions.repos}) r where lower(r->>'name') = lower(${repo.trim()}))`
+          : undefined,
+      ),
+    )
     .orderBy(desc(designSessions.updatedAt))
     .limit(limit);
-  return rows.map(sessionDTO);
+  return rows.map((r) => sessionDTO(r.s, r.p));
+}
+
+/** A session's project, for its DTO. */
+async function sessionProject(projectId: string | null) {
+  if (!projectId) return null;
+  const db = await getDb();
+  const [p] = await db
+    .select({ id: designProjects.id, name: designProjects.name })
+    .from(designProjects)
+    .where(eq(designProjects.id, projectId))
+    .limit(1);
+  return p ?? null;
 }
 
 export async function getDesignSession(id: string): Promise<DesignSessionDetailDTO | null> {
@@ -594,7 +664,7 @@ export async function getDesignSession(id: string): Promise<DesignSessionDetailD
   }
   const current = await approvalState(id);
   return {
-    ...sessionDTO(s),
+    ...sessionDTO(s, await sessionProject(s.projectId)),
     currentApprovalId: current.approval?.id ?? null,
     currentQaId: await currentQa(id, current.approval?.id ?? null),
     snapshots: snapshots.map(snapshotDTO),
@@ -632,7 +702,7 @@ export async function saveDesignMockups(input: {
   sessionId: string;
   snapshotId?: string;
   /** `interactive` marks a prototype that runs its own scripts, only ever in the separate preview browser. */
-  mockups: { title: string; html: string; interactive?: boolean }[];
+  mockups: { title: string; html: string; interactive?: boolean; tweaks?: unknown }[];
   /** The owner's feedback this round answers: marked addressed once the round is saved. */
   addressesFeedback?: string[];
   /** A change to the target project's DESIGN.md the round proposes, written only after the owner approves a version. */
@@ -660,6 +730,13 @@ export async function saveDesignMockups(input: {
     if (Buffer.byteLength(m.html) > MOCKUP_LIMITS.bytes)
       throw new DesignError(`Version ${i + 1} is over ${MOCKUP_LIMITS.bytes / 1024 / 1024} MB.`);
   }
+  const tweaks = mockups.map((m, i) => {
+    try {
+      return normaliseTweaks(m.tweaks, `Version ${i + 1}`);
+    } catch (err) {
+      throw err instanceof TweakError ? new DesignError(err.message) : err;
+    }
+  });
   const db = await getDb();
   const [s] = await db.select().from(designSessions).where(eq(designSessions.id, input.sessionId)).limit(1);
   if (!s) throw new DesignError(`No design session ${input.sessionId}.`);
@@ -672,6 +749,8 @@ export async function saveDesignMockups(input: {
     )
     // what the round answers and proposes is part of it too, only when there is any (older rounds hash as before)
     .update(addresses.length || changeDigest ? JSON.stringify({ addresses: [...addresses].sort(), changeDigest }) : "")
+    // and the versions' tweaks, only when one has any
+    .update(tweaks.some((t) => t.length) ? JSON.stringify({ tweaks }) : "")
     .digest("hex");
   const same = await db
     .select({ id: designMockups.id, round: designMockups.round })
@@ -724,6 +803,7 @@ export async function saveDesignMockups(input: {
         html: stored[i] ? null : m.html,
         ...(stored[i] ?? {}),
         interactive: m.interactive === true,
+        tweaks: tweaks[i],
         digest: mockupDigest(m.html, m.interactive === true),
         roundDigest: digest,
       })),

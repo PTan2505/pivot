@@ -218,6 +218,61 @@ describe("feedback", () => {
   });
 });
 
+describe("tweaks", () => {
+  const TWEAKS = [
+    { name: "--card-radius", label: "Card radius", kind: "length" as const, min: 0, max: 32, default: 14 },
+    { name: "--accent", label: "Accent", kind: "color" as const, default: "#ff6a13" },
+  ];
+  const html = `<!doctype html><style>:root{--card-radius:14px;--accent:#ff6a13}.c{border-radius:var(--card-radius);background:var(--accent)}</style><div class="c">x</div>`;
+
+  it("are saved on a version, outside its digest, and refused when invalid", async () => {
+    const { sessionId } = await design.saveDesignBrief({ title: "Tweaks", milestone: "initial", markdown: "# T" });
+    await expect(
+      design.saveDesignMockups({ sessionId, mockups: [{ title: "A", html, tweaks: [{ ...TWEAKS[0], max: -1 }] }] }),
+    ).rejects.toThrow(/Version 1, tweak 1: min and max/);
+    const plain = await design.saveDesignMockups({ sessionId, mockups: [{ title: "A", html }] });
+    const tweaked = await design.saveDesignMockups({ sessionId, mockups: [{ title: "A", html, tweaks: TWEAKS }] });
+    // the same HTML with tweaks is a new round, and saving it again returns that round
+    expect(tweaked.round).toBe(plain.round + 1);
+    expect(
+      await design.saveDesignMockups({ sessionId, mockups: [{ title: "A", html, tweaks: TWEAKS }] }),
+    ).toMatchObject({ round: tweaked.round, created: false });
+    const s = (await design.getDesignSession(sessionId))!;
+    const [a, b] = s.mockups;
+    expect(a.tweaks).toEqual([]);
+    expect(b.tweaks.map((t) => [t.name, t.step, t.unit ?? null])).toEqual([
+      ["--card-radius", 1, "px"],
+      ["--accent", undefined, null],
+    ]);
+    expect(b.digest).toBe(a.digest);
+  });
+
+  it("are sent as feedback on their version, checked against what it declares", async () => {
+    const { sessionId } = await design.saveDesignBrief({
+      title: "Tweak feedback",
+      milestone: "initial",
+      markdown: "#",
+    });
+    const { ids } = await design.saveDesignMockups({ sessionId, mockups: [{ title: "A", html, tweaks: TWEAKS }] });
+    const send = (tweaks: { name: string; value: number | string }[], mockupId: string | null = ids[0]) =>
+      feedback.addFeedback({ sessionId, round: 1, mockupId, tweaks });
+    await expect(send([{ name: "--card-radius", value: 20 }], null)).rejects.toThrow(/Tweaks belong to one version/);
+    await expect(send([{ name: "--gap", value: 2 }])).rejects.toThrow(/no tweak --gap/);
+    await expect(send([{ name: "--card-radius", value: 40 }])).rejects.toThrow(/from 0 to 32px/);
+    // tweaks alone are feedback: no text needed
+    const fb = await send([
+      { name: "--accent", value: "#7c5cff" },
+      { name: "--card-radius", value: 20 },
+    ]);
+    expect(fb).toMatchObject({ text: "", pins: [], mockupId: ids[0] });
+    expect(fb.tweaks).toEqual([
+      { name: "--card-radius", label: "Card radius", from: "14px", to: "20px" },
+      { name: "--accent", label: "Accent", from: "#ff6a13", to: "#7c5cff" },
+    ]);
+    expect((await feedback.getFeedback(fb.id))!.tweaks).toEqual(fb.tweaks);
+  });
+});
+
 describe("live notes from the interactive preview", () => {
   const png = async (w: number, h: number, rgb: [number, number, number]) =>
     (

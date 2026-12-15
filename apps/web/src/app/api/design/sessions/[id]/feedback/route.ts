@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { DesignError, getDesignSession } from "@pivot/core/design";
 import { addFeedback, FEEDBACK_LIMITS, listFeedback } from "@pivot/core/design-feedback";
+import { MOCKUP_TWEAK_LIMITS } from "@pivot/core/mockup-tweaks";
 import { OwnerAuthError } from "@pivot/core/owner-approval";
 import { body, HttpError, json, route, type IdParams } from "@/lib/server/http";
 
@@ -47,6 +48,11 @@ const input = z.object({
     )
     .max(FEEDBACK_LIMITS.pins)
     .optional(),
+  /** Values set with the version's tweaks; PIVOT checks each against what the version declares. */
+  tweaks: z
+    .array(z.object({ name: z.string().max(64), value: z.union([z.number(), z.string().max(32)]) }))
+    .max(MOCKUP_TWEAK_LIMITS.perVersion)
+    .optional(),
 });
 
 /** The session's feedback, oldest first. */
@@ -57,9 +63,10 @@ export const GET = route(async (_req: Request, { params }: IdParams) => {
 });
 
 /**
- * The owner sends feedback on a round from PIVOT's page: text, and pins on a version's render at one of the page's
- * widths, each on a spot or on an element (`element.selector`, from the version's element map). A waiting agent answers it with a new round. Refused with the API token (only the owner's page sends it);
- * 409 unless the session is exploring.
+ * The owner sends feedback on a round from PIVOT's page: text, values set with a version's tweaks, and pins on a
+ * version's render at one of the page's widths, each on a spot or on an element (`element.selector`, from the version's
+ * element map). A waiting agent answers it with a new round. Refused with the API token (only the owner's page sends
+ * it); 409 unless the session is exploring.
  */
 export const POST = route(async (req: Request, { params }: IdParams) => {
   const { id } = await params;

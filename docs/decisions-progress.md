@@ -2,6 +2,18 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Design quality (2026-12-13)
+
+Tracks [design-quality-plan.md](design-quality-plan.md), approved by the owner on 2026-12-13 (type, copy and icon rules, a reference's style read at capture, Canvas UI, a `copy` role, earlier project decisions, tweaks on mockups). Details per phase are in that file's Progress.
+
+| Phase | Name                                         | Status                                      |
+| ----- | -------------------------------------------- | ------------------------------------------- |
+| 1     | Type, copy, icons, earlier project decisions | Done (PR #195)                              |
+| 2     | Canvas UI and new sources                    | Done (PR #195)                              |
+| 3     | A reference's style, read at capture         | Done (PR #195)                              |
+| 4     | A copy role in the skill stack               | Done (PR #195)                              |
+| 5     | Style sheet and mockup tweaks (UI)           | Done on `feat/mockup-tweaks`, not committed |
+
 ## My designs (2026-11-24)
 
 Tracks [my-designs-plan.md](my-designs-plan.md), approved by the owner on 2026-11-24 (a new My designs section, saved only when the owner asks, company work leaving PIVOT as its name only). Details per phase are in that file's Progress.

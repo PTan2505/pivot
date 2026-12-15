@@ -7,6 +7,17 @@ const input = z.object({
   sessionId: z.string().optional(),
   title: z.string().max(200),
   targetProject: z.string().max(200).optional(),
+  workspace: z.string().max(1000).optional(),
+  repos: z
+    .array(
+      z.object({
+        key: z.string().max(300).optional(),
+        name: z.string().max(100).optional(),
+        remote: z.string().max(300).optional(),
+      }),
+    )
+    .max(12)
+    .optional(),
   surface: z.string().max(200).optional(),
   milestone: z.enum(DESIGN_MILESTONES),
   markdown: z.string().min(1).max(200_000),

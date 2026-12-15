@@ -227,7 +227,9 @@ export class HttpSource implements PivotSource, PivotWriter {
     return this.post<{ id: string }>(`/api/design/sessions/${encodeURIComponent(sessionId)}/decisions`, input);
   }
 
-  saveDesignMockups(sessionId: string, input: Parameters<PivotWriter["saveDesignMockups"]>[1]) {
+  async saveDesignMockups(sessionId: string, input: Parameters<PivotWriter["saveDesignMockups"]>[1]) {
+    // an older app would drop the tweaks without a word
+    if (input.mockups.some((m) => m.tweaks?.length)) await this.requireFeature("design.tweaks");
     return this.post<Awaited<ReturnType<PivotWriter["saveDesignMockups"]>>>(
       `/api/design/sessions/${encodeURIComponent(sessionId)}/mockups`,
       input,
@@ -305,9 +307,24 @@ export class HttpSource implements PivotSource, PivotWriter {
     return this.json<DesignSessionDetailDTO>(`/api/design/sessions/${encodeURIComponent(id)}`);
   }
 
-  async listDesignSessions(targetProject?: string) {
-    const q = targetProject ? `?project=${encodeURIComponent(targetProject)}` : "";
-    return (await this.json<{ sessions: DesignSessionDTO[] }>(`/api/design/sessions${q}`))?.sessions ?? [];
+  async listDesignSessions(filter: Parameters<PivotWriter["listDesignSessions"]>[0] = {}) {
+    const q = new URLSearchParams();
+    if (filter.targetProject) q.set("project", filter.targetProject);
+    if (filter.projectId) q.set("projectId", filter.projectId);
+    if (filter.repo) q.set("repo", filter.repo);
+    if (filter.limit) q.set("limit", String(filter.limit));
+    const qs = q.size ? `?${q}` : "";
+    return (await this.json<{ sessions: DesignSessionDTO[] }>(`/api/design/sessions${qs}`))?.sessions ?? [];
+  }
+
+  /** The project a folder belongs to; undefined from an app before projects (it lacks `design.projects`). */
+  async findDesignProject(folder: string) {
+    await this.checkApp();
+    if (!this.features.has("design.projects")) return undefined;
+    const res = await this.json<{ project: { id: string; name: string } | null }>(
+      `/api/design/projects?path=${encodeURIComponent(folder)}`,
+    );
+    return res?.project ?? null;
   }
 
   addSuggestions(resourceId: string, suggestions: Parameters<PivotWriter["addSuggestions"]>[1]) {

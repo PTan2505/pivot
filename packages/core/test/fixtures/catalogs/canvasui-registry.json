@@ -1,0 +1,547 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "canvasui",
+  "homepage": "https://canvasui.dev",
+  "items": [
+    {
+      "name": "asciify-react",
+      "type": "registry:component",
+      "title": "Asciify (React)",
+      "description": "Draws a soft trail of ascii glyphs in a color gradient behind the cursor that drifts like smoke and ripples outward on click. Works over any page in every browser; with html-in-canvas it can redraw the page itself as glyphs. No dependencies.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/canvasui/Asciify.tsx",
+          "type": "registry:component",
+          "target": "components/canvasui/Asciify.tsx"
+        }
+      ]
+    },
+    {
+      "name": "asciify-vue",
+      "type": "registry:component",
+      "title": "Asciify (Vue)",
+      "description": "Draws a soft trail of ascii glyphs in a color gradient behind the cursor that drifts like smoke and ripples outward on click. Works over any page in every browser; with html-in-canvas it can redraw the page itself as glyphs. No dependencies.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/canvasui/Asciify.vue",
+          "type": "registry:file",
+          "target": "components/canvasui/Asciify.vue"
+        }
+      ]
+    },
+    {
+      "name": "asciify-svelte",
+      "type": "registry:component",
+      "title": "Asciify (Svelte)",
+      "description": "Draws a soft trail of ascii glyphs in a color gradient behind the cursor that drifts like smoke and ripples outward on click. Works over any page in every browser; with html-in-canvas it can redraw the page itself as glyphs. No dependencies.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "src/lib/components/canvasui/Asciify.svelte",
+          "type": "registry:file",
+          "target": "src/lib/components/canvasui/Asciify.svelte"
+        }
+      ]
+    },
+    {
+      "name": "asciify-solid",
+      "type": "registry:component",
+      "title": "Asciify (Solid)",
+      "description": "Draws a soft trail of ascii glyphs in a color gradient behind the cursor that drifts like smoke and ripples outward on click. Works over any page in every browser; with html-in-canvas it can redraw the page itself as glyphs. No dependencies.",
+      "dependencies": ["solid-js@^1.9.0"],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/canvasui/Asciify.tsx",
+          "type": "registry:file",
+          "target": "components/canvasui/Asciify.tsx"
+        }
+      ]
+    },
+    {
+      "name": "asciify-preact",
+      "type": "registry:component",
+      "title": "Asciify (Preact)",
+      "description": "Draws a soft trail of ascii glyphs in a color gradient behind the cursor that drifts like smoke and ripples outward on click. Works over any page in every browser; with html-in-canvas it can redraw the page itself as glyphs. No dependencies.",
+      "dependencies": ["preact@^10.25.0"],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/canvasui/Asciify.tsx",
+          "type": "registry:file",
+          "target": "components/canvasui/Asciify.tsx"
+        }
+      ]
+    },
+    {
+      "name": "asciify-vanilla",
+      "type": "registry:component",
+      "title": "Asciify (Vanilla)",
+      "description": "Draws a soft trail of ascii glyphs in a color gradient behind the cursor that drifts like smoke and ripples outward on click. Works over any page in every browser; with html-in-canvas it can redraw the page itself as glyphs. No dependencies.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/canvasui/AsciifyVanilla.ts",
+          "type": "registry:file",
+          "target": "components/canvasui/AsciifyVanilla.ts"
+        }
+      ]
+    },
+    {
+      "name": "asciify-react-webgpu",
+      "type": "registry:component",
+      "title": "Asciify (React, WebGPU)",
+      "description": "Draws a soft trail of ascii glyphs in a color gradient behind the cursor that drifts like smoke and ripples outward on click. Works over any page in every browser; with html-in-canvas it can redraw the page itself as glyphs. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "components/canvasui/Asciify.tsx",
+          "type": "registry:component",
+          "target": "components/canvasui/Asciify.tsx"
+        }
+      ]
+    },
+    {
+      "name": "asciify-vue-webgpu",
+      "type": "registry:component",
+      "title": "Asciify (Vue, WebGPU)",
+      "description": "Draws a soft trail of ascii glyphs in a color gradient behind the cursor that drifts like smoke and ripples outward on click. Works over any page in every browser; with html-in-canvas it can redraw the page itself as glyphs. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "components/canvasui/Asciify.vue",
+          "type": "registry:file",
+          "target": "components/canvasui/Asciify.vue"
+        }
+      ]
+    },
+    {
+      "name": "asciify-svelte-webgpu",
+      "type": "registry:component",
+      "title": "Asciify (Svelte, WebGPU)",
+      "description": "Draws a soft trail of ascii glyphs in a color gradient behind the cursor that drifts like smoke and ripples outward on click. Works over any page in every browser; with html-in-canvas it can redraw the page itself as glyphs. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "src/lib/components/canvasui/Asciify.svelte",
+          "type": "registry:file",
+          "target": "src/lib/components/canvasui/Asciify.svelte"
+        }
+      ]
+    },
+    {
+      "name": "asciify-solid-webgpu",
+      "type": "registry:component",
+      "title": "Asciify (Solid, WebGPU)",
+      "description": "Draws a soft trail of ascii glyphs in a color gradient behind the cursor that drifts like smoke and ripples outward on click. Works over any page in every browser; with html-in-canvas it can redraw the page itself as glyphs. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["solid-js@^1.9.0", "vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "components/canvasui/Asciify.tsx",
+          "type": "registry:file",
+          "target": "components/canvasui/Asciify.tsx"
+        }
+      ]
+    },
+    {
+      "name": "asciify-preact-webgpu",
+      "type": "registry:component",
+      "title": "Asciify (Preact, WebGPU)",
+      "description": "Draws a soft trail of ascii glyphs in a color gradient behind the cursor that drifts like smoke and ripples outward on click. Works over any page in every browser; with html-in-canvas it can redraw the page itself as glyphs. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["preact@^10.25.0", "vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "components/canvasui/Asciify.tsx",
+          "type": "registry:file",
+          "target": "components/canvasui/Asciify.tsx"
+        }
+      ]
+    },
+    {
+      "name": "asciify-vanilla-webgpu",
+      "type": "registry:component",
+      "title": "Asciify (Vanilla, WebGPU)",
+      "description": "Draws a soft trail of ascii glyphs in a color gradient behind the cursor that drifts like smoke and ripples outward on click. Works over any page in every browser; with html-in-canvas it can redraw the page itself as glyphs. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "components/canvasui/AsciifyWebGPU.ts",
+          "type": "registry:file",
+          "target": "components/canvasui/AsciifyWebGPU.ts"
+        }
+      ]
+    },
+    {
+      "name": "bend-react",
+      "type": "registry:component",
+      "title": "Bend (React)",
+      "description": "Folds the top and bottom of your page over virtual edges as you scroll, like scrolling on the face of a cube. The HTML stays interactive. No dependencies.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/canvasui/Bend.tsx",
+          "type": "registry:component",
+          "target": "components/canvasui/Bend.tsx"
+        }
+      ]
+    },
+    {
+      "name": "bend-vue",
+      "type": "registry:component",
+      "title": "Bend (Vue)",
+      "description": "Folds the top and bottom of your page over virtual edges as you scroll, like scrolling on the face of a cube. The HTML stays interactive. No dependencies.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/canvasui/Bend.vue",
+          "type": "registry:file",
+          "target": "components/canvasui/Bend.vue"
+        }
+      ]
+    },
+    {
+      "name": "bend-svelte",
+      "type": "registry:component",
+      "title": "Bend (Svelte)",
+      "description": "Folds the top and bottom of your page over virtual edges as you scroll, like scrolling on the face of a cube. The HTML stays interactive. No dependencies.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "src/lib/components/canvasui/Bend.svelte",
+          "type": "registry:file",
+          "target": "src/lib/components/canvasui/Bend.svelte"
+        }
+      ]
+    },
+    {
+      "name": "bend-solid",
+      "type": "registry:component",
+      "title": "Bend (Solid)",
+      "description": "Folds the top and bottom of your page over virtual edges as you scroll, like scrolling on the face of a cube. The HTML stays interactive. No dependencies.",
+      "dependencies": ["solid-js@^1.9.0"],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/canvasui/Bend.tsx",
+          "type": "registry:file",
+          "target": "components/canvasui/Bend.tsx"
+        }
+      ]
+    },
+    {
+      "name": "bend-preact",
+      "type": "registry:component",
+      "title": "Bend (Preact)",
+      "description": "Folds the top and bottom of your page over virtual edges as you scroll, like scrolling on the face of a cube. The HTML stays interactive. No dependencies.",
+      "dependencies": ["preact@^10.25.0"],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/canvasui/Bend.tsx",
+          "type": "registry:file",
+          "target": "components/canvasui/Bend.tsx"
+        }
+      ]
+    },
+    {
+      "name": "bend-vanilla",
+      "type": "registry:component",
+      "title": "Bend (Vanilla)",
+      "description": "Folds the top and bottom of your page over virtual edges as you scroll, like scrolling on the face of a cube. The HTML stays interactive. No dependencies.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/canvasui/BendVanilla.ts",
+          "type": "registry:file",
+          "target": "components/canvasui/BendVanilla.ts"
+        }
+      ]
+    },
+    {
+      "name": "bend-react-webgpu",
+      "type": "registry:component",
+      "title": "Bend (React, WebGPU)",
+      "description": "Folds the top and bottom of your page over virtual edges as you scroll, like scrolling on the face of a cube. The HTML stays interactive. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "components/canvasui/Bend.tsx",
+          "type": "registry:component",
+          "target": "components/canvasui/Bend.tsx"
+        }
+      ]
+    },
+    {
+      "name": "bend-vue-webgpu",
+      "type": "registry:component",
+      "title": "Bend (Vue, WebGPU)",
+      "description": "Folds the top and bottom of your page over virtual edges as you scroll, like scrolling on the face of a cube. The HTML stays interactive. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "components/canvasui/Bend.vue",
+          "type": "registry:file",
+          "target": "components/canvasui/Bend.vue"
+        }
+      ]
+    },
+    {
+      "name": "bend-svelte-webgpu",
+      "type": "registry:component",
+      "title": "Bend (Svelte, WebGPU)",
+      "description": "Folds the top and bottom of your page over virtual edges as you scroll, like scrolling on the face of a cube. The HTML stays interactive. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "src/lib/components/canvasui/Bend.svelte",
+          "type": "registry:file",
+          "target": "src/lib/components/canvasui/Bend.svelte"
+        }
+      ]
+    },
+    {
+      "name": "bend-solid-webgpu",
+      "type": "registry:component",
+      "title": "Bend (Solid, WebGPU)",
+      "description": "Folds the top and bottom of your page over virtual edges as you scroll, like scrolling on the face of a cube. The HTML stays interactive. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["solid-js@^1.9.0", "vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "components/canvasui/Bend.tsx",
+          "type": "registry:file",
+          "target": "components/canvasui/Bend.tsx"
+        }
+      ]
+    },
+    {
+      "name": "bend-preact-webgpu",
+      "type": "registry:component",
+      "title": "Bend (Preact, WebGPU)",
+      "description": "Folds the top and bottom of your page over virtual edges as you scroll, like scrolling on the face of a cube. The HTML stays interactive. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["preact@^10.25.0", "vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "components/canvasui/Bend.tsx",
+          "type": "registry:file",
+          "target": "components/canvasui/Bend.tsx"
+        }
+      ]
+    },
+    {
+      "name": "bend-vanilla-webgpu",
+      "type": "registry:component",
+      "title": "Bend (Vanilla, WebGPU)",
+      "description": "Folds the top and bottom of your page over virtual edges as you scroll, like scrolling on the face of a cube. The HTML stays interactive. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "components/canvasui/BendWebGPU.ts",
+          "type": "registry:file",
+          "target": "components/canvasui/BendWebGPU.ts"
+        }
+      ]
+    },
+    {
+      "name": "grid-react",
+      "type": "registry:component",
+      "title": "Grid (React)",
+      "description": "Splits your page into a grid of 3D tiles that ripple in waves around the cursor. The HTML stays interactive. No dependencies.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/canvasui/Grid.tsx",
+          "type": "registry:component",
+          "target": "components/canvasui/Grid.tsx"
+        }
+      ]
+    },
+    {
+      "name": "grid-vue",
+      "type": "registry:component",
+      "title": "Grid (Vue)",
+      "description": "Splits your page into a grid of 3D tiles that ripple in waves around the cursor. The HTML stays interactive. No dependencies.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/canvasui/Grid.vue",
+          "type": "registry:file",
+          "target": "components/canvasui/Grid.vue"
+        }
+      ]
+    },
+    {
+      "name": "grid-svelte",
+      "type": "registry:component",
+      "title": "Grid (Svelte)",
+      "description": "Splits your page into a grid of 3D tiles that ripple in waves around the cursor. The HTML stays interactive. No dependencies.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "src/lib/components/canvasui/Grid.svelte",
+          "type": "registry:file",
+          "target": "src/lib/components/canvasui/Grid.svelte"
+        }
+      ]
+    },
+    {
+      "name": "grid-solid",
+      "type": "registry:component",
+      "title": "Grid (Solid)",
+      "description": "Splits your page into a grid of 3D tiles that ripple in waves around the cursor. The HTML stays interactive. No dependencies.",
+      "dependencies": ["solid-js@^1.9.0"],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/canvasui/Grid.tsx",
+          "type": "registry:file",
+          "target": "components/canvasui/Grid.tsx"
+        }
+      ]
+    },
+    {
+      "name": "grid-preact",
+      "type": "registry:component",
+      "title": "Grid (Preact)",
+      "description": "Splits your page into a grid of 3D tiles that ripple in waves around the cursor. The HTML stays interactive. No dependencies.",
+      "dependencies": ["preact@^10.25.0"],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/canvasui/Grid.tsx",
+          "type": "registry:file",
+          "target": "components/canvasui/Grid.tsx"
+        }
+      ]
+    },
+    {
+      "name": "grid-vanilla",
+      "type": "registry:component",
+      "title": "Grid (Vanilla)",
+      "description": "Splits your page into a grid of 3D tiles that ripple in waves around the cursor. The HTML stays interactive. No dependencies.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/canvasui/GridVanilla.ts",
+          "type": "registry:file",
+          "target": "components/canvasui/GridVanilla.ts"
+        }
+      ]
+    },
+    {
+      "name": "grid-react-webgpu",
+      "type": "registry:component",
+      "title": "Grid (React, WebGPU)",
+      "description": "Splits your page into a grid of 3D tiles that ripple in waves around the cursor. The HTML stays interactive. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "components/canvasui/Grid.tsx",
+          "type": "registry:component",
+          "target": "components/canvasui/Grid.tsx"
+        }
+      ]
+    },
+    {
+      "name": "grid-vue-webgpu",
+      "type": "registry:component",
+      "title": "Grid (Vue, WebGPU)",
+      "description": "Splits your page into a grid of 3D tiles that ripple in waves around the cursor. The HTML stays interactive. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "components/canvasui/Grid.vue",
+          "type": "registry:file",
+          "target": "components/canvasui/Grid.vue"
+        }
+      ]
+    },
+    {
+      "name": "grid-svelte-webgpu",
+      "type": "registry:component",
+      "title": "Grid (Svelte, WebGPU)",
+      "description": "Splits your page into a grid of 3D tiles that ripple in waves around the cursor. The HTML stays interactive. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "src/lib/components/canvasui/Grid.svelte",
+          "type": "registry:file",
+          "target": "src/lib/components/canvasui/Grid.svelte"
+        }
+      ]
+    },
+    {
+      "name": "grid-solid-webgpu",
+      "type": "registry:component",
+      "title": "Grid (Solid, WebGPU)",
+      "description": "Splits your page into a grid of 3D tiles that ripple in waves around the cursor. The HTML stays interactive. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["solid-js@^1.9.0", "vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "components/canvasui/Grid.tsx",
+          "type": "registry:file",
+          "target": "components/canvasui/Grid.tsx"
+        }
+      ]
+    },
+    {
+      "name": "grid-preact-webgpu",
+      "type": "registry:component",
+      "title": "Grid (Preact, WebGPU)",
+      "description": "Splits your page into a grid of 3D tiles that ripple in waves around the cursor. The HTML stays interactive. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["preact@^10.25.0", "vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "components/canvasui/Grid.tsx",
+          "type": "registry:file",
+          "target": "components/canvasui/Grid.tsx"
+        }
+      ]
+    },
+    {
+      "name": "grid-vanilla-webgpu",
+      "type": "registry:component",
+      "title": "Grid (Vanilla, WebGPU)",
+      "description": "Splits your page into a grid of 3D tiles that ripple in waves around the cursor. The HTML stays interactive. No dependencies. WebGPU build, rendered with vgpu.",
+      "dependencies": ["vgpu@^0.3.1"],
+      "devDependencies": ["@webgpu/types"],
+      "files": [
+        {
+          "path": "components/canvasui/GridWebGPU.ts",
+          "type": "registry:file",
+          "target": "components/canvasui/GridWebGPU.ts"
+        }
+      ]
+    }
+  ]
+}

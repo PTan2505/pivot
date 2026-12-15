@@ -8,7 +8,9 @@ import {
   type MotionItem,
   type MotionTrack,
 } from "@pivot/core/motion-track";
+import { pageStyleLines, pageStyleOf } from "@pivot/core/page-style";
 import { hostOf } from "@pivot/core/source-match";
+import type { PageStyle } from "@pivot/core/types";
 import {
   isOtherSection,
   isOtherType,
@@ -439,10 +441,13 @@ const idInput = {
   id: z.string().regex(UUID, "an id from search_references").describe("The id from search_references."),
 };
 
+/** A captured page's style (`meta.style`), when it has the shape PIVOT stores; anything else is ignored. */
+export const styleOf = (meta: Record<string, unknown>): PageStyle | null => pageStyleOf(meta);
+
 const getReference: PivotTool<typeof idInput> = {
   name: "get_reference",
   title: "Get a reference's details",
-  description: `Full details of one PIVOT reference or source: link, description, the user's notes, facets, collections, which screenshots exist (with sizes), and its motion evidence: "observed" only when PIVOT recorded the page while scrolling (with the recording's source and limits, and keyframes you can view), otherwise "unknown". A recording made since motion tracks exist adds a motion table: what moves, its trigger (load, scroll position or range), properties from → to, duration, delay, easing, stagger, pins and parallax, each item exact (declared by the page) or measured (fitted from frames, with its error). Read the table before asking for keyframes. Call it before relying on a reference. ${UNTRUSTED}`,
+  description: `Full details of one PIVOT reference or source: link, description, the user's notes, facets, collections, which screenshots exist (with sizes), and its motion evidence: "observed" only when PIVOT recorded the page while scrolling (with the recording's source and limits, and keyframes you can view), otherwise "unknown". A desktop capture adds the page's style: the fonts it renders for headings, body and buttons (web or system font, size, weight, line height), its type scale, background, text and accent colours, corner radii and how cards stand off the page; quote these values in a brief instead of guessing them from pixels. A recording made since motion tracks exist adds a motion table: what moves, its trigger (load, scroll position or range), properties from → to, duration, delay, easing, stagger, pins and parallax, each item exact (declared by the page) or measured (fitted from frames, with its error). Read the table before asking for keyframes. Call it before relying on a reference. ${UNTRUSTED}`,
   inputSchema: idInput,
   async run(source, { id }) {
     const r = await liveResource(source, id);
@@ -450,6 +455,7 @@ const getReference: PivotTool<typeof idInput> = {
     const notes = clip(r.notes, NOTES_CHARS);
     const content = clip(r.content, CONTENT_CHARS);
     const url = r.sourceUrl && /^https?:/i.test(r.sourceUrl) ? r.sourceUrl : null;
+    const style = styleOf(r.meta);
     const detail = {
       id: r.id,
       type: r.type,
@@ -477,6 +483,7 @@ const getReference: PivotTool<typeof idInput> = {
         author: a.author,
       })),
       ...(typeof r.meta.section === "object" && r.meta.section ? { section: r.meta.section } : {}),
+      ...(style ? { style } : {}),
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
     };
@@ -491,6 +498,10 @@ const getReference: PivotTool<typeof idInput> = {
       detail.screenshots.length
         ? `Screenshots: ${detail.screenshots.map((s) => `${s.role} ${s.width}×${s.height}`).join(", ")}. get_reference_images shows them.`
         : "No screenshots.",
+      style &&
+        `Style (what the captured page really uses):\n${pageStyleLines(style)
+          .map((l) => `- ${l}`)
+          .join("\n")}`,
       motion && motionTableText(motion),
       motionLine(detail.motionEvidence),
       detail.annotations.length &&

@@ -47,13 +47,20 @@ const RULES: Rule[] = [
   { test: exact("impeccable"), label: "qa", reason: "Technical UI audit with a detector." },
   {
     test: (n) =>
+      exact("copywriting", "copy-editing", "ux-copy", "humanizer", "tone-of-voice", "my-tone")(n) ||
+      prefix("tone-of-voice-")(n),
+    label: "copy",
+    reason: "Writes or reviews the words on a page: headlines, CTAs, UI copy, voice.",
+  },
+  {
+    test: (n) =>
       n.startsWith("gsap-") || exact("animation-vocabulary", "animation-performance", "review-animations")(n),
     label: "reference",
     reason: "Library or review reference, consulted by the workflow that names it.",
   },
   {
     test: (n) =>
-      prefix("pivot-", "seo-", "claude-seo", "hyperframes", "last30days", "humanizer", "odin", "jira-")(n) ||
+      prefix("pivot-", "seo-", "claude-seo", "hyperframes", "last30days", "odin", "jira-")(n) ||
       exact("pivot", "seo", "find-skills")(n),
     label: "other",
     reason: "Not a design specialist.",

@@ -51,6 +51,8 @@ describe("skills name real MCP tools and values", () => {
   const milestones = enumValues("DESIGN_MILESTONES");
   const kinds = enumValues("DESIGN_DECISION_KINDS");
   const tagKinds = enumValues("TAG_KINDS");
+  // a version's tweaks have kinds too (`kind: "length"` in pivot:design §7)
+  const tweakKinds = enumValues("MOCKUP_TWEAK_KINDS");
   // Tools of the user's own 21st.dev MCP, which pivot:design names in its §2 (search) and §9 (build) rules.
   // They are not PIVOT's, so they are allowed by name here instead of being matched against `tools`.
   const external21st = new Set([
@@ -69,7 +71,7 @@ describe("skills name real MCP tools and values", () => {
     it(`${f}: milestones, decision kinds, facet kinds and image 'which' values exist`, () => {
       expect(subset(all(/milestone: "([a-z_]+)"/g, t), milestones)).toEqual([]);
       const decisionKinds = new Set([...all(/kind: "([a-z_]+)"/g, t)].filter((k) => !tagKinds.has(k)));
-      expect(subset(decisionKinds, kinds)).toEqual([]);
+      expect(subset(decisionKinds, new Set([...kinds, ...tweakKinds]))).toEqual([]);
       const facetKinds = new Set([
         ...all(/\{kind: "([a-zA-Z]+)"/g, t),
         ...all(/`(pageType|domain|visualStyle|uiPattern|technology)[:`]/g, t),
@@ -845,5 +847,29 @@ describe("components saved with their code (component store, phase 2)", () => {
     expect(d).toMatch(/So is a component's code, saved or fetched/);
     expect(r).toMatch(/`get_saved_component` first, `save_component` right after a fetch, the code review/);
     expect(spec).toMatch(/`save_component`/);
+  });
+});
+
+describe("type, copy, icons and earlier project decisions (design-quality-plan.md Phase 1)", () => {
+  it("pivot:design's brief decides type, copy and icons, and carries the project's decisions", () => {
+    for (const line of ["**Project decisions:**", "**Type:**", "**Copy:**", "**Icons:**"]) expect(d).toContain(line);
+    expect(d).toMatch(/Never fall back to a default the project didn't choose/);
+    expect(d).toMatch(/Never draw icons yourself, and never mix two sets/);
+    expect(
+      ordered(d, ["## 1. Understand the request", "**earlier decisions in this project:**", "### Options checkpoint"]),
+    ).toBe(true);
+    expect(d).toMatch(/call `get_design_session` without an id/);
+  });
+  it("the slop checklist catches default type, drawn icons and AI-sounding copy", () => {
+    expect(d).toMatch(/an icon drawn by the agent, or icons from two sets/);
+    expect(d).toMatch(/a default typeface \(Inter, Geist, Roboto, Arial, the system stack\)/);
+    expect(d).toMatch(/copy that reads as AI-written/);
+    expect(spec).toMatch(
+      /a default typeface \(Inter, Geist, Roboto, Arial, the system stack\) the project didn't choose/,
+    );
+  });
+  it("pivot:redesign reads earlier decisions and decides type, copy and icons the same way", () => {
+    expect(r).toContain("**Earlier decisions in this project**");
+    expect(r).toMatch(/type, copy and icons, when the redesign touches them, decided as `pivot:design` §5 says/);
   });
 });

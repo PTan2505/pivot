@@ -725,7 +725,7 @@ export const SEARCH_SCOPES = ["all", "library", "external"] as const;
 export type SearchScope = (typeof SEARCH_SCOPES)[number];
 
 /** Providers PIVOT searches directly. Free, keyless public catalogs only (Free-First). */
-export const DIRECT_PROVIDER_IDS = ["magicui", "reactbits", "shadcn"] as const;
+export const DIRECT_PROVIDER_IDS = ["magicui", "reactbits", "shadcn", "canvasui"] as const;
 export type DirectProviderId = (typeof DIRECT_PROVIDER_IDS)[number];
 
 /** A real result from a direct provider's catalog: a component page, never a search page. */
@@ -859,7 +859,7 @@ export const SPECIALIST_PHASES = ["brief", "mockups", "build", "qa"] as const;
 // ---- Skill stack (docs/skill-stack-plan.md) ----------------------------------------------------------------------
 
 /** The jobs a design specialist does; a stack holds at most one skill per role. */
-export const STACK_ROLES = ["ux", "visual", "motion", "qa"] as const;
+export const STACK_ROLES = ["ux", "visual", "motion", "qa", "copy"] as const;
 export type StackRole = (typeof STACK_ROLES)[number];
 /** A skill's one label: a role, or reference (library docs), other (not design) or unclassified. */
 export const SKILL_LABELS = [...STACK_ROLES, "reference", "other", "unclassified"] as const;
@@ -879,6 +879,8 @@ export const BUILT_IN_STACK: Record<StackRole, string> = {
   visual: "design-taste-frontend",
   motion: "animate",
   qa: "impeccable",
+  // added 2026-12-13 (design-quality-plan.md Phase 4): copy rules on the brief, a copy review at QA
+  copy: "copywriting",
 };
 
 /** One level's choices: a skill name, "none" (the role is skipped), or absent (the level below decides). */
@@ -961,10 +963,37 @@ export interface DesignQaInput {
 export const DESIGN_STATUSES = ["exploring", "approved", "building", "done", "abandoned"] as const;
 export type DesignStatus = (typeof DESIGN_STATUSES)[number];
 
+/**
+ * A repo a design session is for. `key` is the normalised git remote (`github.com/viliha/website`), or `local:<folder>`
+ * for a repo without one; `name` is what PIVOT shows ("website"). Two clones of one remote are one repo.
+ */
+export interface DesignRepo {
+  key: string;
+  name: string;
+  /** The normalised remote (host/owner/name), when the repo has one. */
+  remote?: string;
+}
+
+/** A project design sessions are grouped by: the folder a Claude Code session was opened in, named by the owner. */
+export interface DesignProjectDTO {
+  id: string;
+  name: string;
+  /** Its folders (canonical paths); empty for a project made from old sessions. */
+  paths: string[];
+  /** Every repo its sessions are for, by name. */
+  repos: DesignRepo[];
+  sessionCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface DesignSessionDTO {
   id: string;
   title: string;
   targetProject: string;
+  /** The project it is grouped in, or null: not sorted yet. */
+  project: { id: string; name: string } | null;
+  repos: DesignRepo[];
   surface: string;
   status: DesignStatus;
   /** When the session last went back to exploring; approvals recorded before it no longer count. */
@@ -1067,6 +1096,42 @@ export interface DesignFeedbackElement {
   html?: string;
 }
 
+/** What a tweak changes: a length (a number and its unit), a plain number, or a colour. */
+export const MOCKUP_TWEAK_KINDS = ["length", "number", "color"] as const;
+export type MockupTweakKind = (typeof MOCKUP_TWEAK_KINDS)[number];
+/** The units a length tweak can use. */
+export const MOCKUP_TWEAK_UNITS = ["px", "rem", "em", "%", "vw", "vh", "ch"] as const;
+export type MockupTweakUnit = (typeof MOCKUP_TWEAK_UNITS)[number];
+
+/**
+ * A value the agent lets the owner adjust on a version: a CSS custom property its stylesheet reads (`var(--card-radius)`),
+ * declared on `:root`. PIVOT's full-screen view shows a slider or a colour field for it and sets the property on the
+ * page's root as the owner moves it; nothing stored changes until they send it as feedback.
+ */
+export interface DesignMockupTweak {
+  /** The custom property, `--card-radius`. */
+  name: string;
+  /** What the owner reads, "Card radius". */
+  label: string;
+  kind: MockupTweakKind;
+  /** length and number: the range and the step of the slider. */
+  min?: number;
+  max?: number;
+  step?: number;
+  /** length only: the unit the value is written with. */
+  unit?: MockupTweakUnit;
+  /** The value in the version's CSS: a number for length and number, `#rrggbb` for color. */
+  default: number | string;
+}
+
+/** A tweak the owner sent as feedback: the value they chose, as CSS (`20px`, `1.1`, `#7c5cff`), and the version's own. */
+export interface DesignFeedbackTweak {
+  name: string;
+  label: string;
+  from: string;
+  to: string;
+}
+
 /** The owner's feedback on a round, sent from PIVOT; the agent answers it with a new round. Never an approval. */
 export interface DesignFeedbackDTO {
   id: string;
@@ -1079,6 +1144,8 @@ export interface DesignFeedbackDTO {
   /** The render width the pins sit on, or null without pins. */
   width: number | null;
   pins: DesignFeedbackPin[];
+  /** Values the owner set with the version's tweaks, to bake into the next round. */
+  tweaks: DesignFeedbackTweak[];
   status: "open" | "addressed";
   /** The round that answered it. */
   addressedRound: number | null;
@@ -1108,6 +1175,8 @@ export interface DesignMockupDTO {
   title: string;
   /** Whether the version runs its own scripts; static versions never do. */
   interactive: boolean;
+  /** The values the owner can adjust in the full-screen view (none for most versions). */
+  tweaks: DesignMockupTweak[];
   /** The version's content identity (sha256 of its HTML and whether it is interactive); approvals are bound to it. */
   digest: string;
   createdAt: string;
@@ -1401,4 +1470,37 @@ export interface MyDesignMeta {
   codeSavedAt: string;
   /** The live preview, built when the owner asks (Build preview on its page). */
   preview?: PreviewState;
+}
+
+// ---- A reference's style (docs/design-quality-plan.md Phase 3) ---------------------------------------------------
+
+/** One font as the captured page renders it. */
+export interface PageStyleFont {
+  /** The family the page loaded as a web font, else the first named family of its stack. */
+  family: string;
+  webFont: boolean;
+  /** CSS px. */
+  size: number;
+  weight: number;
+  /** CSS px; 0 when the page uses `normal`. */
+  lineHeight: number;
+}
+
+/** The fonts, colours, radii and surfaces a captured page really uses, stored in the resource's `meta.style`. */
+export interface PageStyle {
+  readAt: string;
+  /** The colour scheme the page was captured in: its colours are that scheme's. */
+  colorScheme?: "light" | "dark";
+  fonts: { heading: PageStyleFont | null; body: PageStyleFont | null; ui: PageStyleFont | null };
+  /** The distinct families above, comma-separated: what library search matches. */
+  fontNames: string;
+  /** The text sizes carrying the most text, largest first (px). */
+  typeScale: number[];
+  colors: { background: string; text: string | null; accents: string[] };
+  /** The most used corner radii ("12px", or "pill" for fully rounded ends). */
+  radii: string[];
+  /** How cards stand off the page. */
+  surfaces: "shadow" | "border" | "shadow and border" | "flat";
+  /** The most common top padding of sections (px). */
+  sectionPadding: number[];
 }

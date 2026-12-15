@@ -35,6 +35,7 @@ import {
   useFeedbackDrafts,
   type CommentTool,
 } from "@/components/mockup-feedback";
+import { applyTweaks, changedTweaks, tweakProperties, TweaksSection } from "@/components/mockup-tweaks";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -131,6 +132,7 @@ function FullFrame({
   onScale,
   onFrame,
   commenting,
+  tweaks,
 }: {
   mockup: DesignMockupDTO;
   width: Width;
@@ -140,20 +142,26 @@ function FullFrame({
   onFrame: (frame: HTMLIFrameElement | null) => void;
   /** Comment mode is on: the frame leaves the tab order (the comment layer takes the keys). */
   commenting: boolean;
+  /** The tweaked custom properties: written into each new document, so its first paint (and Replay) already has them. */
+  tweaks: Record<string, string>;
 }) {
-  const [html, setHtml] = useState<{ id: string; text: string } | null>(null);
+  const [html, setHtml] = useState<{ id: string; text: string; tweaks: Record<string, string> } | null>(null);
+  const tweaksRef = useRef(tweaks);
+  useEffect(() => {
+    tweaksRef.current = tweaks;
+  }, [tweaks]);
   useEffect(() => {
     let cancelled = false;
     onFrame(null);
     fetch(`/api/design/mockups/${mockup.id}`)
       .then((r) => (r.ok ? r.text() : ""))
       .catch(() => "")
-      .then((text) => !cancelled && setHtml({ id: mockup.id, text }));
+      .then((text) => !cancelled && setHtml({ id: mockup.id, text, tweaks: tweaksRef.current }));
     return () => {
       cancelled = true;
     };
   }, [mockup.id, run, onFrame]);
-  const srcDoc = html?.id === mockup.id ? frameDocument(html.text) : null;
+  const srcDoc = html?.id === mockup.id ? frameDocument(html.text, html.tweaks) : null;
   // read by the frame's link guard, added once per document: while commenting a link click makes a note, not a scroll
   const commentingRef = useRef(commenting);
   useEffect(() => {
@@ -402,9 +410,16 @@ export function MockupStage({
     if (barBox.current && flipFrom.current !== null) settle(barBox.current);
   });
 
+  // the draft's tweak values sit on the frame's root: set again on each new document and each change (M1)
+  const tweakValues = current ? drafts.get(current.id).tweaks : undefined;
+  useEffect(() => {
+    if (current) applyTweaks(frame, current.tweaks ?? [], tweakValues ?? {});
+  }, [frame, current, tweakValues]);
+
   if (!current) return null;
   const count = versions.length;
   const draft = drafts.get(current.id);
+  const tweaked = changedTweaks(current.tweaks ?? [], draft.tweaks).length;
   const pinCount = draft.pins.length;
   const thisRound = s.rounds?.find((r) => r.round === round);
   const exploring = s.status === "exploring";
@@ -481,6 +496,7 @@ export function MockupStage({
         onScale={setScale}
         onFrame={setFrame}
         commenting={pinMode && !phone}
+        tweaks={tweakProperties(current.tweaks ?? [], tweakValues)}
       />
       {pinMode && !phone && (
         <PinLayer
@@ -572,6 +588,14 @@ export function MockupStage({
               >
                 <ChevronRight className="size-4" aria-hidden />
               </button>
+              {tweaked > 0 && (
+                <span
+                  title="The page shows your tweaks, not the stored version"
+                  className="mx-1 rounded-full px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-accent-text ring-1 ring-accent-text/45 ring-inset"
+                >
+                  Tweaked
+                </span>
+              )}
               <span aria-hidden className="mx-1 h-5 w-px bg-divider" />
               {!phone && s.status === "exploring" && (
                 <button
@@ -811,6 +835,16 @@ export function MockupStage({
             </p>
           </section>
 
+          {(current.tweaks?.length ?? 0) > 0 && (
+            <TweaksSection
+              key={`tweaks-${current.id}`}
+              tweaks={current.tweaks}
+              values={draft.tweaks}
+              onChange={(fn) => drafts.update(current.id, (d) => ({ ...d, tweaks: fn(d.tweaks ?? {}) }))}
+              canSend={exploring}
+            />
+          )}
+
           {showFeedback && (
             <FeedbackSection
               key={current.id}
@@ -867,10 +901,19 @@ export function MockupStage({
               >
                 <MessageSquarePlus /> Comment on this version
               </Button>
+              {tweaked > 0 && (
+                <p id="approve-tweaks" className="text-center text-[12px] text-ink-muted">
+                  Approves the stored version · {tweaked} tweak{tweaked === 1 ? "" : "s"} not included
+                </p>
+              )}
               <Button
                 className="h-10 w-full"
                 data-approve-trigger
-                aria-describedby={["approve-help", thisRound?.designSystemChange ? "design-system-change" : ""]
+                aria-describedby={[
+                  "approve-help",
+                  thisRound?.designSystemChange ? "design-system-change" : "",
+                  tweaked > 0 ? "approve-tweaks" : "",
+                ]
                   .filter(Boolean)
                   .join(" ")}
                 onClick={() => setApproving(true)}

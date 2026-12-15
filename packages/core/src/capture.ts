@@ -23,7 +23,8 @@ import { getDb } from "./db/client";
 import { assets, captureAttempts, resourceAssets, resources } from "./db/schema";
 import { fetchUrlMetadata } from "./metadata";
 import { assertPublicUrl, safeFetch, UnsafeUrlError } from "./net-guard";
-import { setResourceFields } from "./resources";
+import { setResourceFields, setResourceStyle } from "./resources";
+import { readPageStyle } from "./page-style";
 import { getCaptureSettings } from "./settings";
 import {
   RESPONSIVE_VIEWPORTS,
@@ -1129,6 +1130,10 @@ export async function screenshotUrl(
       .catch(() => {});
     const first = await page.screenshot({ type: "png" });
     const { issues, motionLikely } = await qualityIssues(page, first);
+    // the page's own fonts, colours and radii, read on the desktop first screen (a phone layout or a recording's fake
+    // clock would read something else); a page that can't be read just has no style
+    const read = !motion && !mobile ? await readPageStyle(page) : null;
+    const style = read ? { ...read, colorScheme } : null;
     let full: Buffer | null = null;
     let video: Buffer | null = null;
     let videoDurationMs = 0;
@@ -1161,6 +1166,7 @@ export async function screenshotUrl(
       motionTrack,
       motionStrips,
       motionLikely,
+      style,
     };
   } catch (err) {
     await Promise.all(checks);
@@ -1372,6 +1378,8 @@ async function applyShots(
     captureError: notes.length ? notes.join(" ") : null,
     captureQuality: quality,
   });
+  // the style read from this capture replaces the last one; a capture that couldn't read it keeps the old one
+  if (shots.style) await setResourceStyle(resourceId, shots.style);
   await updateAttempt(attemptId, {
     status: partial ? "partial" : "completed",
     quality,

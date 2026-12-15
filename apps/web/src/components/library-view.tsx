@@ -668,10 +668,16 @@ export function LibraryView({
           <aside
             ref={railRef}
             data-arrive
-            className="hidden lg:sticky lg:top-[calc(var(--topbar-h)+16px)] lg:-mt-14 lg:block lg:max-h-[calc(100dvh-var(--topbar-h)-32px)] lg:overflow-y-auto lg:pb-6"
+            // The rail starts 56px up, beside the title, to give its header room. Only the filters below the header
+            // scroll: scrolled with the rest, they slid over the page title, and the header's place moved under M1.
+            className="hidden lg:sticky lg:top-[calc(var(--topbar-h)+16px)] lg:-mt-14 lg:flex lg:max-h-[calc(100dvh-var(--topbar-h)-32px)] lg:flex-col"
           >
             {/* M1 lands the display title here; it is the page's h1 seen again, so screen readers skip it */}
-            <div ref={railHeadRef} aria-hidden className="mb-4 flex h-10 items-baseline gap-2.5 px-3 opacity-0">
+            <div
+              ref={railHeadRef}
+              aria-hidden
+              className="mb-4 flex h-10 shrink-0 items-baseline gap-2.5 px-3 opacity-0"
+            >
               <span
                 ref={railTitleRef}
                 className="min-w-0 truncate text-[22px] leading-[1.2] font-medium tracking-[-0.02em] text-ink"
@@ -680,7 +686,7 @@ export function LibraryView({
               </span>
               {items && <span className="font-mono text-[13px] text-ink-subtle tabular-nums">{items.length}</span>}
             </div>
-            {railContent}
+            <div className="min-h-0 overflow-y-auto pb-6">{railContent}</div>
           </aside>
         )}
         <div className="min-w-0 space-y-6">
@@ -773,7 +779,8 @@ export function LibraryView({
                             {typeof heading === "string" && library ? `Nothing in ${heading} yet` : "Nothing here yet"}
                           </p>
                           <p className="text-sm text-ink-muted">
-                            Paste a URL or an image anywhere with <Kbd>⌘V</Kbd>, drop files on the window, or press Add.
+                            Paste a URL or an image anywhere with <Kbd>⌘V</Kbd>, drop files on the window, or use the +
+                            button.
                           </p>
                         </div>
                       ))

@@ -6,6 +6,8 @@ import {
   MOCKUP_LIMITS,
   saveDesignMockups,
 } from "@pivot/core/design";
+import { MOCKUP_TWEAK_LIMITS } from "@pivot/core/mockup-tweaks";
+import { MOCKUP_TWEAK_KINDS, MOCKUP_TWEAK_UNITS } from "@pivot/core/types";
 import { body, HttpError, json, route, type IdParams } from "@/lib/server/http";
 
 const input = z.object({
@@ -16,6 +18,22 @@ const input = z.object({
         title: z.string().min(1).max(MOCKUP_LIMITS.title),
         html: z.string().min(1),
         interactive: z.boolean().optional(),
+        /** Values the owner can adjust in the full-screen view; checked in full by the core (normaliseTweaks). */
+        tweaks: z
+          .array(
+            z.object({
+              name: z.string().max(64),
+              label: z.string().max(MOCKUP_TWEAK_LIMITS.label),
+              kind: z.enum(MOCKUP_TWEAK_KINDS),
+              min: z.number().optional(),
+              max: z.number().optional(),
+              step: z.number().optional(),
+              unit: z.enum(MOCKUP_TWEAK_UNITS).optional(),
+              default: z.union([z.number(), z.string().max(32)]),
+            }),
+          )
+          .max(MOCKUP_TWEAK_LIMITS.perVersion)
+          .optional(),
       }),
     )
     .min(1)

@@ -92,6 +92,8 @@ describe("what PIVOT reads without asking", () => {
     expect(ruleLabel("animate")?.label).toBe("motion");
     expect(ruleLabel("impeccable:impeccable")?.label).toBe("qa");
     expect(ruleLabel("gsap-scrolltrigger")?.label).toBe("reference");
+    for (const n of ["copywriting", "copy-editing", "design:ux-copy", "humanizer:humanizer", "tone-of-voice-acme"])
+      expect(ruleLabel(n)?.label, n).toBe("copy");
     expect(ruleLabel("pivot:design")?.label).toBe("other");
     expect(ruleLabel("claude-seo:seo-audit")?.label).toBe("other");
     // a plugin named after a known skill doesn't make its other skills that role
@@ -185,9 +187,10 @@ describe("stacks", () => {
       ["visual", "design-taste-frontend", "built-in"],
       ["motion", "animate", "built-in"],
       ["qa", "impeccable", "built-in"],
+      ["copy", "copywriting", "built-in"],
     ]);
-    // Taste isn't installed here; the others are
-    expect(r.roles.map((x) => x.installed)).toEqual([true, false, true, false]);
+    // Taste, impeccable and copywriting aren't installed under these names here
+    expect(r.roles.map((x) => x.installed)).toEqual([true, false, true, false, false]);
   });
 
   it("refuses a skill that isn't labelled for the role, so a role holds one skill of its kind", async () => {
@@ -213,6 +216,7 @@ describe("stacks", () => {
       ["visual", "shop-look", "project", true],
       ["motion", "emil-design-eng", "default", true],
       ["qa", "impeccable:impeccable", "default", true],
+      ["copy", "copywriting", "built-in", false],
     ]);
     expect(p.roles[1].origin).toBe("project");
 
@@ -237,6 +241,7 @@ describe("stacks", () => {
       ["shop-look", "project"],
       ["animate", "session"],
       ["impeccable:impeccable", "default"],
+      ["copywriting", "built-in"],
     ]);
     expect((await design.getDesignSession(sessionId))?.stack?.roles).toEqual({
       ux: "ui-ux-pro-max",

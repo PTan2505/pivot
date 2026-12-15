@@ -158,12 +158,13 @@ function AddUrlForm({
             placeholder="https://linear.app"
             rows={urls.length > 1 ? 5 : 2}
             className="font-mono text-xs"
+            aria-describedby={notLinks > 0 ? "add-urls-warning" : undefined}
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
             }}
           />
           {notLinks > 0 && (
-            <p role="status" className="flex items-center gap-2 text-xs text-warning">
+            <p id="add-urls-warning" role="status" className="flex items-center gap-2 text-xs text-warning">
               <AlertTriangle className="size-3 shrink-0" />
               {urls.length === 0
                 ? "That doesn’t look like a link. Paste a full address, like https://linear.app."
@@ -174,9 +175,9 @@ function AddUrlForm({
 
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <Label>Type</Label>
+            <Label id="add-url-type">Type</Label>
             <Select value={type} onValueChange={(v) => setType(v as ResourceType)}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="w-full" aria-labelledby="add-url-type">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

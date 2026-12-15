@@ -293,6 +293,17 @@ export const KNOWN_SOURCES: KnownSource[] = [
     description: "Animated React components for text, backgrounds and UI effects, with copy-paste code.",
   },
   {
+    host: "canvasui.dev",
+    name: "Canvas UI",
+    url: "https://canvasui.dev/",
+    category: "components",
+    searchUrl: null,
+    pricing: "free",
+    platforms: ["web"],
+    description:
+      "GPU effects drawn over live HTML (liquid, glass, shatter, particle reveal) for React, Vue, Svelte and more, through a shadcn registry. MIT + Commons Clause: no reselling the components.",
+  },
+  {
     host: "coss.com",
     aliases: ["originui.com"],
     name: "coss ui (formerly Origin UI)",
@@ -463,6 +474,27 @@ export const KNOWN_SOURCES: KnownSource[] = [
     pricing: "free",
     platforms: ["web"],
     description: "Open-source icon family in six weights, with SVG and framework packages.",
+  },
+  {
+    host: "tabler.io",
+    name: "Tabler Icons",
+    url: "https://tabler.io/icons",
+    category: "assets",
+    searchUrl: null,
+    pricing: "free",
+    platforms: ["web"],
+    description: "Open-source stroke icon set (MIT) with SVG, font and framework packages.",
+  },
+  {
+    host: "creatorstoolbox.com",
+    name: "Creators Toolbox",
+    url: "https://creatorstoolbox.com/resources",
+    category: "assets",
+    searchUrl: null,
+    pricing: "free",
+    platforms: ["web"],
+    description:
+      "A directory of design resources: animated components, three.js effects, SVG icons, logo galleries and mockup kits. Check each resource's own licence.",
   },
   {
     host: "undraw.co",
