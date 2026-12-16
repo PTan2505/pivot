@@ -39288,6 +39288,11 @@ var recordChatApproval = {
     };
   }
 };
+function watchLine(source2, sessionId) {
+  const script = source2.decisionWatcher ? `"${source2.decisionWatcher}"` : '"<pivot:design skill>/scripts/wait-for-decision.mjs"';
+  const url2 = source2.appUrl ? ` --url ${source2.appUrl}` : "";
+  return `Watch for the user's answer now: run \`node ${script} ${sessionId}${url2}\` with the Bash tool's run_in_background (skip it only when one is already running for this session). It exits when the user approves a version, sends feedback (Send to Claude) or moves the session in PIVOT, and its exit is what wakes you: without it, nothing the user does in PIVOT reaches you. Start it again after every round.`;
+}
 var MOCKUP_BYTES = 2 * 1024 * 1024;
 var mockupsInput = {
   sessionId: external_exports.string().regex(UUID3).describe("The design session (exploring: a new brief, or a major change)."),
@@ -39393,7 +39398,8 @@ var saveDesignMockups = {
       missing.size ? `Missing local files: ${[...missing].join(", ")}` : "",
       skipped.size ? `Not inlined: ${[...skipped].join(", ")}` : "",
       versions.some((v) => "tweaks" in v) ? `Tweaks: ${versions.flatMap((v, i) => "tweaks" in v ? [`version ${i + 1} (${v.tweaks.length})`] : []).join(", ")}. The user adjusts them in the full-screen view and may send the values as feedback.` : "",
-      unread.size ? `Tweaks the page never reads with var(), so moving them changes nothing: ${[...unread].join(", ")}. Declare them on :root and use them in the CSS.` : ""
+      unread.size ? `Tweaks the page never reads with var(), so moving them changes nothing: ${[...unread].join(", ")}. Declare them on :root and use them in the CSS.` : "",
+      watchLine(w, sessionId)
     ];
     return {
       content: [text5(lines2.filter(Boolean).join("\n"))],
@@ -39597,7 +39603,7 @@ var sessionInput = {
   repo: external_exports.string().max(100).optional().describe('When listing: only the sessions for this repo ("website").'),
   targetProject: external_exports.string().max(200).optional().describe("When listing: only sessions whose old free-text target project is exactly this.")
 };
-function sessionText(s) {
+function sessionText(s, source2 = {}) {
   const lines2 = [
     `${s.title} \u2014 ${s.status}${s.targetProject ? ` \u2014 ${s.targetProject}` : ""}${s.surface ? ` (${s.surface})` : ""}`,
     `Snapshots: ${s.snapshots.map((x) => `${x.milestone} ${x.createdAt.slice(0, 10)}`).join(", ") || "none"}`,
@@ -39660,6 +39666,7 @@ ${r.designSystemChange.markdown}` : ""
   }
   const last = s.snapshots.at(-1);
   if (last) lines2.push("", `Latest brief (${last.milestone}):`, last.markdown);
+  if (s.status === "exploring" && s.mockups?.length && !open2.length) lines2.push("", watchLine(source2, s.id));
   return lines2.join("\n");
 }
 function sessionsText(sessions, grouped, onlyRepo) {
@@ -39703,7 +39710,7 @@ var getDesignSession = {
     if (sessionId) {
       const s = await w.getDesignSession(sessionId);
       if (!s) throw new ToolError("not_found", `No design session ${sessionId}.`);
-      return { content: [text5(sessionText(s))], structuredContent: { ...s } };
+      return { content: [text5(sessionText(s, w))], structuredContent: { ...s } };
     }
     if (targetProject) {
       const sessions2 = await w.listDesignSessions({ targetProject, repo });
@@ -40416,6 +40423,7 @@ var WRITE_TOOLS = [
 import fs4 from "node:fs";
 import os2 from "node:os";
 import path4 from "node:path";
+import { fileURLToPath } from "node:url";
 
 // ../../packages/core/src/capabilities.ts
 var API_FEATURES = [
@@ -40521,6 +40529,17 @@ function readToken() {
     return "";
   }
 }
+function findDecisionWatcher() {
+  try {
+    const here = path4.dirname(fileURLToPath(import.meta.url));
+    return [
+      path4.join(here, "../skills/design/scripts/wait-for-decision.mjs"),
+      path4.join(here, "../../../plugin/skills/design/scripts/wait-for-decision.mjs")
+    ].find((p) => fs4.existsSync(p));
+  } catch {
+    return void 0;
+  }
+}
 var featuresOf = (caps) => {
   const listed = caps?.features;
   return new Set(Array.isArray(listed) ? listed.filter((f) => typeof f === "string") : []);
@@ -40533,6 +40552,7 @@ var HttpSource = class {
   get appUrl() {
     return this.base;
   }
+  decisionWatcher = findDecisionWatcher();
   unreachable() {
     return new ToolError(
       "app_unreachable",
