@@ -9,7 +9,7 @@ import {
   type MyDesignUploadInput,
   type PivotSource,
   type PivotWriter,
-  type SkillSyncResult,
+  type SessionStackInput,
 } from "@pivot/mcp-tools/source";
 import type { ApiFeature } from "@pivot/core/capabilities";
 import type {
@@ -30,9 +30,7 @@ import type {
   SourceCategory,
   TagDTO,
   UiSettings,
-  ResolvedStackDTO,
   SessionStackDTO,
-  StackRoles,
 } from "@pivot/core/types";
 
 /**
@@ -266,28 +264,8 @@ export class HttpSource implements PivotSource, PivotWriter {
     return { data: Buffer.from(await res.arrayBuffer()), mimeType: res.headers.get("content-type") ?? "image/webp" };
   }
 
-  async designStack(q: { targetProject?: string; sessionId?: string }) {
-    await this.requireFeature("design.stack");
-    const sp = new URLSearchParams();
-    if (q.targetProject) sp.set("project", q.targetProject);
-    if (q.sessionId) sp.set("session", q.sessionId);
-    return (await this.json<ResolvedStackDTO>(`/api/design/stack?${sp}`))!;
-  }
-
-  async syncSkills(input: Parameters<NonNullable<PivotWriter["syncSkills"]>>[0]) {
-    await this.requireFeature("design.stack");
-    return this.post<SkillSyncResult>("/api/design/skills/sync", input);
-  }
-
-  async classifySkills(items: Parameters<NonNullable<PivotWriter["classifySkills"]>>[0]) {
-    await this.requireFeature("design.stack");
-    return this.post<Awaited<ReturnType<NonNullable<PivotWriter["classifySkills"]>>>>("/api/design/skills/classify", {
-      items,
-    });
-  }
-
-  async setSessionStack(sessionId: string, input: { roles: StackRoles; userWords: string }) {
-    await this.requireFeature("design.stack");
+  async setSessionStack(sessionId: string, input: SessionStackInput) {
+    await this.requireFeature("design.session-stack");
     return this.post<SessionStackDTO>(`/api/design/sessions/${encodeURIComponent(sessionId)}/stack`, input, "PUT");
   }
 

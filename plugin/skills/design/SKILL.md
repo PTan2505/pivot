@@ -24,8 +24,7 @@ PIVOT is the user's library of saved UI references: screenshots of real websites
 | `record_design_qa`       | Record the QA report (slop check, specialist ledger, what stayed unverified) while building; `done` is refused without one.                                                                                      |
 | `set_design_status`      | Mark an approved session `building` when you start, and `done` when the build and QA are finished.                                                                                                               |
 | `get_design_session`     | Read a session (briefs, decisions, mockup rounds), to continue it or to read the user's approval made in PIVOT. Without an id, it lists this folder's project by repo.                                           |
-| `get_design_stack`       | Which skill fills each specialist role (ux, visual, motion, qa, copy) for this project or session: read it before the options checkpoint (§1).                                                                   |
-| `set_design_stack`       | Record the roles the user changed for this session at the options checkpoint, with their words.                                                                                                                  |
+| `set_design_stack`       | Record the skills the user chose for this session at the options checkpoint (one per role, plus extras), with their words.                                                                                       |
 | `suggest_metadata`       | Suggest facets, a collection, a title or a visual description for a reference you looked at.                                                                                                                     |
 | `annotate_reference`     | Add a short, dated agent note to a reference (the user's notes stay as they are).                                                                                                                                |
 | `save_reference`         | Save a page to the library, only when the user asks for it.                                                                                                                                                      |
@@ -47,21 +46,21 @@ The flow is **understand (the user answers the options) → search → inspect �
 
 **Design documents live in PIVOT, never in the target project.** Briefs, decisions and session notes are not written into the project's repository, not even as a fallback. Only the implementation (source code and the files the project itself needs) goes there. If PIVOT can't store them yet (see §6), say so. The project's own `DESIGN.md` is one of the files the project needs, not a session document: when it has none, you draft one and write it only on the user's yes ([design-md.md](design-md.md)).
 
-**Specialists review the work, by risk.** Other installed skills advise at set steps; they never approve anything. Each fills a **role** of the owner's **skill stack**, one skill per role, which `get_design_stack` reads:
+**Specialists review the work, by risk.** Other installed skills advise at set steps; they never approve anything. Each fills a **role**, one skill per role:
 
-| Role     | Its job                                                                                  | Built-in default                                |
-| -------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `ux`     | UX structure and patterns, for any surface                                               | `ui-ux-pro-max`                                 |
-| `visual` | visual direction: a page's look from scratch                                             | `design-taste-frontend` (public web pages only) |
-| `motion` | motion decisions, when the motion level is standard or advanced ([motion.md](motion.md)) | `animate`                                       |
-| `qa`     | a technical QA audit of the build                                                        | `impeccable`                                    |
-| `copy`   | the words: copy rules for the brief, and a review of the built page's text               | `copywriting`                                   |
+| Role     | Its job                                                                                  |
+| -------- | ---------------------------------------------------------------------------------------- |
+| `ux`     | UX structure and patterns, for any surface                                               |
+| `visual` | visual direction: a page's look from scratch                                             |
+| `motion` | motion decisions, when the motion level is standard or advanced ([motion.md](motion.md)) |
+| `qa`     | a technical QA audit of the build                                                        |
+| `copy`   | the words: copy rules for the brief, and a review of the built page's text               |
 
-The owner sets a default stack and per-project stacks in PIVOT (Settings › Design stack); a role can be changed for one session at the §1 options checkpoint. Library references (`gsap-*`, `find-animation-opportunities`…) are not roles: [motion.md](motion.md) and `specialists.md` §2 say when to consult them. The installed skills are synced and labelled with `/pivot:skills`.
+**No skill is a default.** For each design session you choose, from the skills installed in your session, the one that best fits each role for this kind of interface (a public landing page, a story-scrolling page, an app screen or dashboard, a mobile screen, a component…), plus an extra skill for a job the roles don't cover when one fits (a skill built for scroll-driven sites, a 3D tool). You recommend that stack and one or two alternatives at the §1 options checkpoint, and the user picks: `specialists.md` §0 says how. Library references (`gsap-*`, `find-animation-opportunities`…) are not roles: [motion.md](motion.md) and `specialists.md` §2 say when to consult them.
 
-You don't ask the user to invoke them: you run them for real through the `pivot:specialist` agent (`specialists.md` §1), by the defaults below. The user's requirements, the project's design system and this workflow's gates always win over their advice.
+You don't ask the user to invoke them: you run them for real through the `pivot:specialist` agent (`specialists.md` §1), for the roles below. The user's requirements, the project's design system and this workflow's gates always win over their advice.
 
-**Required by default** (`specialists.md` §2, "By risk"):
+**Roles required by risk** (`specialists.md` §2, "By risk"):
 
 | Work                                                         | Design stage (on the brief, before the mockups)                                                                                                                                           | QA (§10)                                                                                                                        |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -70,9 +69,9 @@ You don't ask the user to invoke them: you run them for real through the `pivot:
 | Small fix                                                    | none, unless the user asks                                                                                                                                                                | verify the fix                                                                                                                  |
 
 - **When a surface carries copy:** a public page, sign-up, onboarding, pricing, an empty state or an email: headlines, CTAs and sentences someone reads. An app screen whose text is labels, column names and short UI strings doesn't: skip the `copy` skill there, with that reason on the checkpoint line.
-- **"None" is only for a small fix, or when the user said not to use specialists** (quote their words, including their answer at the §1 options checkpoint). A project that has a design system or brand tokens is never a reason: tokens decide how it looks, not whether the structure works.
+- **"None" is only for a small fix, when the user said not to use specialists, or for a role no installed skill fits** (quote their words, including their answer at the §1 options checkpoint). A project that has a design system or brand tokens is never a reason: tokens decide how it looks, not whether the structure works.
 - **A required specialist that can't run** (not installed, refused by the Skill tool, or `pivot:specialist` isn't in this session) is reported with its label (`unavailable`, or `consulted` when you read its files instead) and doesn't block the work. Never claim it ran.
-- Add one beyond the defaults only for a distinct problem they don't cover, and say why in one line.
+- Add one beyond the required roles only for a distinct problem they don't cover, and say why in one line.
 
 The §10 **slop check** (`impeccable`'s detector when it is installed, a checklist, and a critique for new designs and Major work) is part of this workflow, not a specialist choice. It always runs.
 
@@ -112,7 +111,7 @@ Pin down, from the request and the codebase (the options below are asked at the 
 
 ### Options checkpoint
 
-Read the skill stack first (new designs and Major work): `get_design_stack` with `targetProject`, or with the `sessionId` on a resume. It is the recommended answer to the Specialists question.
+Choose the skills first (new designs and Major work), as `specialists.md` §0 says: the roles the risk calls for, each with the installed skill that best fits this surface, confirmed by reading its SKILL.md. That stack is your recommended answer to the Specialists question. On a resume, `get_design_session` shows the skills already chosen: use them and don't ask again.
 
 Right after pinning down the request, and before opening the session, ask the user the options below that their request doesn't already settle, so they never have to remember them in the prompt. Small fixes skip this.
 
@@ -127,7 +126,7 @@ Right after pinning down the request, and before opening the session, ask the us
 | Screen priority   | desktop first / mobile first / both equal, recommended from the surface (an admin dashboard: desktop; a consumer app, sign-up or checkout: mobile)                            | always                                                                                                                        |
 | Reference sources | the library, then catalogs and the web when it is thin (§2, the default) / my library only / the library and free catalogs / the library, catalogs and the web from the start | always                                                                                                                        |
 | Pages             | the pages you understood, in order (the user adds or removes with Other)                                                                                                      | when the request names several pages or screens, or a surface that usually has several (a portal, an app, a flow)             |
-| Specialists       | the stack `get_design_stack` gives for this project, as the roles the risk calls for, named / change a role (Other: which skill, labelled for it in PIVOT) / none             | new designs and Major work                                                                                                    |
+| Specialists       | your recommended stack for this surface (each role's skill and any extra, with the reason) / one or two real alternatives / none (Other: the user's own choice)               | new designs and Major work                                                                                                    |
 
 **Apply the answers:**
 
@@ -137,7 +136,7 @@ Right after pinning down the request, and before opening the session, ask the us
 - **Screen priority:** the width you design and look at first in §7; write it in the brief's **Constraints**. QA still checks every width (§10).
 - **Reference sources:** §2 follows it. "My library only" means no catalog or web search even when the library is thin: say it is thin instead.
 - **Pages:** the brief's **Pages** line, and every direction holds them all (§7).
-- **Specialists:** "none" counts as the user's words: quote their answer in the specialist checkpoint and in the QA report. The slop check still runs (§10). A role the user changed is recorded with `set_design_stack` (their words verbatim) right after the session opens, so a resumed session uses the same skills; a skill PIVOT hasn't labelled for that role is refused: tell the user to run `/pivot:skills` or label it in PIVOT, and use the stack meanwhile.
+- **Specialists:** "none" counts as the user's words: quote their answer in the specialist checkpoint and in the QA report. The slop check still runs (§10). The chosen skills are recorded with `set_design_stack` (the roles that run, any extras with their job, your reason, their words verbatim) right after the session opens, so a resumed session uses the same skills. A skill the user names that isn't installed (its SKILL.md can't be read) is `unavailable`: say so and offer the best installed one instead.
 
 Then **open the design session** (full flow only): `save_design_brief` with `milestone: "initial"`, no `sessionId`, `targetProject`, `surface`, `repoPaths` (see §6), and a short `## Requirements` markdown (goal, audience, constraints, motion level, what you will search for) with an `## Options` list: each option and its value, marked `(your answer)` or `(from your prompt)`. When you resume a session, read the options there and don't ask them again. Keep its `sessionId`: the proposed references (§4) go on its page. The complete brief (§5) is saved later to the same session.
 
@@ -245,7 +244,7 @@ Leave out the **Component API** line for a page, the **Pages** line when the sur
 **Type, copy and icons** are where generated work shows first, so the brief decides them instead of leaving them to defaults:
 
 - **Type:** use the project's typefaces when its DESIGN.md or code sets them. A new design with none chooses one on purpose, from a reference's style (`get_reference` gives the fonts a captured page really uses) or the user's words. Never fall back to a default the project didn't choose (Inter, Geist, Roboto, Arial, the system stack). A new font needs a licence that allows the use: Google Fonts and Fontshare (ITF Free Font License) are free for commercial work; check any other font's own page.
-- **Copy:** read the references' headlines, buttons and first screens, and say which patterns the copy follows: one idea per screen, plain verbs, the product's own nouns. Real copy from the user or the project wins; placeholder copy in a mockup is marked as such. The `copy` skill, when the stack names one, writes these rules (`specialists.md` §2).
+- **Copy:** read the references' headlines, buttons and first screens, and say which patterns the copy follows: one idea per screen, plain verbs, the product's own nouns. Real copy from the user or the project wins; placeholder copy in a mockup is marked as such. The `copy` skill, when the session has one, writes these rules (`specialists.md` §2).
 - **Icons:** use the project's icon set. With none, pick one open-licence set in one style (Lucide, Tabler, Phosphor, or an Iconify pack) and use it as SVG. Never draw icons yourself, and never mix two sets.
 
 ## 6. Design session
@@ -398,7 +397,7 @@ Mockups are **temporary design prototypes**, not the implementation.
      - everything given the same weight, so nothing leads.
   3. **Critique, for new designs and Major redesigns:** read `impeccable`'s `reference/critique.md`. Judge the after screenshots against its criteria, as text only: never its `critique-storage write`.
   - Findings from all three follow the classes above: fix a bug, and report a refinement, a departure or a pre-existing issue as such.
-- **The QA specialist checkpoint (see top).** For a new design or a Major redesign, run the `qa` skill's audit (default `impeccable`) through `pivot:specialist` after the slop check: its handoff folder holds the changed files' paths, the after screenshots and the detector's output (`specialists.md` §1). Further audits are optional and only add to these checks (`specialists.md` §3–§4).
+- **The QA specialist checkpoint (see top).** For a new design or a Major redesign, run the session's `qa` skill's audit through `pivot:specialist` after the slop check: its handoff folder holds the changed files' paths, the after screenshots and the detector's output (`specialists.md` §1). Further audits are optional and only add to these checks (`specialists.md` §3–§4).
   - Report functional defects and aesthetic findings separately.
   - Propose anything outside the approved scope; don't build it.
 - **Report the evidence as it is.**

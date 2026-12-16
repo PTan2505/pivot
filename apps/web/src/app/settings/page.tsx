@@ -15,7 +15,6 @@ import {
   type TagDTO,
 } from "@pivot/core/types";
 import { BackupSection } from "@/components/backup-section";
-import { DesignStackSection } from "@/components/design-stack-section";
 import { ConfirmButton } from "@/components/confirm-button";
 import {
   AlertDialog,
@@ -611,7 +610,6 @@ export default function SettingsPage() {
       <LibrarySection />
       <CaptureSection />
       <SearchSection />
-      <DesignStackSection />
 
       <ExtensionSection serverUrl={s?.serverUrl} />
 

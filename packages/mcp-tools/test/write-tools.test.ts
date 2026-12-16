@@ -235,6 +235,17 @@ describe("PIVOT MCP write tools", () => {
     const reopened = t(await runTool(tool("get_design_session"), source, { sessionId: ID }));
     expect(reopened).toContain("No approval counts now");
     expect(reopened).not.toContain("[counts now]");
+    expect(ok).not.toContain("Skills chosen for this session");
+    // the skills chosen at the options checkpoint come back on a resume
+    source.getDesignSession = async () =>
+      ({
+        ...(session("bound") as object),
+        stack: { roles: { visual: "high-end-visual-design", ux: "ui-ux-pro-max" }, userWords: "ok", at: "" },
+      }) as never;
+    const withStack = t(await runTool(tool("get_design_session"), source, { sessionId: ID }));
+    expect(withStack).toContain(
+      "Skills chosen for this session (use these; don't ask again unless the user wants a change):\n- ux: ui-ux-pro-max\n- visual: high-end-visual-design",
+    );
   });
 
   it("suggest_metadata lists what was added and skipped", async () => {
