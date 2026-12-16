@@ -135,10 +135,9 @@ The token is what lets the extension write to PIVOT; regenerate it in Settings i
 The `pivot` Claude Code plugin (in [`plugin/`](plugin)) contains:
 
 - **The `pivot` MCP server:** the tools Claude uses to search and look at your library, and to keep a design session's brief and decisions in PIVOT.
-- **Three skills:**
+- **Two skills:**
   - `/pivot:design` for new screens and components;
-  - `/pivot:redesign` for UI that already exists;
-  - `/pivot:skills` to sync and label your installed skills for the design stack (you run it after installing skills).
+  - `/pivot:redesign` for UI that already exists.
 - **The `pivot:specialist` agent:** read-only; the skills use it to run specialist skills.
 - **A session-start check** that tells you when PIVOT isn't running.
 
@@ -146,9 +145,7 @@ If PIVOT runs on another port, set the plugin's **PIVOT address** option (`/plug
 
 ### Specialist skills (optional)
 
-The design skills get a second opinion from other Claude Code skills when you have them installed. Each fills a role of your **design stack**, one skill per role: `ux` (default `ui-ux-pro-max`), `visual` (default `design-taste-frontend`, public web pages), `motion` (default `animate`) and `qa` (default `impeccable`; `claude plugin marketplace add pbakaus/impeccable`). Without them, PIVOT still works and reports each one as unavailable.
-
-To use other skills you installed, run `/pivot:skills` in Claude Code (inside a project, it also picks up the project's own `.claude/skills`): it syncs them into PIVOT and labels the ones PIVOT doesn't recognise. Then choose a skill per role in **Settings › Design stack**, for all projects or one; a design session can change a role at its options question.
+The design skills get a second opinion from other Claude Code skills you have installed. Each fills a role, one skill per role: `ux` (UX structure), `visual` (a page's look), `motion`, `qa` (an audit of the build) and `copy`. No skill is a default: for each design session, Claude picks the installed skill that best fits each role for the kind of interface (a landing page, a story-scrolling page, a dashboard, a component…), plus an extra skill for a job the roles don't cover (one built for scroll-driven sites, a 3D tool), and asks you at the session's options question with one or two alternatives. Good ones to have: `ui-ux-pro-max`, `design-taste-frontend` (public web pages), `animate`, `impeccable` (`claude plugin marketplace add pbakaus/impeccable`) and `copywriting`. Without any, PIVOT still works and reports each role as unavailable.
 
 ### Tools (the plugin's `pivot` MCP server)
 
@@ -161,10 +158,7 @@ To use other skills you installed, run `/pivot:skills` in Claude Code (inside a 
 | `search_external`        | read  | Free public component catalogs (Magic UI, React Bits, shadcn/ui, Canvas UI), only when the library falls short  |
 | `get_design_session`     | read  | Read a session to continue earlier work, or the approval you made in PIVOT; list this folder's sessions by repo |
 | `get_feedback_images`    | read  | Look at the pins you placed on a mockup: the area around each one, with your note                               |
-| `get_design_stack`       | read  | Which skill fills each specialist role (ux, visual, motion, qa, copy) for this project or session               |
-| `sync_skills`            | write | Sync your installed skills (and the project's own) into PIVOT; only from `/pivot:skills`                        |
-| `classify_skills`        | write | Label the skills PIVOT doesn't recognise; never over a label you chose                                          |
-| `set_design_stack`       | write | Record the roles you changed for one session, with your words (your default and project stacks are yours)       |
+| `set_design_stack`       | write | Record the skills you picked for one design session at its options question, with your words                    |
 | `propose_references`     | write | Put the 6–10 recommended references on the session's page, numbered, for you to pick from                       |
 | `select_references`      | write | Record which of them you picked, in your own words                                                              |
 | `save_design_brief`      | write | Store the brief at a milestone: `initial` (opens a design session), `approved`, `major_change`                  |

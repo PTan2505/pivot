@@ -235,6 +235,33 @@ describe("PIVOT MCP write tools", () => {
     const reopened = t(await runTool(tool("get_design_session"), source, { sessionId: ID }));
     expect(reopened).toContain("No approval counts now");
     expect(reopened).not.toContain("[counts now]");
+    expect(ok).not.toContain("Skills chosen for this session");
+    // approved: nothing to watch
+    expect(ok).not.toContain("wait-for-decision.mjs");
+    // a round waiting for the user in PIVOT: a resumed agent is told to watch it again, unless feedback is open
+    source.getDesignSession = async () => ({ ...(session("bound", null) as object), status: "exploring" }) as never;
+    expect(t(await runTool(tool("get_design_session"), source, { sessionId: ID }))).toContain(
+      `wait-for-decision.mjs" ${ID} --url http://127.0.0.1:4321`,
+    );
+    source.getDesignSession = async () =>
+      ({
+        ...(session("bound", null) as object),
+        status: "exploring",
+        feedback: [{ id: "f1", status: "open", round: 1, mockupId: null, text: "bigger", pins: [], createdAt: "" }],
+      }) as never;
+    expect(t(await runTool(tool("get_design_session"), source, { sessionId: ID }))).not.toContain(
+      "wait-for-decision.mjs",
+    );
+    // the skills chosen at the options checkpoint come back on a resume
+    source.getDesignSession = async () =>
+      ({
+        ...(session("bound") as object),
+        stack: { roles: { visual: "high-end-visual-design", ux: "ui-ux-pro-max" }, userWords: "ok", at: "" },
+      }) as never;
+    const withStack = t(await runTool(tool("get_design_session"), source, { sessionId: ID }));
+    expect(withStack).toContain(
+      "Skills chosen for this session (use these; don't ask again unless the user wants a change):\n- ux: ui-ux-pro-max\n- visual: high-end-visual-design",
+    );
   });
 
   it("suggest_metadata lists what was added and skipped", async () => {
@@ -417,6 +444,18 @@ describe("save_design_mockups", () => {
     const out = (res.content[0] as { text: string }).text;
     expect(out).toContain(`http://127.0.0.1:4321/design/${ID}?round=2`);
     expect(out).toMatch(/Removed .*app\.js/);
+    // the watcher, with the exact command, every round: it is what wakes the agent when the user acts in PIVOT
+    expect(out).toContain(
+      `run \`node "<pivot:design skill>/scripts/wait-for-decision.mjs" ${ID} --url http://127.0.0.1:4321\` with the Bash tool's run_in_background`,
+    );
+    (source as { decisionWatcher?: string }).decisionWatcher = "/plugin/skills/design/scripts/wait-for-decision.mjs";
+    const again = await runTool(tool("save_design_mockups"), source, {
+      sessionId: ID,
+      mockups: [{ title: "A", html: "<p>1</p>" }],
+    });
+    expect((again.content[0] as { text: string }).text).toContain(
+      `node "/plugin/skills/design/scripts/wait-for-decision.mjs" ${ID} --url http://127.0.0.1:4321`,
+    );
   });
 
   it("keeps an interactive version's scripts, marks it, and points to the interactive preview", async () => {

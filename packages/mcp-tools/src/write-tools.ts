@@ -28,6 +28,7 @@ import {
   type DesignSessionDTO,
 } from "@pivot/core/types";
 import { cssVarsInput, undefinedCssVars } from "@pivot/core/css-vars";
+import { sessionStackLines } from "./stack-tools";
 import { tweakLine } from "@pivot/core/mockup-tweaks";
 import { missingDependencies, missingFilesLine, missingLocalFiles } from "@pivot/core/imports";
 import { inlineMockup, MockupRejected } from "./mockups";
@@ -228,6 +229,19 @@ const recordChatApproval: PivotTool<typeof chatApprovalInput> = {
   },
 };
 
+/**
+ * The watcher the agent starts after every round: it exits when the user approves, sends feedback or moves the session
+ * in PIVOT, and that exit is the only thing that wakes the agent. Agents forget it after a few rounds or a compacted
+ * context, so the tools that end a round (and a resume) say it with the exact command.
+ */
+export function watchLine(source: { appUrl?: string; decisionWatcher?: string }, sessionId: string) {
+  const script = source.decisionWatcher
+    ? `"${source.decisionWatcher}"`
+    : '"<pivot:design skill>/scripts/wait-for-decision.mjs"';
+  const url = source.appUrl ? ` --url ${source.appUrl}` : "";
+  return `Watch for the user's answer now: run \`node ${script} ${sessionId}${url}\` with the Bash tool's run_in_background (skip it only when one is already running for this session). It exits when the user approves a version, sends feedback (Send to Claude) or moves the session in PIVOT, and its exit is what wakes you: without it, nothing the user does in PIVOT reaches you. Start it again after every round.`;
+}
+
 // ---- save_design_mockups ----------------------------------------------------------------------------------------
 
 const MOCKUP_BYTES = 2 * 1024 * 1024;
@@ -387,6 +401,7 @@ const saveDesignMockups: PivotTool<typeof mockupsInput> = {
       unread.size
         ? `Tweaks the page never reads with var(), so moving them changes nothing: ${[...unread].join(", ")}. Declare them on :root and use them in the CSS.`
         : "",
+      watchLine(w, sessionId),
     ];
     return {
       content: [text(lines.filter(Boolean).join("\n"))],
@@ -694,7 +709,7 @@ const sessionInput = {
     .describe("When listing: only sessions whose old free-text target project is exactly this."),
 };
 
-function sessionText(s: DesignSessionDetailDTO) {
+function sessionText(s: DesignSessionDetailDTO, source: { appUrl?: string; decisionWatcher?: string } = {}) {
   const lines = [
     `${s.title} — ${s.status}${s.targetProject ? ` — ${s.targetProject}` : ""}${s.surface ? ` (${s.surface})` : ""}`,
     `Snapshots: ${s.snapshots.map((x) => `${x.milestone} ${x.createdAt.slice(0, 10)}`).join(", ") || "none"}`,
@@ -721,6 +736,11 @@ function sessionText(s: DesignSessionDetailDTO) {
         .join(" | ") || "none"
     }`,
   ];
+  if (s.stack)
+    lines.push(
+      "Skills chosen for this session (use these; don't ask again unless the user wants a change):",
+      ...sessionStackLines(s.stack),
+    );
   if (!s.currentApprovalId && s.decisions.some((d) => d.kind === "approval"))
     lines.push(
       "No approval counts now (the session went back to exploring after it, or approvals conflict): the direction needs approving again before building.",
@@ -788,6 +808,8 @@ function sessionText(s: DesignSessionDetailDTO) {
   }
   const last = s.snapshots.at(-1);
   if (last) lines.push("", `Latest brief (${last.milestone}):`, last.markdown);
+  // a round waits for the user in PIVOT: a resumed or compacted agent needs the watcher again
+  if (s.status === "exploring" && s.mockups?.length && !open.length) lines.push("", watchLine(source, s.id));
   return lines.join("\n");
 }
 
@@ -841,7 +863,7 @@ const getDesignSession: PivotTool<typeof sessionInput> = {
     if (sessionId) {
       const s = await w.getDesignSession(sessionId);
       if (!s) throw new ToolError("not_found", `No design session ${sessionId}.`);
-      return { content: [text(sessionText(s))], structuredContent: { ...s } };
+      return { content: [text(sessionText(s, w))], structuredContent: { ...s } };
     }
     if (targetProject) {
       const sessions = await w.listDesignSessions({ targetProject, repo });

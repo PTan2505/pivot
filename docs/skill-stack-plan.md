@@ -1,5 +1,7 @@
 # Skill stack: choose which installed skills the design workflow uses
 
+> **Superseded on 2026-12-15.** The owner decided Claude should choose the skills for each design session from the kind of interface and what is installed, with no default or project stack. Settings › Design stack, the skill sync and labels, `/pivot:skills` and the `design_skills` / `design_stacks` tables were removed; only a session's recorded choice (`set_design_stack`) stays. See SPEC §23 and `plugin/skills/design/specialists.md` §0. This file is kept as the record of what was built on 2026-12-07.
+
 Proposed on 2026-12-07; waiting for the owner's approval. Nothing is built yet.
 
 ## Why

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Ellipsis, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Ellipsis, Loader2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,7 +18,7 @@ import { DesignCandidates } from "@/components/design-candidates";
 import { MoveSessionDialog, SessionPlace } from "@/components/design-move";
 import { DESIGN_STATUS_LABEL } from "@/components/design-project-bits";
 import { DesignMockups, directionOf, useMockupNav } from "@/components/design-mockups";
-import { SessionStackRows } from "@/components/design-stack-section";
+import { SessionStackRows } from "@/components/session-stack-rows";
 import { Markdown } from "@/components/markdown";
 import { elementName } from "@/components/mockup-feedback";
 import {
@@ -40,6 +40,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { api } from "@/lib/api";
+import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 
 export { DESIGN_STATUS_LABEL };
@@ -189,6 +190,9 @@ function StatusBar({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" sideOffset={6} className="w-52">
+              <DropdownMenuItem onSelect={() => void copyText(s.id, "Session ID copied")}>
+                Copy session ID
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={onMove}>Move to…</DropdownMenuItem>
               <DropdownMenuSeparator />
               {s.status === "done" && (
@@ -258,9 +262,24 @@ function StatusBar({
               <dd className="[overflow-wrap:anywhere] text-ink-secondary">{s.targetProject}</dd>
             </>
           )}
-          <SessionStackRows sessionId={s.id} project={s.targetProject} userWords={s.stack?.userWords} open={details} />
+          <SessionStackRows stack={s.stack} />
           <dt className="text-ink-muted">Started</dt>
           <dd className="text-ink-secondary">{shortDate(s.createdAt)}</dd>
+          {/* what the user gives an agent to read this session again (get_design_session) */}
+          <dt className="self-center text-ink-muted">Session ID</dt>
+          <dd className="flex min-w-0 items-center gap-1">
+            <code className="truncate font-mono text-[12px] text-ink-secondary">{s.id}</code>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Copy session ID"
+              title="Copy session ID"
+              className="size-7 shrink-0 text-ink-muted hover:text-ink [@media(pointer:coarse)]:size-11"
+              onClick={() => void copyText(s.id, "Session ID copied")}
+            >
+              <Copy className="size-3.5" />
+            </Button>
+          </dd>
         </dl>
       </div>
       <AlertDialog open={reopening} onOpenChange={setReopening}>

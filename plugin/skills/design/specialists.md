@@ -13,24 +13,28 @@ PIVOT runs the workflow. A specialist is another installed skill that can give a
 
 Which **roles** run is set by the work's risk (§2, "By risk"): a new design or a Major redesign always gets the `ux` skill on the brief and the `qa` skill's audit at QA, plus the `visual` skill for a public page and the `motion` skill for motion; a Minor redesign gets the role that owns its problem; a small fix gets none. Being installed is never the reason to run one, and a project's design system or tokens are never the reason to skip one.
 
-**Which skill fills a role** is the owner's **skill stack** (§0), not this file. This file names the built-in defaults; where it says `ui-ux-pro-max`, Taste, `animate` or `impeccable` for a role, read "the skill the stack gives for that role".
+**Which skill fills a role** is chosen for each design session (§0), from the kind of interface and the skills installed where you run. No skill is a default: where this file names `ui-ux-pro-max`, Taste, `animate`, `impeccable` or `copywriting`, it says what that skill suits when it is the one chosen, never that it is the one to use.
 
-## 0. The skill stack
+## 0. Choosing the session's skills
 
-`get_design_stack` gives one skill (or none) per role, nearest level first: the session's choice (§1 options checkpoint, recorded with `set_design_stack`), the project's stack, the owner's default, then the built-in default:
+There is no default and no project stack: you choose the skills for each design session, and the user confirms them at the §1 options checkpoint. In order:
 
-| Role     | Built-in default        |
-| -------- | ----------------------- |
-| `ux`     | `ui-ux-pro-max`         |
-| `visual` | `design-taste-frontend` |
-| `motion` | `animate`               |
-| `qa`     | `impeccable`            |
-| `copy`   | `copywriting`           |
+1. **Read the surface.** What kind of interface is it? A public marketing or landing page; a story-scrolling or cinematic page (scroll drives the story, video or 3D plays as you scroll); an app screen, dashboard, admin panel or internal tool; a mobile app screen; a single component; a document or docs page. Note its audience, how much copy it carries and its motion level ([motion.md](motion.md) §2).
+2. **Take the roles the risk calls for** (§2, "By risk"): `ux`, `visual`, `motion`, `qa` and `copy`. The risk decides which roles run; this step only decides which skill fills each.
+3. **Pick one installed skill per role** from the skills listed in your session (names and descriptions; Claude Code shows them to you). The best fit is the skill whose own description is written for this kind of surface and this job:
+   - a skill built for this exact kind of surface outranks a general one (a skill for scroll-driven sites, for a story-scrolling page; a skill for app screens, for a dashboard);
+   - a skill's own limits travel with it: one whose description is for public web pages (Taste) isn't chosen for an app screen, and one for app UI isn't chosen to give a landing page its look;
+   - §2's table says what the skills PIVOT knows suit. It is a guide to those skills, not a list of defaults, and a better-fitting installed skill wins;
+   - the user's and the project's own instructions win over your fit (a `CLAUDE.md` that names a skill for a kind of page, the user's words in this chat).
+4. **Add an extra only for a job the roles don't cover**, with that job in a few words: a skill that builds scroll-driven pages, a 3D or video tool, a platform's own guidelines. Not a second skill for a role.
+5. **Confirm each one is installed** by reading its `SKILL.md` (§1) before you name it. A skill you can't read isn't offered.
+6. **Offer it at the options checkpoint** (`pivot:design` §1): your recommended stack, one line per role (and extra) with the reason tied to the surface, plus one or two alternatives that really differ (another `visual` skill, a lighter set), and Other. When nothing installed fits a role, offer that role as none, with the reason.
+7. **Record the answer** with `set_design_stack` (the roles that run, any extras with their job, your one-line reason, and the user's words verbatim) right after the session opens. A resumed session reads it in `get_design_session` and uses the same skills without asking again, unless the user wants a change.
 
-- **One skill per role.** Never run two skills for the same role, and never swap the stack's skill for another one you prefer. A second specialist for a distinct problem (§2) is still allowed, with its reason.
-- **A role set to none** is skipped: the checkpoint line says `none — the stack says so (<level>)`. For a Minor, Major or new design that counts as the owner's choice, like their words.
-- **A skill the stack names still passes §1's install check.** `installed: false` from `get_design_stack` means PIVOT didn't find it at the last sync: Read its SKILL.md anyway; if that fails it is `unavailable`, and nothing stands in for it (not even the built-in default).
-- **Its limits travel with the skill, not the role.** A skill whose own description excludes some surfaces (Taste excludes dashboards and app screens) keeps that limit in the `visual` role; another `visual` skill follows its own description.
+Rules that hold whatever was chosen:
+
+- **One skill per role.** Never run two skills for the same role, and never swap the session's skill for another one later on your own. A second specialist for a distinct problem (§2) is still allowed, with its reason.
+- **A role set to none** is skipped: the checkpoint line says `none — <the user's words, or why nothing installed fits>`.
 - **Library references** (`gsap-*`, `animation-performance`, `review-animations`, `find-animation-opportunities`) aren't roles; §2 says when to consult them.
 
 ## Authority
@@ -58,7 +62,7 @@ When instructions conflict, the higher one wins:
 - Treat a specialist's examples, defaults and house style as suggestions, not requirements.
 - No specialist output passes an approval gate, or counts as permission to change production code.
 
-**Between specialists**, the one that owns the domain wins: UX structure, forms and accessibility patterns → `ui-ux-pro-max`; visual direction of a public page → Taste; motion → the motion specialist (§2). Accessibility and reduced motion always win over an aesthetic recommendation.
+**Between specialists**, the one that owns the domain wins: UX structure, forms and accessibility patterns → the `ux` skill; visual direction of a public page → the `visual` skill; motion → the `motion` skill (§2). Accessibility and reduced motion always win over an aesthetic recommendation.
 
 **Against an approved decision:** a specialist recommendation that contradicts what the user approved is rejected, with the reason in the ledger (§5), or shown to the user as a proposed change. It is never applied silently.
 
@@ -134,42 +138,43 @@ If a contract is long, you may summarise it, but keep every recommendation, cons
 
 ## 2. Who does what
 
-| Specialist                                   | Use it for                                                                                                                                                                                                                                                                                                                                                        | Not for                                                                                                                                                                                                                                                                 |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ui-ux-pro-max`                              | UX patterns, information hierarchy, layout, forms, navigation, tables and charts, accessibility, stack notes. Suits app screens and dashboards as well as sites                                                                                                                                                                                                   | Generating a replacement design system for a project that has one                                                                                                                                                                                                       |
-| `design-taste-frontend` (Taste Skill v2)     | **Public-facing web pages** (landing, marketing, product, portfolio, hero): reading the brief, aesthetic direction, composition, copy discipline, redesign analysis, anti-slop checks, critique of screenshots                                                                                                                                                    | Dashboards, admin, settings or other app screens by default: its own description excludes them (an explicit request follows the steps below). Never substitute another Taste variant (`-v1`, `-v2-experimental`, `gpt-taste`…) on your own: only the stack can name one |
-| `impeccable`                                 | Technical UI audit (accessibility, performance, theming, responsive, implementation integrity) with its bundled detector. Suits app UI and pages                                                                                                                                                                                                                  | Building, re-theming, or writing product or design documents                                                                                                                                                                                                            |
-| `animate`                                    | Motion decisions when the motion level is standard or advanced ([motion.md](motion.md)): whether something should move, its purpose, properties, curve and duration, interruption, exit and reduced motion. Advice through `pivot:specialist`                                                                                                                     | Writing the animation code: only you build, after approval                                                                                                                                                                                                              |
-| `find-animation-opportunities`               | Which motion earns its place and which to reject, for an existing UI or a brief that adds motion. Read-only                                                                                                                                                                                                                                                       | Adding motion the request didn't ask for                                                                                                                                                                                                                                |
-| `copywriting` (or the stack's `copy` skill)  | Copy rules on the brief (headline, CTA and first-screen patterns from the references, voice, words to avoid), and a review of the built page's text for AI-sounding phrasing and the brief's rules                                                                                                                                                                | App screens whose text is labels and short UI strings; writing final marketing copy the user didn't ask for                                                                                                                                                             |
-| `animation-performance`, `review-animations` | QA of motion that was built: frame budget and composite-only properties; the review standards. `review-animations` is consult-only                                                                                                                                                                                                                                | Design-stage choices                                                                                                                                                                                                                                                    |
-| `gsap-*`                                     | Advanced motion built with GSAP (motion.md §7), consulted as API references: at build, `gsap-core` plus the stack's (`gsap-react`, `gsap-frameworks`) and the features' (`gsap-scrolltrigger`, `gsap-timeline`, `gsap-plugins`, `gsap-utils`) skills; at QA, `gsap-performance`. Read only the ones the build uses; they don't count toward the specialist limits | Deciding what should move or how it feels (that is `animate`); installing GSAP before the approved brief names it                                                                                                                                                       |
+| Specialist                                   | Use it for                                                                                                                                                                                                                                                                                                                                                        | Not for                                                                                                                                                                                                                                                   |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui-ux-pro-max`                              | UX patterns, information hierarchy, layout, forms, navigation, tables and charts, accessibility, stack notes. Suits app screens and dashboards as well as sites                                                                                                                                                                                                   | Generating a replacement design system for a project that has one                                                                                                                                                                                         |
+| `design-taste-frontend` (Taste Skill v2)     | **Public-facing web pages** (landing, marketing, product, portfolio, hero): reading the brief, aesthetic direction, composition, copy discipline, redesign analysis, anti-slop checks, critique of screenshots                                                                                                                                                    | Dashboards, admin, settings or other app screens by default: its own description excludes them (an explicit request follows the steps below). Never substitute another Taste variant (`-v1`, `-v2-experimental`, `gpt-taste`…) for the one the user chose |
+| `impeccable`                                 | Technical UI audit (accessibility, performance, theming, responsive, implementation integrity) with its bundled detector. Suits app UI and pages                                                                                                                                                                                                                  | Building, re-theming, or writing product or design documents                                                                                                                                                                                              |
+| `animate`                                    | Motion decisions when the motion level is standard or advanced ([motion.md](motion.md)): whether something should move, its purpose, properties, curve and duration, interruption, exit and reduced motion. Advice through `pivot:specialist`                                                                                                                     | Writing the animation code: only you build, after approval                                                                                                                                                                                                |
+| `find-animation-opportunities`               | Which motion earns its place and which to reject, for an existing UI or a brief that adds motion. Read-only                                                                                                                                                                                                                                                       | Adding motion the request didn't ask for                                                                                                                                                                                                                  |
+| `copywriting`                                | Copy rules on the brief (headline, CTA and first-screen patterns from the references, voice, words to avoid), and a review of the built page's text for AI-sounding phrasing and the brief's rules                                                                                                                                                                | App screens whose text is labels and short UI strings; writing final marketing copy the user didn't ask for                                                                                                                                               |
+| `scroll-craft`                               | Story-scrolling and scroll-driven pages (scroll as the timeline, video or 3D scrubbed by scroll, a layered hero), as an **extra**: consulted on the brief for the page's grammar, feeling curve and signature move, then followed at build with its engine and its scroll verification, inside the approved direction                                             | App screens and documents; generating images or video through kie.ai without the user's yes for the cost (paid, see Invariants)                                                                                                                           |
+| `animation-performance`, `review-animations` | QA of motion that was built: frame budget and composite-only properties; the review standards. `review-animations` is consult-only                                                                                                                                                                                                                                | Design-stage choices                                                                                                                                                                                                                                      |
+| `gsap-*`                                     | Advanced motion built with GSAP (motion.md §7), consulted as API references: at build, `gsap-core` plus the stack's (`gsap-react`, `gsap-frameworks`) and the features' (`gsap-scrolltrigger`, `gsap-timeline`, `gsap-plugins`, `gsap-utils`) skills; at QA, `gsap-performance`. Read only the ones the build uses; they don't count toward the specialist limits | Deciding what should move or how it feels (that is `animate`); installing GSAP before the approved brief names it                                                                                                                                         |
 
 **Interface type comes first:**
 
-- A public page may use Taste.
-- An app screen, dashboard, admin panel or internal tool doesn't use Taste by default: take UX questions to `ui-ux-pro-max` and the QA audit to `impeccable`.
-- **If the user explicitly asks for Taste on one of these:**
+- A public page may use a visual skill written for public pages, such as Taste.
+- An app screen, dashboard, admin panel or internal tool doesn't get one: its `visual` role, when it runs, needs a skill written for app UI, or none.
+- **If the user explicitly asks for Taste (or another public-page skill) on one of these:**
   1. Explain that the installed skill's rules are written for public-facing websites.
   2. Name the likely conflicts, for example its minimum number of pictures, required motion layer, one focal point per screen, and bans on thin rules, shadows, glass and small labels against a dense data UI.
   3. Ask for explicit confirmation before applying it.
   4. If confirmed, apply only the compatible guidance, keeping the project's tokens, the approved direction and PIVOT's gates.
-- Never substitute another Taste variant on your own; the stack may name one, and then it is the `visual` skill.
+- Never substitute another Taste variant on your own; the user may choose one at the options checkpoint, and then it is the `visual` skill.
 
-**By risk** (required defaults; being installed is never a reason to add a specialist, and a design system is never a reason to skip one):
+**By risk** (required roles; being installed is never a reason to add a specialist, and a design system is never a reason to skip one):
 
 - **Small fix:** none by default. Use one only if the user asks.
-- **Minor:** one design-stage specialist, the one that owns the problem:
-  - Taste for visual refinement of a public page;
-  - `ui-ux-pro-max` when the problem is UX, or on any app screen.
+- **Minor:** one design-stage specialist, the role that owns the problem:
+  - the `visual` skill for visual refinement of a public page;
+  - the `ux` skill when the problem is UX, or on any app screen.
 
-  A second is allowed only for a distinct, justified problem the first can't cover (e.g. Taste for the type, plus `ui-ux-pro-max` for a form's error pattern). Say why in one line.
+  A second is allowed only for a distinct, justified problem the first can't cover (e.g. the `visual` skill for the type, plus the `ux` skill for a form's error pattern). Say why in one line.
 
 - **Major, or a new design:**
-  - the `ux` skill (default `ui-ux-pro-max`) on the brief, always (structure, hierarchy, patterns, states);
-  - plus the `visual` skill (default Taste) for the visual direction of a public web page;
-  - plus the `motion` skill (default `animate`) when the motion level is standard or advanced;
-  - plus the `copy` skill (default `copywriting`) when the surface carries copy (`pivot:design`'s "When a surface carries copy"): it reads the brief, the references' headlines, CTAs and first screens, and the project's own copy, and returns the rules for the brief's **Copy** line. It writes no final copy the user didn't ask for, and real copy from the user or the project wins.
+  - the `ux` skill on the brief, always (structure, hierarchy, patterns, states);
+  - plus the `visual` skill for the visual direction of a public web page;
+  - plus the `motion` skill when the motion level is standard or advanced;
+  - plus the `copy` skill when the surface carries copy (`pivot:design`'s "When a surface carries copy"): it reads the brief, the references' headlines, CTAs and first screens, and the project's own copy, and returns the rules for the brief's **Copy** line. It writes no final copy the user didn't ask for, and real copy from the user or the project wins.
 
   No two may do the same job.
 
@@ -179,7 +184,7 @@ If a contract is long, you may summarise it, but keep every recommendation, cons
   - a checklist against `DESIGN.md`;
   - for new designs and Major work, a text critique against `impeccable`'s `reference/critique.md`.
 
-  New designs and Major redesigns also get the **`qa` skill's audit through `pivot:specialist`** (default `impeccable`, with its `reference/audit.md` criteria; another `qa` skill uses its own), on the changed files, the after screenshots and the detector's output. A further audit (Taste's `lint.mjs`/`inspect.mjs` on a public page) may be added at the Minor and Major levels. QA audits don't count toward the design-stage defaults.
+  New designs and Major redesigns also get the **`qa` skill's audit through `pivot:specialist`** (with `impeccable`, its `reference/audit.md` criteria; another `qa` skill uses its own), on the changed files, the after screenshots and the detector's output. A further audit (Taste's `lint.mjs`/`inspect.mjs` on a public page) may be added at the Minor and Major levels. QA audits don't count toward the design-stage defaults.
 
   When the `copy` skill ran on the brief, it also **reviews the built page's text** through `pivot:specialist` (the after screenshots and the changed files' strings) against the brief's **Copy** line and the slop checklist's copy check. Its findings are copy findings: a fix within the approved copy rules is a refinement; new copy the approval didn't cover is proposed, not built.
 
@@ -188,6 +193,8 @@ If a contract is long, you may summarise it, but keep every recommendation, cons
 **By cost:** prefer reading a reference file, then a single read-only command, then a `pivot:specialist` run, and only then a script that renders pages. A motion specialist counts toward the same limits as the others.
 
 ## 3. Where each one helps
+
+These notes apply when the session's skills include the one named.
 
 - **Understand and brief:**
   - Taste §1 "Read the brief and the project" (what is real, what imagery exists) and §2 "Write the argument" (sections as claims), for public pages.

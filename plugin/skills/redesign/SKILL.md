@@ -9,13 +9,13 @@ A redesign changes how something **that already exists** looks and is laid out. 
 
 **Design documents live in PIVOT, never in the target project.** Briefs, decisions and session notes are not written into the project's repository.
 
-**Specialists review Minor and Major redesigns.** Other installed skills advise at set steps; they never approve anything. Each fills a role of the owner's skill stack (`get_design_stack`, one skill per role; `pivot:design`'s table and `specialists.md` §0):
+**Specialists review Minor and Major redesigns.** Other installed skills advise at set steps; they never approve anything. Each fills a role, one skill per role, chosen for this session from the skills installed and the kind of interface being redesigned; no skill is a default (`pivot:design`'s table and `specialists.md` §0):
 
-- `ux` (default `ui-ux-pro-max`): UX structure and patterns;
-- `visual` (default `design-taste-frontend`): visual direction, for public web pages only when the skill says so (Taste does);
-- `qa` (default `impeccable`): a technical QA audit;
-- `motion` (default `animate`), when the change is about motion;
-- `copy` (default `copywriting`), when the redesign changes the words on a surface that carries copy (`pivot:design`'s table).
+- `ux`: UX structure and patterns;
+- `visual`: visual direction, with a skill whose own description fits the surface (a public-page skill such as Taste never on an app screen);
+- `qa`: a technical QA audit;
+- `motion`, when the change is about motion;
+- `copy`, when the redesign changes the words on a surface that carries copy (`pivot:design`'s table).
 
 You run them yourself, through the `pivot:specialist` agent (`specialists.md` §1); the user doesn't invoke them. A specialist never replaces this skill's approval, design-system or impact rules.
 
@@ -56,7 +56,7 @@ Pick a **path** and a **risk level**, and say both in one line before doing anyt
 
 If it's unclear which component or page to match ("make it look like the rest of the app"), ask, then take path A.
 
-**Options.** For a Minor or Major redesign, ask the user the `pivot:design` §1 options checkpoint right after this classification, with the same tool, skip and record rules: motion level, screen priority, pages, and specialists always; motion technology when the redesign changes motion; directions only for a Major redesign; reference sources only on path A. Small fixes skip it. The Specialists question offers the stack from `get_design_stack` (with `targetProject`), and a role the user changes is recorded with `set_design_stack` once the session is open.
+**Options.** For a Minor or Major redesign, ask the user the `pivot:design` §1 options checkpoint right after this classification, with the same tool, skip and record rules: motion level, screen priority, pages, and specialists always; motion technology when the redesign changes motion; directions only for a Major redesign; reference sources only on path A. Small fixes skip it. The Specialists question offers the stack you choose for this surface (`specialists.md` §0: the roles this risk calls for, each with the best-fitting installed skill, plus one or two alternatives), and the user's choice is recorded with `set_design_stack` once the session is open.
 
 **Motion.** Add the motion level to the classification line, from `pivot:design`'s [motion.md](../design/motion.md) §2 (`Motion: none | standard | advanced — <reason>`). Changing how anything moves (adding, removing or retiming motion) is an **interaction** change, so it is **Major**, with motion.md's brief block, preview and approval rules. A Minor redesign keeps the existing motion exactly as it is, and its checks confirm that.
 
@@ -117,7 +117,7 @@ No library search unless the user asks for references (then switch to path A).
    - the project decisions it keeps (§1 step 5);
    - its impact.
 3. **Save** it as `initial` (§4 step 1).
-4. **Mockup:** for a Major change, follow `pivot:design` §7: 2–3 directions when the look is open (4–5 only when broad exploration helps), or one when the direction is already settled. Save them to the session in PIVOT either way and start the watcher, so the user can approve there.
+4. **Mockup:** for a Major change, follow `pivot:design` §7: 2–3 directions when the look is open (4–5 only when broad exploration helps), or one when the direction is already settled. Save them to the session in PIVOT either way and start the watcher, so the user can approve there (§4 step 2).
 5. **Ask and wait** as §4 says.
 6. **Build** (§5) and **check** (§6).
 
@@ -135,6 +135,8 @@ Small fixes get no session and no approval step. Minor and Major changes follow 
    | ----- | ------------------------------------------------------------- | ------------------------- |
    | Minor | The brief and the direction                                   | The direction             |
    | Major | The brief and mockups, before/after (`pivot:design` §7 to §8) | A mockup of the direction |
+
+   **Watch PIVOT after every round.** Each `save_design_mockups` result ends with the watcher's exact command: run it with the Bash tool's `run_in_background` before you end the turn, and again after every feedback round (`pivot:design` §7). Without it, an approval, feedback or tweak the user sends in PIVOT never reaches you.
 
 3. **Act on the answer:**
    - **The user approves, in PIVOT or in the chat** (`pivot:design` §8). Save the direction as at least one mockup version (`save_design_mockups`; for Minor, one static version showing it is enough). Then give the user the session page's link: they press **Approve this version** there with the owner passphrase, or approve the named version in the chat, which you record with `record_chat_approval` (their words quoted exactly; a preference gets one confirming question first).
@@ -181,7 +183,7 @@ If the write tools fail or the connection is read-only, say so in one line and s
 
 **Slop check** (Minor and Major): always run `pivot:design` §10's slop check on the changed files and the after screenshots. That is the detector when `impeccable` is installed, the checklist, and for Major the critique. It runs whatever the specialist checkpoint said.
 
-**Specialist audits** (the QA checkpoint, then `specialists.md`): Major gets the `qa` skill's audit (default `impeccable`) through `pivot:specialist`; other audits are optional additions at the Minor and Major levels. They never replace these checks. Report their functional and aesthetic findings separately. Pre-existing or out-of-scope findings are follow-ups, not deviations (`pivot:design` §10).
+**Specialist audits** (the QA checkpoint, then `specialists.md`): Major gets the session's `qa` skill's audit through `pivot:specialist`; other audits are optional additions at the Minor and Major levels. They never replace these checks. Report their functional and aesthetic findings separately. Pre-existing or out-of-scope findings are follow-ups, not deviations (`pivot:design` §10).
 
 **Small fix: minimal.** Check the changed thing where it's used, at the widths it affects, and that nothing next to it moved. No screenshot matrix, no session.
 

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { appOutdated, missingAppFeatures, REQUIRED_APP_FEATURES, UPDATE_APP } from "@pivot/mcp-tools/app-compat";
 import type { MotionTrack } from "@pivot/core/motion-track";
 import type { ImagePart, PageSlices } from "@pivot/mcp-tools/images";
@@ -9,7 +10,7 @@ import {
   type MyDesignUploadInput,
   type PivotSource,
   type PivotWriter,
-  type SkillSyncResult,
+  type SessionStackInput,
 } from "@pivot/mcp-tools/source";
 import type { ApiFeature } from "@pivot/core/capabilities";
 import type {
@@ -30,9 +31,7 @@ import type {
   SourceCategory,
   TagDTO,
   UiSettings,
-  ResolvedStackDTO,
   SessionStackDTO,
-  StackRoles,
 } from "@pivot/core/types";
 
 /**
@@ -46,6 +45,22 @@ function readToken() {
     return fs.readFileSync(path.join(dir, "api-token"), "utf8").trim();
   } catch {
     return "";
+  }
+}
+
+/**
+ * The design skill's decision watcher, found from this file: plugin/server/server.js sits two folders from
+ * plugin/skills, apps/mcp/dist/server.js four. Undefined when neither is there (the tools then name it by the skill).
+ */
+function findDecisionWatcher(): string | undefined {
+  try {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    return [
+      path.join(here, "../skills/design/scripts/wait-for-decision.mjs"),
+      path.join(here, "../../../plugin/skills/design/scripts/wait-for-decision.mjs"),
+    ].find((p) => fs.existsSync(p));
+  } catch {
+    return undefined;
   }
 }
 
@@ -63,6 +78,8 @@ export class HttpSource implements PivotSource, PivotWriter {
   get appUrl() {
     return this.base;
   }
+
+  readonly decisionWatcher = findDecisionWatcher();
 
   private unreachable() {
     return new ToolError(
@@ -266,28 +283,8 @@ export class HttpSource implements PivotSource, PivotWriter {
     return { data: Buffer.from(await res.arrayBuffer()), mimeType: res.headers.get("content-type") ?? "image/webp" };
   }
 
-  async designStack(q: { targetProject?: string; sessionId?: string }) {
-    await this.requireFeature("design.stack");
-    const sp = new URLSearchParams();
-    if (q.targetProject) sp.set("project", q.targetProject);
-    if (q.sessionId) sp.set("session", q.sessionId);
-    return (await this.json<ResolvedStackDTO>(`/api/design/stack?${sp}`))!;
-  }
-
-  async syncSkills(input: Parameters<NonNullable<PivotWriter["syncSkills"]>>[0]) {
-    await this.requireFeature("design.stack");
-    return this.post<SkillSyncResult>("/api/design/skills/sync", input);
-  }
-
-  async classifySkills(items: Parameters<NonNullable<PivotWriter["classifySkills"]>>[0]) {
-    await this.requireFeature("design.stack");
-    return this.post<Awaited<ReturnType<NonNullable<PivotWriter["classifySkills"]>>>>("/api/design/skills/classify", {
-      items,
-    });
-  }
-
-  async setSessionStack(sessionId: string, input: { roles: StackRoles; userWords: string }) {
-    await this.requireFeature("design.stack");
+  async setSessionStack(sessionId: string, input: SessionStackInput) {
+    await this.requireFeature("design.session-stack");
     return this.post<SessionStackDTO>(`/api/design/sessions/${encodeURIComponent(sessionId)}/stack`, input, "PUT");
   }
 
