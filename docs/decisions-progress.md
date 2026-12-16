@@ -2,6 +2,18 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Session ID on the page, and a watcher after every round (2026-12-16)
+
+The owner asked for the session's id with a copy button, to point an agent back at a session, and reported that the agent didn't see what they did in PIVOT. The transcripts showed why: after a few rounds, a compacted context or in a redesign, the agent saved mockups without starting `wait-for-decision.mjs`, so nothing woke it (session `9a05593a`: rounds at 07:25 and 07:39 with no watcher; the owner had to ask "check feedback on pivot???").
+
+- Status: Done (branch `feat/session-id-and-watcher`, on top of `feat/drop-design-stack`)
+- Existing functionality reused: `copyText`, the summary list and More actions menu of `design-session.tsx`; `wait-for-decision.mjs` unchanged.
+- Files changed: `apps/web/src/components/design-session.tsx` (Session ID row with a copy button, Copy session ID in More actions); `packages/mcp-tools` (`watchLine`: `save_design_mockups` ends with the watcher's exact command, `get_design_session` repeats it while a round waits with no open feedback; `decisionWatcher` on the source); `apps/mcp/src/http-source.ts` (finds the script beside the server); `plugin/skills/design/SKILL.md`, `feedback.md`, `plugin/skills/redesign/SKILL.md` (start it after every round); SPEC and DESIGN.md.
+- Checks run and results: `pnpm check` passes (core 384, mcp-tools 407, cli 22, extension 12).
+- Manual verification: scratch PIVOT: the built `plugin/server/server.js` prints `node "…/plugin/skills/design/scripts/wait-for-decision.mjs" <id> --url http://127.0.0.1:4400` for an exploring session and nothing when feedback is open; that command exits with `timeout` and with the open `feedback`; the summary shows Session ID with its copy button and More actions has Copy session ID (the app's built-in browser refuses clipboard writes for every page, so the copy itself shows the blocked toast there).
+- Remaining issues: the agent still has to run the command; the tools now say it every round instead of once in the skill.
+- Next step: release with 0.11.0.
+
 ## Skills chosen per session, no design stack (2026-12-15)
 
 The owner decided (2026-12-15) to drop the design stack: no default or project stack and no skill sync or labels. Claude chooses each design session's skills from the kind of interface and what is installed, recommends them with one or two alternatives at the options checkpoint, and the user picks. The roles and the risk rules stay. The old tables are dropped by migration, as the owner chose.

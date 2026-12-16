@@ -117,7 +117,7 @@ No library search unless the user asks for references (then switch to path A).
    - the project decisions it keeps (§1 step 5);
    - its impact.
 3. **Save** it as `initial` (§4 step 1).
-4. **Mockup:** for a Major change, follow `pivot:design` §7: 2–3 directions when the look is open (4–5 only when broad exploration helps), or one when the direction is already settled. Save them to the session in PIVOT either way and start the watcher, so the user can approve there.
+4. **Mockup:** for a Major change, follow `pivot:design` §7: 2–3 directions when the look is open (4–5 only when broad exploration helps), or one when the direction is already settled. Save them to the session in PIVOT either way and start the watcher, so the user can approve there (§4 step 2).
 5. **Ask and wait** as §4 says.
 6. **Build** (§5) and **check** (§6).
 
@@ -135,6 +135,8 @@ Small fixes get no session and no approval step. Minor and Major changes follow 
    | ----- | ------------------------------------------------------------- | ------------------------- |
    | Minor | The brief and the direction                                   | The direction             |
    | Major | The brief and mockups, before/after (`pivot:design` §7 to §8) | A mockup of the direction |
+
+   **Watch PIVOT after every round.** Each `save_design_mockups` result ends with the watcher's exact command: run it with the Bash tool's `run_in_background` before you end the turn, and again after every feedback round (`pivot:design` §7). Without it, an approval, feedback or tweak the user sends in PIVOT never reaches you.
 
 3. **Act on the answer:**
    - **The user approves, in PIVOT or in the chat** (`pivot:design` §8). Save the direction as at least one mockup version (`save_design_mockups`; for Minor, one static version showing it is enough). Then give the user the session page's link: they press **Approve this version** there with the owner passphrase, or approve the named version in the chat, which you record with `record_chat_approval` (their words quoted exactly; a preference gets one confirming question first).

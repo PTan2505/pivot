@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { appOutdated, missingAppFeatures, REQUIRED_APP_FEATURES, UPDATE_APP } from "@pivot/mcp-tools/app-compat";
 import type { MotionTrack } from "@pivot/core/motion-track";
 import type { ImagePart, PageSlices } from "@pivot/mcp-tools/images";
@@ -47,6 +48,22 @@ function readToken() {
   }
 }
 
+/**
+ * The design skill's decision watcher, found from this file: plugin/server/server.js sits two folders from
+ * plugin/skills, apps/mcp/dist/server.js four. Undefined when neither is there (the tools then name it by the skill).
+ */
+function findDecisionWatcher(): string | undefined {
+  try {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    return [
+      path.join(here, "../skills/design/scripts/wait-for-decision.mjs"),
+      path.join(here, "../../../plugin/skills/design/scripts/wait-for-decision.mjs"),
+    ].find((p) => fs.existsSync(p));
+  } catch {
+    return undefined;
+  }
+}
+
 const featuresOf = (caps: unknown) => {
   const listed = (caps as { features?: unknown } | null)?.features;
   return new Set(Array.isArray(listed) ? listed.filter((f): f is string => typeof f === "string") : []);
@@ -61,6 +78,8 @@ export class HttpSource implements PivotSource, PivotWriter {
   get appUrl() {
     return this.base;
   }
+
+  readonly decisionWatcher = findDecisionWatcher();
 
   private unreachable() {
     return new ToolError(

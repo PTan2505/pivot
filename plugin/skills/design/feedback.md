@@ -41,7 +41,7 @@ Give every item (a text, or one pin) one of three kinds before you design anythi
 - **Say what changed, item by item,** on each version's labels and in the chat, naming the element for an element note: "Note 1 on a.btn “Go Pro”: outline style, 1.5px ink border, no fill. Note 2 (spot, hero spacing): 96px → 64px above the title. Note 3 (accent): style change, see DESIGN.md". Describe it as `pivot:design` §7 says, from the rest state, with measures.
 - **Keep an element findable:** in the revised version, keep the element's tag and classes when you restyle it, so the user's next note on it lands on the same thing; say so when you replace it with another element.
 - **A style change** comes with the round as `designSystemChange: { summary, markdown }` (below), and the round's versions are already built with it.
-- Save with `save_design_mockups` (the same rules as §7: files, sizes, interactive versions), restart the watcher in the background, and end the turn with the link, the changes item by item, and, when there is one, the DESIGN.md change and the line: approving a version of this round also writes this change into `<project>/DESIGN.md`.
+- Save with `save_design_mockups` (the same rules as §7: files, sizes, interactive versions), restart the watcher in the background (the command is at the end of the save's result: a new round needs a new watcher), and end the turn with the link, the changes item by item, and, when there is one, the DESIGN.md change and the line: approving a version of this round also writes this change into `<project>/DESIGN.md`.
 
 ## 5. The DESIGN.md change
 

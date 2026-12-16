@@ -213,6 +213,11 @@ export interface PivotWriter {
   /** Where the user opens PIVOT, for links to a session page. */
   readonly appUrl?: string;
   /**
+   * Absolute path of the design skill's wait-for-decision.mjs beside this server, when it is there (the plugin, or a
+   * PIVOT checkout), so the tools can give the agent the exact command that watches a session.
+   */
+  readonly decisionWatcher?: string;
+  /**
    * Records a session's QA report while it is building; the app refuses "done" from an agent without one. Optional, so
    * an older app makes the tool say so.
    */
