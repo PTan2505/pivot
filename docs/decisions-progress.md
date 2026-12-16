@@ -2,6 +2,18 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Mockups at their true size on the session page (2026-12-16)
+
+The owner saw mockups smaller than on a real browser. The session page's Desktop rendered a fixed 1440px page and scaled it into the ~1072px column (about 74%). The owner chose (2026-12-16): Desktop at the window's own width, on a stage as wide as the window, at 100%.
+
+- Status: Done (branch `fix/mockup-stage-true-size`)
+- Existing functionality reused: the stage `Frame` of `design-mockups.tsx`; Full screen already rendered Desktop at the window's width.
+- Files changed: `apps/web/src/components/design-mockups.tsx`; DESIGN.md (Mockups › Width, Frame); SPEC (session page Mockups section).
+- Checks run and results: `pnpm check` passes.
+- Manual verification: scratch PIVOT through Playwright: at 1512, 1280, 1024 and 375 the stage starts at x 0, the Desktop frame is the window's width at scale(1) and the page has no sideways scroll; Tablet 834 and Phone 390 are centred at 100% (scaled only at 375); resizing 1728 → 1440 → 1100 → 1920 follows the window with no console error. The app's built-in browser blocks the sandboxed mockup frame (`ERR_BLOCKED_BY_CLIENT`), so the screenshots come from Playwright.
+- Remaining issues: none.
+- Next step: none.
+
 ## Session ID on the page, and a watcher after every round (2026-12-16)
 
 The owner asked for the session's id with a copy button, to point an agent back at a session, and reported that the agent didn't see what they did in PIVOT. The transcripts showed why: after a few rounds, a compacted context or in a redesign, the agent saved mockups without starting `wait-for-decision.mjs`, so nothing woke it (session `9a05593a`: rounds at 07:25 and 07:39 with no watcher; the owner had to ask "check feedback on pivot???").
