@@ -78,40 +78,68 @@ export function useReducedMotion() {
 }
 
 /**
- * A mockup at a device width, scaled down to fit the column (never up), about 80% of the window tall and scrolling
- * inside. It is served sandboxed: no scripts, no other hosts, no access to the app.
+ * The window's layout width, without its scrollbar: the width a site renders at in this browser. Desktop renders at
+ * it, so the owner sees the version as their own browser would lay it out (margins, breakpoints), at full size.
  */
-function Frame({ mockup, width, run }: { mockup: DesignMockupDTO; width: Width; run: number }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [avail, setAvail] = useState(0);
+function useWindowWidth() {
+  const [w, setW] = useState(0);
   useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setAvail(e.contentRect.width));
-    ro.observe(el);
+    const read = () => setW(document.documentElement.clientWidth);
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(document.documentElement);
     return () => ro.disconnect();
   }, []);
-  const device = WIDTHS[width];
-  const scale = avail ? Math.min(1, avail / device) : 1;
+  return w;
+}
+
+/**
+ * A mockup on a stage as wide as the window (it leaves the page's column), about 80% of the window tall and scrolling
+ * inside. Desktop renders at the window's width at 100%; Tablet and Phone at their device width, centred, scaled down
+ * only when the window is narrower. It is served sandboxed: no scripts, no other hosts, no access to the app.
+ */
+function Frame({ mockup, width, run }: { mockup: DesignMockupDTO; width: Width; run: number }) {
+  const anchor = useRef<HTMLDivElement>(null);
+  const windowWidth = useWindowWidth();
+  // how far the page's column starts from the window's left edge, to pull the stage out to it
+  const [left, setLeft] = useState(0);
+  useLayoutEffect(() => {
+    const el = anchor.current;
+    if (!el) return;
+    const read = () => setLeft(el.getBoundingClientRect().left + window.scrollX);
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    ro.observe(document.documentElement);
+    return () => ro.disconnect();
+  }, []);
+  const device = width === "desktop" ? windowWidth : WIDTHS[width];
+  const scale = windowWidth && device ? Math.min(1, windowWidth / device) : 1;
   return (
-    <div ref={box} className="h-[80vh] overflow-hidden rounded-[14px] bg-surface">
-      {avail > 0 && (
-        <iframe
-          // a new key loads a fresh document: Replay restarts its motion with nothing left from the last run
-          key={`${mockup.id}:${run}`}
-          src={`/api/design/mockups/${mockup.id}`}
-          title={`Version ${mockup.n}: ${mockup.title}`}
-          sandbox=""
-          referrerPolicy="no-referrer"
-          className="mx-auto block origin-top-left border-0 bg-white"
-          style={{
-            width: device,
-            height: `calc(80vh / ${scale})`,
-            transform: `scale(${scale})`,
-            marginLeft: scale < 1 ? 0 : undefined,
-          }}
-        />
-      )}
+    <div ref={anchor}>
+      <div
+        className="h-[80vh] overflow-hidden bg-surface"
+        style={windowWidth ? { width: windowWidth, marginLeft: -left } : undefined}
+        data-device-width={device || undefined}
+      >
+        {windowWidth > 0 && (
+          <iframe
+            // a new key loads a fresh document: Replay restarts its motion with nothing left from the last run
+            key={`${mockup.id}:${run}`}
+            src={`/api/design/mockups/${mockup.id}`}
+            title={`Version ${mockup.n}: ${mockup.title}`}
+            sandbox=""
+            referrerPolicy="no-referrer"
+            className="mx-auto block origin-top-left border-0 bg-white"
+            style={{
+              width: device,
+              height: `calc(80vh / ${scale})`,
+              transform: `scale(${scale})`,
+              marginLeft: scale < 1 ? 0 : undefined,
+            }}
+          />
+        )}
+      </div>
     </div>
   );
 }
