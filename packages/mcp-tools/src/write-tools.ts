@@ -293,7 +293,7 @@ const mockupsInput = {
           .max(12)
           .optional()
           .describe(
-            'Up to 12 values the user may adjust on this version in PIVOT\'s full-screen view (a radius, a gap, a type size, an accent): CSS custom properties the version declares on :root and reads with var(). PIVOT shows a slider or a colour field for each and applies it live; the user sends the values they chose as feedback (get_design_session lists them as "--card-radius 14px → 20px"), and the next round bakes them into the code. Declare only values worth exploring, not every token.',
+            'Up to 12 values the user may adjust on this version in PIVOT\'s full-screen view (a radius, a gap, a type size, an accent): CSS custom properties the version declares on :root and reads with var(). PIVOT shows a slider or a colour field for each and applies it live; the user sends the values they chose as feedback (get_design_session lists them as "--card-radius 14px → 20px"), and the next round bakes them into the code. Declare 3–6 on every version by default (pivot:design §7): the values its direction leaves open, not every token. Leave them out only when the user said they do not want tweaks.',
           ),
       }),
     )
@@ -397,6 +397,9 @@ const saveDesignMockups: PivotTool<typeof mockupsInput> = {
       skipped.size ? `Not inlined: ${[...skipped].join(", ")}` : "",
       versions.some((v) => "tweaks" in v)
         ? `Tweaks: ${versions.flatMap((v, i) => ("tweaks" in v ? [`version ${i + 1} (${v.tweaks!.length})`] : [])).join(", ")}. The user adjusts them in the full-screen view and may send the values as feedback.`
+        : "",
+      versions.some((v) => !("tweaks" in v))
+        ? `No tweaks on version${versions.filter((v) => !("tweaks" in v)).length === 1 ? "" : "s"} ${versions.flatMap((v, i) => ("tweaks" in v ? [] : [i + 1])).join(", ")}: pivot:design §7 asks for 3–6 per version (a radius, a gap, a type size, an accent), so the user can try values live. Add them in the next round, unless the user said they don't want tweaks.`
         : "",
       unread.size
         ? `Tweaks the page never reads with var(), so moving them changes nothing: ${[...unread].join(", ")}. Declare them on :root and use them in the CSS.`
