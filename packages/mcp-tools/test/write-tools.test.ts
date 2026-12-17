@@ -507,6 +507,23 @@ describe("save_design_mockups", () => {
     const out = (res.content[0] as { text: string }).text;
     expect(out).toMatch(/Tweaks: version 1 \(2\)/);
     expect(out).toMatch(/never reads with var\(\).*version 1 --gap/);
+    expect(out).toMatch(/No tweaks on version 2: pivot:design §7 asks for 3–6 per version/);
+  });
+
+  it("doesn't ask for tweaks when every version has them", async () => {
+    const { source } = writerSource();
+    const html = "<style>:root{--r:14px}.c{border-radius:var(--r)}</style><div class=c></div>";
+    const tweaks = [{ name: "--r", label: "Card radius", kind: "length", min: 0, max: 32, default: 14 }];
+    const res = await runTool(tool("save_design_mockups"), source, {
+      sessionId: ID,
+      mockups: [
+        { title: "A", html, tweaks },
+        { title: "B", html, tweaks },
+      ],
+    });
+    const out = (res.content[0] as { text: string }).text;
+    expect(out).toMatch(/Tweaks: version 1 \(1\), version 2 \(1\)/);
+    expect(out).not.toMatch(/No tweaks/);
   });
 
   it("needs exactly one of path or html, an absolute path, and at most 9 versions", async () => {

@@ -2,6 +2,18 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Tweaks on every mockup version by default (2026-12-17)
+
+No session had a version with tweaks: `pivot:design` §7 made them optional, and agents never declared any. The owner asked (2026-12-17) to make them the default in the skill.
+
+- Status: Done (branch `feat/tweaks-by-default`)
+- Existing functionality reused: tweaks on mockup versions (design-quality-plan Phase 5, `save_design_mockups`' `tweaks`, the full-screen Tweaks section); the tool already named a tweak the page never reads.
+- Files changed: `plugin/skills/design/SKILL.md` §7 (3–6 tweaks per version by default, how to pick and wire them, when to leave them out, mention them in the gate-2 message); `plugin/skills/redesign/SKILL.md` (mockups carry tweaks as §7 says); `packages/mcp-tools/src/write-tools.ts` (the `tweaks` description, and a line naming the versions without tweaks); its test; `plugin/server/server.js` rebuilt; SPEC #49 and the Tweaks section; plugin 0.12.0.
+- Checks run and results: `pnpm check` passes.
+- Manual verification: the rebuilt MCP bundle's `save_design_mockups` result names the versions without tweaks (test).
+- Remaining issues: the reminder only reaches an agent once the owner updates the plugin to 0.12.0.
+- Next step: none.
+
 ## Mockups at their true size on the session page (2026-12-16)
 
 The owner saw mockups smaller than on a real browser. The session page's Desktop rendered a fixed 1440px page and scaled it into the ~1072px column (about 74%). The owner chose (2026-12-16): Desktop at the window's own width, on a stage as wide as the window, at 100%.
