@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { MAX_EDGE } from "./agent-images";
 import { elementsHtml, MAX_FULL_PAGE_HEIGHT, renderHtml, type RenderedElement } from "./capture";
-import { getDb } from "./db/client";
+import { getDb, type DB } from "./db/client";
 import { designFeedback, designMockups, designSessions } from "./db/schema";
 import { DesignError, MOCKUP_CONTENT_COLUMNS } from "./design";
 import { mockupHtml, MockupStoreError, type MockupContentRow } from "./mockup-store";
@@ -338,12 +338,11 @@ export async function addFeedback(input: {
 }
 
 /**
- * Marks feedback as answered by `round` (called when the agent saves a round with `addressesFeedback`). Every id must
- * be this session's feedback.
+ * Marks feedback as answered by `round` (called when the agent saves a round with `addressesFeedback`, in that save's
+ * transaction). Every id must be this session's feedback.
  */
-export async function markFeedbackAddressed(sessionId: string, ids: string[], round: number) {
+export async function markFeedbackAddressed(db: DB, sessionId: string, ids: string[], round: number) {
   if (!ids.length) return;
-  const db = await getDb();
   const found = await db
     .select({ id: designFeedback.id })
     .from(designFeedback)

@@ -95,6 +95,7 @@ How to run them:
 
 - **Paths and address:** this skill's folder is `${CLAUDE_SKILL_DIR}`; in [motion.md](motion.md) it is written `<skill>`. PIVOT runs at `${user_config.pivot_url}`: pass it as `--url` to this skill's scripts.
 - If the `pivot` tools aren't available, or a call returns `app_unreachable`, tell the user PIVOT isn't running (`npx pivot-studio`, or `npm start` in a PIVOT checkout) and ask whether to wait or continue **without references**. If they continue, say plainly that nothing below comes from their library.
+- `app_timeout` is different: PIVOT is running but slow, and a write may still be saved. Don't tell the user to start PIVOT, don't report the write as lost and don't switch to a fallback. Wait a moment, then look (`get_design_session`) before sending it again; saving the same set of mockups again returns the round already saved. Only if it keeps timing out, tell the user PIVOT is slow and ask how to go on.
 - Read the **target project's** design system first: `DESIGN.md`, `CLAUDE.md`, token or theme files, existing components. References inform structure and hierarchy; the project's own tokens, type and components decide how it looks.
 - **No `DESIGN.md`, and no other design-system document?** Draft one from the code, show it, and write it into the project only if the user says yes: [design-md.md](design-md.md). Not for a small fix, and at most once per session.
 

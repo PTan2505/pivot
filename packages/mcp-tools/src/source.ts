@@ -277,7 +277,10 @@ export type ToolErrorCode =
   | "not_found"
   | "invalid_input"
   | "invalid_cursor"
+  /** Nothing answers at the app's address: it has to be started. */
   | "app_unreachable"
+  /** The app is running but didn't answer in time. A write may still be saved: look before sending it again. */
+  | "app_timeout"
   /** The app answers but is older than this MCP server: it lacks a feature the tools need. */
   | "app_outdated"
   | "no_images"

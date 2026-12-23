@@ -40545,6 +40545,15 @@ var featuresOf = (caps) => {
   const listed = caps?.features;
   return new Set(Array.isArray(listed) ? listed.filter((f) => typeof f === "string") : []);
 };
+var CHECK_TIMEOUT_MS = 5e3;
+var CALL_TIMEOUT_MS = 2e4;
+function uploadTimeoutMs(bytes) {
+  return Math.min(24e4, 6e4 + Math.ceil(bytes / (1024 * 1024)) * 1e4);
+}
+var isTimeout = (err) => err?.name === "TimeoutError";
+var NOTHING_SENT = "Nothing was sent to it yet: try again in a moment.";
+var STILL_WORKING = "It is still working on this, and the change may already be saved: don't start PIVOT again, and don't report it as not saved.";
+var LOOK_FIRST = "Wait a moment and look at what PIVOT holds before you send it again.";
 var HttpSource = class {
   constructor(base = (process.env.PIVOT_URL ?? "http://127.0.0.1:4321").replace(/\/+$/, "")) {
     this.base = base;
@@ -40560,8 +40569,19 @@ var HttpSource = class {
       `PIVOT isn't answering at ${this.base}. Start it with \`npx pivot-studio\` (or \`npm start\` in a PIVOT checkout), then try again.`
     );
   }
+  /** The error for a request that got no answer: the app is slow (`app_timeout`) or not there (`app_unreachable`). */
+  noAnswer(err, timeoutMs, outcome) {
+    if (!isTimeout(err)) return this.unreachable();
+    return new ToolError(
+      "app_timeout",
+      `PIVOT at ${this.base} is running but didn't answer within ${timeoutMs / 1e3} seconds: its database or storage may be slow. ${outcome}`
+    );
+  }
   /** Set once the app has shown every feature the tools need; checked again after a failure, so an update is seen. */
   compatible = false;
+  capabilities() {
+    return fetch(`${this.base}/api/capabilities`, { signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) });
+  }
   /**
    * Refuses to call an app older than this server (`app_outdated`), instead of letting its missing routes look like
    * missing items. An answer that isn't clear (a server error) doesn't block the call.
@@ -40570,9 +40590,9 @@ var HttpSource = class {
     if (this.compatible) return;
     let res;
     try {
-      res = await fetch(`${this.base}/api/capabilities`, { signal: AbortSignal.timeout(5e3) });
-    } catch {
-      throw this.unreachable();
+      res = await this.capabilities();
+    } catch (err) {
+      throw this.noAnswer(err, CHECK_TIMEOUT_MS, NOTHING_SENT);
     }
     if (res.status === 404) throw appOutdated(this.base, REQUIRED_APP_FEATURES);
     if (!res.ok) return;
@@ -40592,24 +40612,25 @@ var HttpSource = class {
     await this.checkApp();
     if (this.features.has(feature)) return;
     try {
-      const res = await fetch(`${this.base}/api/capabilities`, { signal: AbortSignal.timeout(5e3) });
+      const res = await this.capabilities();
       if (res.ok) this.features = featuresOf(await res.json().catch(() => null));
-    } catch {
-      throw this.unreachable();
+    } catch (err) {
+      throw this.noAnswer(err, CHECK_TIMEOUT_MS, NOTHING_SENT);
     }
     if (!this.features.has(feature)) throw appOutdated(this.base, [feature]);
   }
-  async call(pathAndQuery, init = {}) {
+  async call(pathAndQuery, init = {}, { timeoutMs = CALL_TIMEOUT_MS, afterTimeout = LOOK_FIRST } = {}) {
     await this.checkApp();
     let res;
     try {
       res = await fetch(`${this.base}${pathAndQuery}`, {
         ...init,
         headers: { ...init.headers, ...this.token ? { authorization: `Bearer ${this.token}` } : {} },
-        signal: AbortSignal.timeout(2e4)
+        signal: AbortSignal.timeout(timeoutMs)
       });
-    } catch {
-      throw this.unreachable();
+    } catch (err) {
+      const write = (init.method ?? "GET") !== "GET";
+      throw this.noAnswer(err, timeoutMs, write ? `${STILL_WORKING} ${afterTimeout}` : "Try again in a moment.");
     }
     if (res.status === 403) {
       throw new ToolError(
@@ -40676,12 +40697,12 @@ var HttpSource = class {
   async listSources() {
     return await this.json("/api/resources?type=source") ?? [];
   }
-  async post(path5, body, method = "POST") {
-    const res = await this.call(path5, {
-      method,
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body)
-    });
+  async post(path5, body, method = "POST", opts) {
+    const res = await this.call(
+      path5,
+      { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) },
+      opts
+    );
     if (!res) throw new ToolError("not_found", "PIVOT has no such item.");
     return await res.json();
   }
@@ -40701,7 +40722,12 @@ var HttpSource = class {
     if (input2.mockups.some((m) => m.tweaks?.length)) await this.requireFeature("design.tweaks");
     return this.post(
       `/api/design/sessions/${encodeURIComponent(sessionId)}/mockups`,
-      input2
+      input2,
+      "POST",
+      {
+        timeoutMs: uploadTimeoutMs(input2.mockups.reduce((sum, m) => sum + Buffer.byteLength(m.html), 0)),
+        afterTimeout: "Wait a moment, then call get_design_session: the round is listed there once it is saved. Or save the same set again: PIVOT returns the round it already has instead of adding a second one."
+      }
     );
   }
   proposeReferences(sessionId, candidates) {
@@ -40812,7 +40838,11 @@ var HttpSource = class {
     form.set("role", upload.role);
     if (upload.path) form.set("path", upload.path);
     if (upload.viewport) form.set("viewport", upload.viewport);
-    const res = await this.call(`/api/my-designs/${encodeURIComponent(id)}/assets`, { method: "POST", body: form });
+    const res = await this.call(
+      `/api/my-designs/${encodeURIComponent(id)}/assets`,
+      { method: "POST", body: form },
+      { timeoutMs: uploadTimeoutMs(upload.data.byteLength) }
+    );
     if (!res) throw new ToolError("not_found", "There is no saved design with that id.");
     return await res.json();
   }
