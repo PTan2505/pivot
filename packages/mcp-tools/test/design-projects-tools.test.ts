@@ -13,6 +13,10 @@ const SID = "11111111-2222-4333-8444-555555555555";
 const tool = (name: string) => WRITE_TOOLS.find((t) => t.name === name)!;
 const t = (r: { content: { type: string; text?: string }[] }) => r.content.map((c) => c.text ?? "").join("\n");
 
+// A git hook in a worktree (pre-push runs these tests) sets GIT_DIR: with it, the `git init` below would write into the
+// real repository's config instead of the temporary folder.
+for (const name of Object.keys(process.env)) if (name.startsWith("GIT_")) delete process.env[name];
+
 let tmp: string;
 let viliha: string;
 
