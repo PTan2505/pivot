@@ -3,6 +3,7 @@ import path from "node:path";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { dataDir, databaseMode, paths } from "../config";
 import { NEON_POOL } from "./connection";
+import { clearReadCache, trackWrites } from "./read-cache";
 import * as schema from "./schema";
 
 export type DB = PgDatabase<PgQueryResultHKT, typeof schema>;
@@ -72,7 +73,7 @@ async function open(): Promise<DB> {
     const db = drizzle(client, { schema });
     await migrate(db, { migrationsFolder });
     state.close = () => client.end();
-    return db as unknown as DB;
+    return trackWrites(db as unknown as DB);
   }
 
   acquireLocalLock();
@@ -83,7 +84,7 @@ async function open(): Promise<DB> {
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder });
   state.close = () => client.close();
-  return db as unknown as DB;
+  return trackWrites(db as unknown as DB);
 }
 
 export function getDb(): Promise<DB> {
@@ -100,6 +101,7 @@ export async function closeDb() {
   await state.close?.();
   state.promise = undefined;
   state.close = undefined;
+  clearReadCache();
 }
 
 export { schema };

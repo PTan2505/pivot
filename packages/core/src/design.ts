@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { getDb, type DB } from "./db/client";
+import { cachedRead } from "./db/read-cache";
 import {
   designDecisions,
   designMockups,
@@ -678,6 +679,18 @@ export async function getDesignSession(id: string): Promise<DesignSessionDetailD
     ).map(roundDTO),
   };
 }
+
+/**
+ * `getDesignSession` for what asks again every few seconds (the session's page, the agent's watcher): answered from
+ * memory until PIVOT writes to its database, so waiting for the owner doesn't keep a serverless Postgres awake. An
+ * approval that shows as changed is read again each time: its stored files may only have been out of reach.
+ */
+export const watchDesignSession = (id: string) =>
+  cachedRead(
+    `design-session:${id}`,
+    () => getDesignSession(id),
+    (s) => s.decisions.every((d) => d.binding?.status !== "changed"),
+  );
 
 function roundDTO(r: typeof designRounds.$inferSelect): DesignRoundDTO {
   return {
