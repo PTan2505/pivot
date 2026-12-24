@@ -26,6 +26,18 @@ The owner didn't want the full-width stage of 2026-12-16: they had asked for the
 - Remaining issues: a browser zoom other than 100% on PIVOT makes the estimated height a little off (the width stays right).
 - Next step: none.
 
+## A slow save of mockups is no longer reported as "PIVOT isn't running" (2026-12-23)
+
+`save_design_mockups` answered `app_unreachable` twice for rounds of about 4.5 MB while PIVOT was running on a slow database connection: the MCP server gave up after 20 seconds, and PIVOT stored the round anyway. A retry sent meanwhile failed on `design_mockups_version_idx` (23505).
+
+- Status: Done (branch `fix/mockup-save-timeout`)
+- Existing functionality reused: the round digest that already made one-after-the-other saves return the same round; the tools' error codes; the fake app of `app-compat.test.ts`.
+- Files changed: `apps/mcp/src/http-source.ts` (`app_timeout`, upload timeouts by size), `packages/mcp-tools/src/source.ts` (the code), `packages/core/src/design.ts` and `design-feedback.ts` (a round is added in one transaction, one save at a time per session); `plugin/skills/design/SKILL.md` (what to do on `app_timeout`); `plugin/server/server.js`; SPEC §10 and §15, `apps/mcp/README.md`.
+- Checks run and results: `pnpm check` and `pnpm plugin:validate` pass. New tests: the timeout messages and upload timeouts (`packages/mcp-tools/test/http-timeout.test.ts`), overlapping saves on PGlite (`design.test.ts`) and on a real PostgreSQL server with several connections (`clock-skew.pg.test.ts`), and a save that fails halfway. The overlap tests and the halfway one fail on the code before this change.
+- Manual verification: scratch PIVOT with the rebuilt `plugin/server/server.js`: two MCP servers saving the same 9 versions of 2 MB at once both got round 1 with the same ids, one as created; with the app frozen (SIGSTOP), a write answered `app_timeout` after 20 seconds and a new server's first call after 5.
+- Remaining issues: agents see the new error once the plugin is updated to 0.13.0; the overlapping-save fix needs PIVOT 0.12.0. Not tried against the real Neon and R2.
+- Next step: none.
+
 ## Tweaks on every mockup version by default (2026-12-17)
 
 No session had a version with tweaks: `pivot:design` §7 made them optional, and agents never declared any. The owner asked (2026-12-17) to make them the default in the skill.

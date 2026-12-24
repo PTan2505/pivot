@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { getDb } from "./db/client";
+import { getDb, type DB } from "./db/client";
 import {
   designDecisions,
   designMockups,
@@ -695,7 +695,8 @@ export const MOCKUP_LIMITS = { versions: 9, bytes: 2 * 1024 * 1024, title: 120 }
 
 /**
  * Saves a round of mockup versions while the session is exploring (a new direction or a major change). Each call is a
- * new round; the same titles and HTML again return the round already saved. The HTML must be self-contained: it is
+ * new round; the same titles and HTML again return the round already saved, also while the first save is still running.
+ * The HTML must be self-contained: it is
  * served sandboxed, without scripts or other hosts.
  */
 export async function saveDesignMockups(input: {
@@ -752,23 +753,12 @@ export async function saveDesignMockups(input: {
     // and the versions' tweaks, only when one has any
     .update(tweaks.some((t) => t.length) ? JSON.stringify({ tweaks }) : "")
     .digest("hex");
-  const same = await db
-    .select({ id: designMockups.id, round: designMockups.round })
-    .from(designMockups)
-    .where(and(eq(designMockups.sessionId, input.sessionId), eq(designMockups.roundDigest, digest)))
-    .orderBy(asc(designMockups.n));
-  if (same.length) return { round: same[0].round, ids: same.map((r) => r.id), created: false };
+  const same = await savedRound(db, input.sessionId, digest);
+  if (same) return same;
   if (s.status !== "exploring")
     throw new DesignError(
       `The session is ${s.status}. Mockups are saved while a direction is explored: a new brief, or a major change after approval.`,
     );
-  const [last] = await db
-    .select({ round: designMockups.round })
-    .from(designMockups)
-    .where(eq(designMockups.sessionId, input.sessionId))
-    .orderBy(desc(designMockups.round))
-    .limit(1);
-  const round = (last?.round ?? 0) + 1;
   const feedback = await import("./design-feedback");
   await feedback.checkFeedbackIds(input.sessionId, addresses);
   let snapshotId = input.snapshotId ?? null;
@@ -791,37 +781,70 @@ export async function saveDesignMockups(input: {
       }),
     );
   }
-  const rows = await db
-    .insert(designMockups)
-    .values(
-      mockups.map((m, i) => ({
+  // The uploads above can take a minute, and an agent that stopped waiting may have sent the same set again meanwhile.
+  // Rounds of a session are therefore added one save at a time, and each looks again for its set once it is its turn.
+  return db.transaction(async (tx) => {
+    await lockRounds(tx, input.sessionId);
+    const saved = await savedRound(tx, input.sessionId, digest);
+    if (saved) return saved;
+    const [last] = await tx
+      .select({ round: designMockups.round })
+      .from(designMockups)
+      .where(eq(designMockups.sessionId, input.sessionId))
+      .orderBy(desc(designMockups.round))
+      .limit(1);
+    const round = (last?.round ?? 0) + 1;
+    const rows = await tx
+      .insert(designMockups)
+      .values(
+        mockups.map((m, i) => ({
+          sessionId: input.sessionId,
+          snapshotId,
+          round,
+          n: i + 1,
+          title: m.title.trim(),
+          html: stored[i] ? null : m.html,
+          ...(stored[i] ?? {}),
+          interactive: m.interactive === true,
+          tweaks: tweaks[i],
+          digest: mockupDigest(m.html, m.interactive === true),
+          roundDigest: digest,
+        })),
+      )
+      .returning({ id: designMockups.id });
+    if (addresses.length || change) {
+      await tx.insert(designRounds).values({
         sessionId: input.sessionId,
-        snapshotId,
         round,
-        n: i + 1,
-        title: m.title.trim(),
-        html: stored[i] ? null : m.html,
-        ...(stored[i] ?? {}),
-        interactive: m.interactive === true,
-        tweaks: tweaks[i],
-        digest: mockupDigest(m.html, m.interactive === true),
-        roundDigest: digest,
-      })),
-    )
-    .returning({ id: designMockups.id });
-  if (addresses.length || change) {
-    await db.insert(designRounds).values({
-      sessionId: input.sessionId,
-      round,
-      addressesFeedback: addresses,
-      designSystemSummary: change?.summary ?? null,
-      designSystemMarkdown: change?.markdown ?? null,
-      designSystemDigest: changeDigest,
-    });
-    await feedback.markFeedbackAddressed(input.sessionId, addresses, round);
-  }
-  await touch(input.sessionId);
-  return { round, ids: rows.map((r) => r.id), created: true };
+        addressesFeedback: addresses,
+        designSystemSummary: change?.summary ?? null,
+        designSystemMarkdown: change?.markdown ?? null,
+        designSystemDigest: changeDigest,
+      });
+      await feedback.markFeedbackAddressed(tx, input.sessionId, addresses, round);
+    }
+    await tx.update(designSessions).set({ updatedAt: new Date() }).where(eq(designSessions.id, input.sessionId));
+    return { round, ids: rows.map((r) => r.id), created: true };
+  });
+}
+
+/** The round a session already has for this set of mockups, by its round digest. */
+async function savedRound(db: DB, sessionId: string, roundDigest: string) {
+  const rows = await db
+    .select({ id: designMockups.id, round: designMockups.round })
+    .from(designMockups)
+    .where(and(eq(designMockups.sessionId, sessionId), eq(designMockups.roundDigest, roundDigest)))
+    .orderBy(asc(designMockups.n));
+  return rows.length ? { round: rows[0].round, ids: rows.map((r) => r.id), created: false } : null;
+}
+
+/**
+ * Makes the session's other mockup saves wait until this transaction ends; nothing else is blocked. If the connection
+ * dies on the way, the server ends the transaction after a minute, so the lock can't outlive it for long.
+ */
+async function lockRounds(tx: DB, sessionId: string) {
+  await tx.execute(sql`select set_config('idle_in_transaction_session_timeout', '60000', true)`);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`pivot:mockup-rounds:${sessionId}`}, 0))`);
 }
 
 /** One mockup's HTML, for the sandboxed route. */

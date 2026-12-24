@@ -149,6 +149,52 @@ describe("design sessions", () => {
   });
 });
 
+describe("mockup saves that overlap (an agent that stopped waiting and sent the round again)", () => {
+  const session = async (title: string) =>
+    (await design.saveDesignBrief({ title, milestone: "initial", markdown: `## ${title}` })).sessionId;
+  const set = (name: string) => [
+    { title: `${name} one`, html: `<p>${name} 1</p>` },
+    { title: `${name} two`, html: `<p>${name} 2</p>` },
+  ];
+
+  it("identical saves all return the one round, whichever comes first", async () => {
+    const sessionId = await session("Overlap");
+    const saves = await Promise.all([1, 2, 3].map(() => design.saveDesignMockups({ sessionId, mockups: set("same") })));
+    expect(saves.filter((s) => s.created)).toHaveLength(1);
+    for (const s of saves) expect(s).toMatchObject({ round: 1, ids: saves[0].ids });
+    expect((await design.getDesignSession(sessionId))!.mockups.map((m) => [m.round, m.n])).toEqual([
+      [1, 1],
+      [1, 2],
+    ]);
+  });
+
+  it("different sets each get their own round", async () => {
+    const sessionId = await session("Overlap, different");
+    const saves = await Promise.all(
+      ["a", "b", "c"].map((n) => design.saveDesignMockups({ sessionId, mockups: set(n) })),
+    );
+    expect(saves.map((s) => s.created)).toEqual([true, true, true]);
+    expect(saves.map((s) => s.round).sort()).toEqual([1, 2, 3]);
+  });
+
+  it("a save that fails halfway leaves no round behind, so saving again stores all of it", async () => {
+    const sessionId = await session("Halfway");
+    const { sql } = await import("drizzle-orm");
+    const conn = await db.getDb();
+    const change = { summary: "Rounder", markdown: "## Radius" };
+    const input = { sessionId, mockups: set("half"), designSystemChange: change };
+    await conn.execute(sql`alter table design_rounds rename to design_rounds_away`);
+    try {
+      await expect(design.saveDesignMockups(input)).rejects.toThrow();
+    } finally {
+      await conn.execute(sql`alter table design_rounds_away rename to design_rounds`);
+    }
+    expect((await design.getDesignSession(sessionId))!.mockups).toEqual([]);
+    expect(await design.saveDesignMockups(input)).toMatchObject({ round: 1, created: true });
+    expect((await design.getDesignSession(sessionId))!.rounds[0].designSystemChange).toMatchObject(change);
+  });
+});
+
 describe("approvals are bound to the exact mockup content", () => {
   const exploring = async (title: string, versions: { title: string; html: string }[]) => {
     const { sessionId } = await design.saveDesignBrief({ title, milestone: "initial", markdown: `## ${title}` });
