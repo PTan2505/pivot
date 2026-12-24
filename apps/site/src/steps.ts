@@ -9,11 +9,11 @@ export const STEPS = [
   { id: "build", n: 8, name: "Build" },
 ] as const;
 
-export type Look = "kiln" | "edit" | "brut";
+export type Look = "slate" | "edit" | "brut";
 export const LOOKS: { id: Look; name: string }[] = [
   { id: "edit", name: "Editorial" },
   { id: "brut", name: "Brutalist" },
-  { id: "kiln", name: "The Kiln" },
+  { id: "slate", name: "Slate & Mint" },
 ];
 
 /** Puts a look on the page; colours ease for 0.7 s. */

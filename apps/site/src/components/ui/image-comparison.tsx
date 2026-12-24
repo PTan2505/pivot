@@ -49,23 +49,23 @@ export function ImageComparison({ play }: { play: number }) {
     >
       <MiniPage look="edit" className="absolute inset-0" />
       <motion.div className="absolute inset-0" style={{ clipPath: clip }}>
-        <MiniPage look="kiln" className="absolute inset-0" />
+        <MiniPage look="slate" className="absolute inset-0" />
       </motion.div>
       <span className="absolute top-3 left-3 rounded-full bg-black/70 px-2.5 py-1 font-mono text-[11px] text-white">
         Editorial
       </span>
       <span className="absolute top-3 right-3 rounded-full bg-black/70 px-2.5 py-1 font-mono text-[11px] text-white">
-        The Kiln
+        Slate & Mint
       </span>
       <motion.div className="absolute inset-y-0 w-px bg-white" style={{ left }}>
         <button
           type="button"
           role="slider"
-          aria-label="Compare Editorial and The Kiln"
+          aria-label="Compare Editorial and Slate & Mint"
           aria-valuemin={4}
           aria-valuemax={96}
           aria-valuenow={now}
-          aria-valuetext={`${now}% The Kiln`}
+          aria-valuetext={`${now}% Slate & Mint`}
           onKeyDown={(e) => {
             sweep.current?.stop();
             if (e.key === "ArrowLeft") raw.set(Math.max(4, raw.get() - 6));

@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { PICKS } from "@/refs";
 import { LOOKS, STEPS, wearLook } from "@/steps";
 import { useActiveStep } from "@/use-active-step";
+import { ModeSwitch } from "@/components/ui/mode-switch";
 
 import { HeroWall, wrap } from "@/sections/hero";
 import { BriefCombined } from "@/sections/brief";
@@ -44,6 +45,7 @@ function Header() {
             >
               GitHub
             </a>
+            <ModeSwitch />
             <a href="#install" className="bg-btn text-on-btn rounded-full px-4 py-1.5 text-sm font-medium">
               Install
             </a>
@@ -144,7 +146,7 @@ function Versions() {
     if (reduce) return;
     const i = Math.min(2, Math.floor(p * 3));
     setActive(i);
-    wearLook(p <= 0.001 ? "kiln" : LOOKS[i].id);
+    wearLook(p <= 0.001 ? "slate" : LOOKS[i].id);
   });
   const go = (i: number) => {
     if (reduce) {

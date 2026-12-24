@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { useMap } from "@/lib/motion";
 
 /* Perspective Tunnel Hero (21st, pasted by the owner), changed for this page: page scroll drives the
-   flight (no wheel capture), local sample pages, Kiln colours, the four picks ringed in ember. */
+   flight (no wheel capture), local sample pages, the page's colours, the four picks ringed in the accent. */
 
 const CARDS = REFS.map((item, i) => {
   const golden = i * 137.5 * (Math.PI / 180);

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-look="kiln">
+<html lang="en" data-look="slate">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,7 +8,8 @@
       name="description"
       content="PIVOT gives Claude Code a design process: real references, a brief, versions you approve, then a checked build. Open source, and it runs on your machine."
     />
-    <meta name="theme-color" content="#0c0806" />
+    <meta name="theme-color" content="#101416" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta property="og:title" content="PIVOT: design the UI before Claude Code builds it" />
     <meta
       property="og:description"
@@ -30,6 +31,19 @@
     <script>
       // Before first paint: scroll-linked parts start in their opening state instead of flashing the end state.
       document.documentElement.classList.add("js");
+      // Light or dark Slate & Mint: the visitor's pick, else the system setting (ModeSwitch keeps it in sync).
+      (function () {
+        var m;
+        try {
+          m = localStorage.getItem("pivot-mode");
+        } catch (e) {}
+        if (m !== "light" && m !== "dark") m = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        document.documentElement.dataset.mode = m;
+        var c = m === "light" ? "#ffffff" : "#101416";
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (e) {
+          e.content = c;
+        });
+      })();
     </script>
   </head>
   <body>

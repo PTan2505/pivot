@@ -328,7 +328,7 @@ function Chips({ resource }: { resource: ResourceDTO }) {
   );
 }
 
-/** Feeds the pointer to the glass: the art drifts, the highlight and the ember edge follow it. */
+/** Feeds the pointer to the glass: the art drifts, the highlight and the mint edge follow it. */
 function trackPointer(e: PointerEvent<HTMLElement>) {
   const el = e.currentTarget;
   const r = el.getBoundingClientRect();

@@ -1,4 +1,4 @@
-// Renders the toolbar icons from the brand app icon (PT monogram on the kiln tile, ember seam).
+// Renders the toolbar icons from the brand app icon (PT monogram on the slate tile, mint seam).
 import { mkdirSync, readFileSync } from "node:fs";
 import sharp from "sharp";
 

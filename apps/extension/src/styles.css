@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* PIVOT design system (DESIGN.md): ember and glass. Warm black canvas, surface steps instead of borders, pill
-   controls, one ember-orange primary action. Dark only, like the web app. */
+/* PIVOT design system (DESIGN.md): Slate & Mint. A cool slate canvas, surface steps instead of borders, pill
+   controls, one mint primary action. Dark or light with the system setting, like the web app. */
 @theme {
   --font-sans: Geist, "DM Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -35,23 +35,45 @@
 
 :root {
   color-scheme: dark;
-  --canvas: #0c0806;
-  --surface: #18110d;
-  --surface-raised: #221812;
-  --divider: #33251c;
-  --ink: #fbf3ea;
-  --ink-secondary: #e0d3c7;
-  --ink-muted: #b8a596;
-  --ink-subtle: #94806f;
-  --inverse: #fbf3ea;
-  --on-inverse: #0c0806;
-  --accent-fill: #ff6a13;
-  --on-accent: #0c0806;
-  --accent-text: #ff8c42;
-  --danger: #ff6b81;
-  --success: #5ad19a;
+  --canvas: #101416;
+  --surface: #171c1f;
+  --surface-raised: #1f2629;
+  --divider: #2b3337;
+  --ink: #e2e8ea;
+  --ink-secondary: #c2cbce;
+  --ink-muted: #95a2a7;
+  --ink-subtle: #86939a;
+  --inverse: #e2e8ea;
+  --on-inverse: #101416;
+  --accent-fill: #63d0b5;
+  --on-accent: #0d1614;
+  --accent-text: #82dbc5;
+  --danger: #f07a86;
+  --success: #7bd39a;
   --warning: #ffc24a;
-  --ember: #ff6a13;
+}
+
+/* Light Slate & Mint ("clean white"), with the system setting, like the web app. */
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --canvas: #ffffff;
+    --surface: #f3f6f7;
+    --surface-raised: #e8edef;
+    --divider: #dbe2e5;
+    --ink: #172024;
+    --ink-secondary: #344247;
+    --ink-muted: #53636a;
+    --ink-subtle: #5b6b71;
+    --inverse: #172024;
+    --on-inverse: #ffffff;
+    --accent-fill: #187b66;
+    --on-accent: #ffffff;
+    --accent-text: #167361;
+    --danger: #b3313e;
+    --success: #1d754d;
+    --warning: #8a5a00;
+  }
 }
 
 body {

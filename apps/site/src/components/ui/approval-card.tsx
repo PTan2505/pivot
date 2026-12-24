@@ -28,7 +28,7 @@ export function ApprovalCard({ play, className }: { play: number; className?: st
     <div className={cn("rounded-card bg-surface p-5 sm:p-6", className)}>
       {/* One live region, mounted from the start, so the approval is announced. */}
       <p role="status" className="sr-only">
-        {approved ? "Approved: The Kiln." : ""}
+        {approved ? "Approved: Slate & Mint." : ""}
       </p>
       <AnimatePresence mode="wait" initial={false}>
         {approved ? (
@@ -41,7 +41,7 @@ export function ApprovalCard({ play, className }: { play: number; className?: st
           >
             <CircleCheck aria-hidden className="text-acc-text mt-0.5 size-6 shrink-0" />
             <div>
-              <p className="text-lg font-medium">Approved: The Kiln.</p>
+              <p className="text-lg font-medium">Approved: Slate & Mint.</p>
               <p className="text-ink2 mt-1">Claude Code starts building this version, and nothing else.</p>
               <button
                 type="button"
@@ -59,7 +59,7 @@ export function ApprovalCard({ play, className }: { play: number; className?: st
                 <CircleHelp aria-hidden className="text-ink2 size-5" />
               </span>
               <div>
-                <p className="text-lg font-medium">Approve version 3, The Kiln?</p>
+                <p className="text-lg font-medium">Approve version 3, Slate & Mint?</p>
                 <p className="text-ink2 mt-1">Claude Code builds only the version you approve.</p>
               </div>
             </div>

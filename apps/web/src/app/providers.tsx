@@ -14,9 +14,16 @@ export function Providers({ children }: { children: ReactNode }) {
         defaultOptions: { queries: { staleTime: 10_000, refetchOnWindowFocus: true, retry: 1 } },
       }),
   );
-  // PIVOT is dark only (ember and glass); next-themes stays for the `dark` class shadcn components key off.
+  // Slate & Mint, dark or light: the system setting until the owner picks one in the top bar (ModeSwitch);
+  // next-themes puts `dark` or `light` on <html>, which the tokens in globals.css and shadcn components key off.
   return (
-    <ThemeProvider attribute="class" forcedTheme="dark" disableTransitionOnChange>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      storageKey="pivot-mode"
+      disableTransitionOnChange
+    >
       <QueryClientProvider client={client}>
         <TooltipProvider delayDuration={300}>
           <UiProvider>

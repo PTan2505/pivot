@@ -6,26 +6,28 @@
 
 /* Tweaks (PIVOT full-screen view sets these on :root). */
 :root {
-  --accent: #ff6a13;
+  --accent: #63d0b5;
   --hs: 1;
   --line-at: 0.6;
   --rad-k: 20px;
 }
 
-/* The three looks. The page wears one on html[data-look]; a .lookbox wears its own. */
+/* The three looks. The page wears one on html[data-look]; a .lookbox wears its own.
+   Slate & Mint is PIVOT's own (design session 27894521): dark, and light (clean white) when
+   html[data-mode="light"], which follows the system setting until the visitor picks one. */
 :root,
-.lookbox[data-look="kiln"] {
-  --bg: #0c0806;
-  --surface: #18110d;
-  --raised: #221812;
-  --ink: #fbf3ea;
-  --ink2: #e0d3c7;
-  --muted: #b8a596;
+.lookbox[data-look="slate"] {
+  --bg: #101416;
+  --surface: #171c1f;
+  --raised: #1f2629;
+  --ink: #e2e8ea;
+  --ink2: #c2cbce;
+  --muted: #95a2a7;
   --acc: var(--accent);
-  --acc-text: #ff8c42;
-  --on-acc: #0c0806;
-  --btn: #fbf3ea;
-  --on-btn: #0c0806;
+  --acc-text: #82dbc5;
+  --on-acc: #0d1614;
+  --btn: #e2e8ea;
+  --on-btn: #101416;
   --hfont: "Geist Variable", system-ui, sans-serif;
   --hw: 500;
   --hls: -0.045em;
@@ -33,10 +35,28 @@
   --hlh: 0.94;
   --rad: var(--rad-k);
   --pill: 999px;
-  --edge: rgb(255 238 222 / 0.1);
-  --grid: rgb(255 140 66 / 0.07);
-  --dot: rgb(255 238 222 / 0.12);
+  --edge: rgb(226 232 234 / 0.1);
+  --grid: rgb(99 208 181 / 0.06);
+  --dot: rgb(226 232 234 / 0.12);
   color-scheme: dark;
+}
+html[data-mode="light"][data-look="slate"],
+html[data-mode="light"] .lookbox[data-look="slate"] {
+  --bg: #ffffff;
+  --surface: #f3f6f7;
+  --raised: #e8edef;
+  --ink: #172024;
+  --ink2: #344247;
+  --muted: #53636a;
+  --acc: #187b66;
+  --acc-text: #167361;
+  --on-acc: #ffffff;
+  --btn: #172024;
+  --on-btn: #ffffff;
+  --edge: rgb(23 32 36 / 0.12);
+  --grid: rgb(24 123 102 / 0.06);
+  --dot: rgb(23 32 36 / 0.14);
+  color-scheme: light;
 }
 html[data-look="edit"],
 .lookbox[data-look="edit"] {
@@ -46,6 +66,8 @@ html[data-look="edit"],
   --ink: #17120e;
   --ink2: #3d352e;
   --muted: #5e554c;
+  --acc: #ff6a13;
+  --on-acc: #0c0806;
   --acc-text: #a3410e;
   --btn: #17120e;
   --on-btn: #f2efe8;
@@ -68,6 +90,7 @@ html[data-look="brut"],
   --ink: #000000;
   --ink2: #1a1a1a;
   --muted: #444444;
+  --acc: #ff6a13;
   --acc-text: #b23c00;
   --on-acc: #000000;
   --btn: #000000;
@@ -237,4 +260,15 @@ html:not(.js) .track > .stick {
   to {
     transform: translateX(-50%);
   }
+}
+
+/* The mode switch shows the mode it switches to: a sun in dark mode, a moon in light mode. */
+.mode-moon {
+  display: none;
+}
+html[data-mode="light"] .mode-sun {
+  display: none;
+}
+html[data-mode="light"] .mode-moon {
+  display: block;
 }

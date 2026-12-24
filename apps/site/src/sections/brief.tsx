@@ -30,7 +30,13 @@ const LEAD =
 const NOTES = [
   { k: "Goal", v: "A developer sees PIVOT design this page, then installs it.", side: "l", y: 2, at: { x: 40, y: 34 } },
   { k: "Type", v: "Geist 500, tracking −4.5%. Geist Mono for UI.", side: "l", y: 40, at: { x: 9, y: 26 } },
-  { k: "Look", v: "The Kiln: warm black, one ember action.", side: "l", y: 76, at: { x: 15, y: 87 } },
+  {
+    k: "Look",
+    v: "Slate & Mint: cool slate, one mint action, light and dark.",
+    side: "l",
+    y: 76,
+    at: { x: 15, y: 87 },
+  },
   { k: "References", v: "Halden, Orbit, Kōen and Fern.", side: "r", y: 2, at: { x: 92, y: -6 } },
   { k: "Copy", v: "One idea per screen. Plain verbs. PIVOT’s own nouns.", side: "r", y: 52, at: { x: 52, y: 64 } },
 ] as const;
@@ -349,7 +355,7 @@ export function BriefCombined() {
           <div ref={grid} className="mt-10 grid auto-rows-[minmax(130px,auto)] grid-cols-2 gap-3 md:grid-cols-12">
             <div ref={slot} className="relative z-20 col-span-2 md:col-span-12 lg:col-span-6 lg:row-span-2">
               <motion.div data-rest style={{ x, y }} className="relative">
-                <MiniPage look="kiln" className="aspect-[16/10] rounded-[12px] ring-1 ring-[color:var(--edge)]" />
+                <MiniPage look="slate" className="aspect-[16/10] rounded-[12px] ring-1 ring-[color:var(--edge)]" />
                 {lg && (
                   <>
                     <WireOverlay locals={locals} w={w} />
@@ -404,7 +410,7 @@ export function BriefCombined() {
             <Tile i={2} progress={actB} className="col-span-1 md:col-span-6 lg:col-span-3">
               <p className="text-acc-text font-mono text-[11px]">Look</p>
               <div className="mt-3 flex gap-1.5">
-                {["#0c0806", "#18110d", "#221812", "#fbf3ea", "#ff6a13"].map((c) => (
+                {["#101416", "#1f2629", "#63d0b5", "#ffffff", "#187b66"].map((c) => (
                   <span
                     key={c}
                     className="h-12 flex-1 rounded-md ring-1 ring-[color:var(--edge)]"
@@ -412,7 +418,7 @@ export function BriefCombined() {
                   />
                 ))}
               </div>
-              <p className="text-ink2 mt-2 font-mono text-xs">The Kiln · one ember action</p>
+              <p className="text-ink2 mt-2 font-mono text-xs">Slate & Mint · light and dark</p>
             </Tile>
             <Tile i={3} progress={actB} className="col-span-1 md:col-span-4 lg:col-span-3">
               <p className="text-acc-text font-mono text-[11px]">References</p>

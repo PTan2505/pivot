@@ -180,7 +180,7 @@ function TweakRow({
           <label className="relative flex h-full flex-1 cursor-pointer items-center rounded-[8px] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent-text has-[input:focus-visible]:outline-solid">
             <span
               aria-hidden
-              className="size-[18px] shrink-0 rounded-[5px] shadow-[inset_0_0_0_1px_rgb(255_238_222/0.28)]"
+              className="size-[18px] shrink-0 rounded-[5px] shadow-[inset_0_0_0_1px_var(--glass-edge)]"
               style={{ background: current }}
             />
             <input

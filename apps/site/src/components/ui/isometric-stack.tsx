@@ -6,12 +6,14 @@ import { MiniPage } from "./mini-page";
 import { cn } from "@/lib/utils";
 import { useIsLg } from "@/lib/use-is-lg";
 
-/** Isometric Card Stack (21st, wrapcoders): three looks as panes in depth; the active one lifts forward. */
+/** Isometric Card Stack (21st, wrapcoders): three looks as panes in depth; the active one lifts forward.
+ *  Decorative (the look buttons name the versions), so hidden from screen readers; the panes behind are dimmed. */
 export function IsometricStack({ active }: { active: number }) {
   // In one column the stack sits under the copy: a shorter lift keeps the active pane off the text.
   const lift = useIsLg() ? { on: 150, step: 70 } : { on: 60, step: 30 };
   return (
     <div
+      aria-hidden
       className="relative mx-auto mt-10 aspect-[16/12] w-full max-w-[720px] lg:mt-0"
       style={{ perspective: "1800px" }}
     >

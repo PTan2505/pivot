@@ -19,10 +19,10 @@ export const DESIGN_STATUS_LABEL: Record<DesignStatus, string> = {
   abandoned: "Abandoned",
 };
 
-/** Page actions are inverse: the top bar's Add is the screen's one ember button (One Ember Rule). */
+/** Page actions are inverse: the top bar's Add is the screen's one mint button (One Accent Rule). */
 export const INVERSE = "rounded-full bg-inverse text-on-inverse hover:bg-inverse/90 hover:text-on-inverse";
 
-/** Checkboxes in these screens fill with ink, not ember. */
+/** Checkboxes in these screens fill with ink, not mint. */
 export const INK_CHECK =
   "size-[18px] rounded-[6px] border-ink-subtle data-checked:border-inverse data-checked:bg-inverse data-checked:text-on-inverse dark:data-checked:bg-inverse";
 

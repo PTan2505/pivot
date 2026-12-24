@@ -61,7 +61,7 @@ function Swatch({ hex, role }: { hex: string; role: string }) {
       {/* a hairline ring: a swatch close to the card's colour still shows its edge */}
       <span
         aria-hidden
-        className="h-11 rounded-[10px] shadow-[inset_0_0_0_1px_rgb(255_238_222/0.28)]"
+        className="h-11 rounded-[10px] shadow-[inset_0_0_0_1px_var(--glass-edge)]"
         style={{ background: hex }}
       />
       <span className="font-mono text-[12px] text-ink">{hex}</span>

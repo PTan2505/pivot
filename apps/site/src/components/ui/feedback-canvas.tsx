@@ -69,13 +69,15 @@ export function FeedbackCanvas({ play }: { play: number }) {
           >
             <div className="relative">
               <MiniPage
-                look="kiln"
+                look="slate"
                 className="aspect-[16/10] rounded-[10px] shadow-[0_30px_60px_-24px_rgb(0_0_0/0.7)] ring-1 ring-[color:var(--edge)]"
                 headClass={done ? "text-[7cqw]" : undefined}
                 leadClass={done ? "max-w-[86%]" : undefined}
                 ctaClass={done ? "font-semibold text-[2.6cqw]" : undefined}
               />
-              <span className="text-muted absolute -top-6 left-0 font-mono text-[11px]">The Kiln · round {round}</span>
+              <span className="text-muted absolute -top-6 left-0 font-mono text-[11px]">
+                Slate & Mint · round {round}
+              </span>
               {NOTES.map((note, i) => (
                 <motion.span
                   key={note.n}
