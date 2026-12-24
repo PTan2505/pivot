@@ -2,6 +2,18 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## The mockup preview is the owner's screen, scaled into the column (2026-12-24)
+
+The owner didn't want the full-width stage of 2026-12-16: they had asked for the mockup to be laid out as on their MacBook in full screen (its breakpoints, padding and element sizes), not for a preview as wide as the window.
+
+- Status: Done (branch `fix/mockup-preview-device-viewport`)
+- Existing functionality reused: the session page's `Frame` before 0.11.1 (in the column, scaled to fit); the full-screen view is unchanged.
+- Files changed: `apps/web/src/components/design-mockups.tsx` (`screenViewport`, `Frame`); DESIGN.md (Mockups › Width, Frame); SPEC (session page Mockups section).
+- Checks run and results: format check, lint, typecheck and all tests pass.
+- Manual verification: scratch PIVOT through Playwright with emulated screens of 1512 × 982, 1728 × 1117, 1920 × 1080 and a 375px phone, and a 1100px window on the 1512 screen: the frame fills the column and no more, the page has no sideways scroll or console error, and every element of the mockup has the same position, size, padding, margin and type size as the same version opened alone at that viewport.
+- Remaining issues: a browser zoom other than 100% on PIVOT makes the estimated height a little off (the width stays right).
+- Next step: none.
+
 ## A slow save of mockups is no longer reported as "PIVOT isn't running" (2026-12-23)
 
 `save_design_mockups` answered `app_unreachable` twice for rounds of about 4.5 MB while PIVOT was running on a slow database connection: the MCP server gave up after 20 seconds, and PIVOT stored the round anyway. A retry sent meanwhile failed on `design_mockups_version_idx` (23505).
