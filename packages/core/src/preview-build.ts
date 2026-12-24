@@ -14,7 +14,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { getAsset, readAssetBytes } from "./assets";
-import { buildKey, runBuildJob, runNpmInstall, type BuildJob } from "./build-page";
+import { buildKey, PAGE_TOO_BIG, runBuildJob, runNpmInstall, type BuildJob } from "./build-page";
 import { withCssVars } from "./css-vars";
 import {
   awaitCloudBuild,
@@ -162,8 +162,7 @@ async function finish(
       const ref = await buildDeps.referenceImage(from.reference).catch(() => ({ reference: undefined }));
       if (ref.reference) shots = { ...shots, reference: ref.reference };
     }
-    if (Buffer.byteLength(html) > MAX_PREVIEW_BYTES)
-      throw new PreviewError("The built preview is over 5 MB; PIVOT doesn't keep it.");
+    if (Buffer.byteLength(html) > MAX_PREVIEW_BYTES) throw new PreviewError(PAGE_TOO_BIG);
     await setComponentPreview(resourceId, html, {
       builtFrom: from.codeSha256,
       inputs: from.inputs,
@@ -263,7 +262,7 @@ async function loadComponent(resourceId: string) {
 /** What a component's build reads: its files, led by its CSS variables when it has some (`css-vars.ts`), and its dependencies. */
 const componentJob = (c: ComponentMeta): BuildJob => ({
   kind: "component",
-  files: withCssVars(c.files, c.cssVars),
+  files: withCssVars(c.files, c.cssVars, c.globalCss),
   deps: c.npmDependencies,
 });
 

@@ -95,7 +95,7 @@ These steps differ from `pivot:design`:
   - **One of the owner's saved designs** ("like my ODIN logo hero"): `search_references` with `types: ["my_design"]`, then `get_reference` and `get_reference_images` with `which: "shots"` (`pivot:design` §2 step 0).
 - **Fill gaps only:**
   - PIVOT first, the owner's own designs before the rest: `search_references` with `types: ["my_design"]`, and show a match as "Yours" at gate 1 (`pivot:design` §2 step 0 and §4). Before any general library search, call `list_facets` once per task, as `pivot:design` §2 says, and reuse its result after a resume.
-  - Then `search_external`: free providers only, never paid sources' tools, and web search only when the user asks. For a component, 21st.dev's search follows `pivot:design` §2 (look only, no code before the build).
+  - Then `search_external`: free providers only, never paid sources' tools, and web search only when the user asks. For a component, 21st.dev's search follows `pivot:design` §2 (look only, no code before the user's pick), and each picked one's original is saved as its §4 says.
   - Keep 2–4 references in all.
 - **Brief:** `pivot:design`'s shape, titled "Redesign brief", plus:
   - **Keep** and **Impact** lines (the consumers from §1);
@@ -163,7 +163,7 @@ If the write tools fail or the connection is read-only, say so in one line and s
 - **When the direction needs something the design system lacks** (a new token, variant, component or a changed global value): stop and propose it as a separate design-system change, with what else it would affect. It needs its own explicit approval (Major): a separate proposal, or a `designSystemChange` on a round, which the user approves with a version of that round ([feedback.md](../design/feedback.md) §5–§6).
 - Change only what the approval covers. Keep everything on the keep list, every state (empty, loading, error, disabled, long content, focus, reduced motion), and the scope from §1.
 - Follow the project's repo rules. List the references that shaped it in the PR description or summary (title + link).
-- **A 21st.dev component in the approved direction** is built as `pivot:design` §9 says: `get_saved_component` first, `save_component` right after a fetch, the code review before the first edit, and `save_component` again once built.
+- **A 21st.dev component in the approved direction** is built as `pivot:design` §9 says: `get_saved_component` first, 21st's original saved when PIVOT lacks it, the code review before the first edit, and `save_component` again once built.
 - **One of the owner's saved designs in the approved direction** is rebuilt exactly as `pivot:design` §9 says: `get_my_design` with `writeTo`, the stored versions installed, only import paths and token names changed, and every difference from its screenshots reported. A redesign that changes the saved design itself is new work: save it again only when the owner asks.
 - **Saving the result to My designs** happens only when the owner asks, as `pivot:design` says ([Save to My designs](../design/SKILL.md#save-a-design-to-my-designs-only-when-the-owner-asks)).
 

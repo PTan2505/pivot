@@ -1,5 +1,5 @@
 {
-  "description": "Tells Claude (and you) at session start when the PIVOT app isn't running, so the design skills don't fail halfway.",
+  "description": "Tells Claude (and you) at session start when the PIVOT app isn't running, so the design skills don't fail halfway, and saves the original of each 21st.dev component whose code Claude fetches into your PIVOT.",
   "hooks": {
     "SessionStart": [
       {
@@ -10,6 +10,19 @@
             "command": "node",
             "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/check-pivot.mjs"],
             "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__.*21st.*__(find|get_component)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/save-21st.mjs"],
+            "timeout": 30
           }
         ]
       }

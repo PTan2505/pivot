@@ -670,6 +670,66 @@ describe("gate 1: propose_references and select_references", () => {
   });
 });
 
+describe("21st.dev originals left to save (added 2026-12-24)", () => {
+  const pick = (n: number, title: string, url: string, extra: Record<string, unknown> = {}) =>
+    ({ id: `c${n}`, n, kind: "external", category: "component", resourceId: null, title, url, source: "21st.dev", why: "w", take: "", avoid: "", previewUrl: null, previewError: null, previewStatus: "none", selected: true, selectedWords: "all of them", createdAt: "", ...extra }) as never; // prettier-ignore
+  const picks = [
+    pick(1, "Chat", "https://21st.dev/@a/components/chat"),
+    pick(2, "Chat again", "https://21st.dev/community/components/a/chat/default"),
+    pick(3, "Dock", "https://21st.dev/@b/components/dock"),
+    pick(4, "Acme hero", "https://21st.dev/community/sites/acme/hero"),
+    pick(5, "Somewhere else", "https://example.com/x"),
+    pick(6, "Not picked", "https://21st.dev/@c/components/x", { selected: false }),
+  ];
+  const withSaved = (saved: string[]) => {
+    const { source } = writerSource();
+    const asked: string[] = [];
+    return {
+      asked,
+      source: {
+        ...source,
+        selectReferences: async () => ({ selected: picks.slice(0, 5) }),
+        findComponent: async (q: { pageUrl?: string }) => {
+          asked.push(q.pageUrl!);
+          return saved.some((s) => q.pageUrl!.endsWith(s)) ? ({ id: ID, type: "component", meta: {} } as never) : null;
+        },
+      },
+    };
+  };
+  const run = async (source: PivotSource) => {
+    const r = await tool("select_references").run(source, {
+      sessionId: ID,
+      numbers: [1, 2, 3, 4, 5],
+      userWords: "all",
+    });
+    return { out: (r.content[0] as { text: string }).text, data: r.structuredContent as { toSave?: { n: number }[] } };
+  };
+
+  it("select_references names each picked component PIVOT lacks, once, and says to save it without asking", async () => {
+    const { source, asked } = withSaved(["/dock"]);
+    const { out, data } = await run(source);
+    expect(asked).toEqual(["https://21st.dev/@a/components/chat", "https://21st.dev/@b/components/dock"]);
+    expect(out).toMatch(
+      /Save now, without asking the user: 1 picked 21st\.dev component isn't in PIVOT yet:\n- 1\. Chat —/,
+    );
+    expect(out).toMatch(/Never save your own adapted version/);
+    expect(out).toMatch(/Already in PIVOT, fetch nothing: 3\. Dock\./);
+    expect(out).toMatch(/kept as links only: 4\. Acme hero\./);
+    expect(data.toSave).toEqual([{ n: 1, title: "Chat", url: "https://21st.dev/@a/components/chat" }]);
+  });
+
+  it("says there is nothing to fetch once all are saved, and nothing at all without a 21st pick", async () => {
+    const { out, data } = await run(withSaved(["/dock", "/chat"]).source);
+    expect(out).not.toMatch(/Save now/);
+    expect(out).toMatch(/fetch nothing: 1\. Chat, 3\. Dock/);
+    expect(data.toSave).toEqual([]);
+    const { source } = withSaved([]);
+    const none = await run({ ...source, selectReferences: async () => ({ selected: [picks[4]] }) } as never);
+    expect(none.out).not.toMatch(/Save now|fetch nothing|links only/);
+    expect(none.data.toSave).toBeUndefined();
+  });
+});
+
 describe("record_chat_approval", () => {
   const SID = "11111111-1111-4111-8111-111111111111";
   const MID = "22222222-2222-4222-8222-222222222222";
@@ -799,7 +859,7 @@ describe("components saved with their code (save_component, get_saved_component)
     const res = await runTool(tool("save_component"), source, { ...input, description: "A ring that orbits." });
     expect(calls.at(-1)).toMatchObject({ args: [expect.objectContaining({ description: "A ring that orbits." })] });
     const t = (res.content[0] as { text: string }).text;
-    expect(t).toMatch(/No demo saved: 21st's get_component gives demoCode/);
+    expect(t).toMatch(/No demo saved: 21st gives demoCode/);
     // motion is listed; three isn't
     expect(t).toMatch(/imports npm packages its dependencies don't list: three\./);
 

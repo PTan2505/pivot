@@ -38,6 +38,8 @@ Checked on 2026-11-23 with free calls only: the 21st MCP `search` and `get_usage
 - §3 forbids: scraping or collecting data from the Marketplace by automated means without written consent; redistributing content; republishing or reusing media (images, GIFs, video previews) or metadata (titles, descriptions, tags) without written permission; copying a component elsewhere without a visible link to its page on 21st.dev; getting around technical measures that protect the content.
 - `robots.txt` says `Content-Signal: ai-train=no, search=yes, ai-input=yes` and calls agents installing components welcome.
 
+(updated 2026-12-24) The terms were updated on 2026-12-22. What PIVOT does now, and why it keeps the exact original, is in SPEC §21, "21st's original, saved by the plugin"; it replaces this plan's rule that code is fetched only when the owner asks for it.
+
 What that means here (not legal advice):
 
 - **Storing 21st's bundle (decision 2) collides with §2 and §3.** A bundle is a rendered demo page, which 21st claims as its own, and PIVOT would fetch it automatically from 21st's CDN. The same goes for copying the preview image or video into PIVOT.

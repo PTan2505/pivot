@@ -56,7 +56,8 @@ const input = (over: Record<string, unknown> = {}) => ({
   provider: "21st",
   providerId: nextId,
   name: "Orbit",
-  pageUrl: "https://21st.dev/@tester/components/orbit",
+  // one page per component: PIVOT takes two saves from one page for the same component
+  pageUrl: `https://21st.dev/@tester/components/orbit-${over.providerId ?? nextId}`,
   author: { username: "tester", name: "Test Author" },
   licence: { spdx: "MIT", source: "component_page" },
   files: [
@@ -81,7 +82,7 @@ describe("saving a component", () => {
     expect(resource).toMatchObject({
       type: "component",
       title: "Orbit",
-      sourceUrl: "https://21st.dev/@tester/components/orbit",
+      sourceUrl: `https://21st.dev/@tester/components/orbit-${nextId}`,
     });
     expect(resource.content).toBe(ORBIT);
     const m = meta(resource);
@@ -261,6 +262,126 @@ describe("saving every field 21st gives", () => {
     await expect(comps.saveComponent(input({ providerId: other, files: changed }))).rejects.toBeInstanceOf(
       comps.ComponentConflictError,
     );
+  });
+});
+
+describe("21st's original, kept whole and once (added 2026-12-24)", () => {
+  const GLOBALS = `@import "tailwindcss";
+@plugin "some-plugin";
+@theme inline { --color-brand: var(--brand); }
+:root { --brand: oklch(60% 0.2 30); --space-8: 2rem; }
+.dark { --brand: oklch(70% 0.2 30); }
+`;
+
+  it("keeps the prompt and the global stylesheet as given, reads its variables, and carries neither out", async () => {
+    const id = ++nextId;
+    const prompt = "PROMPT-MARK: copy the file into components/ui.";
+    const { resource } = await comps.saveComponent(input({ providerId: id, prompt, globalCss: GLOBALS }));
+    expect(meta(resource)).toMatchObject({
+      prompt,
+      globalCss: GLOBALS,
+      cssVars: {
+        light: { "--brand": "oklch(60% 0.2 30)", "--space-8": "2rem" },
+        dark: { "--brand": "oklch(70% 0.2 30)" },
+      },
+    });
+    const clip = await context.buildClipboardContext([resource.id]);
+    const pack = await share.createSharePackage([resource.id], { targetDir: path.join(tmp, "shares-prompt") });
+    const shared = await fs.readFile(path.join(pack.path, "share.json"), "utf8");
+    for (const out of [clip.markdown, shared]) expect(out).not.toMatch(/PROMPT-MARK|some-plugin/);
+
+    // one saved before that gets them from a later save of the same code
+    const old = ++nextId;
+    await comps.saveComponent(input({ providerId: old }));
+    const filled = await comps.saveComponent(input({ providerId: old, prompt, globalCss: GLOBALS }));
+    expect(filled.outcome).toBe("updated");
+    expect(meta(filled.resource)).toMatchObject({ prompt, globalCss: GLOBALS });
+  });
+
+  it("makes one copy: two saves at once, another demo's id, another form of the page link, other file names", async () => {
+    const id = ++nextId;
+    const both = await Promise.all([1, 2, 3].map(() => comps.saveComponent(input({ providerId: id }))));
+    expect(both.map((r) => r.outcome)).toEqual(["created", "unchanged", "unchanged"]);
+    expect(new Set(both.map((r) => r.resource.id)).size).toBe(1);
+    const [{ resource }] = both;
+
+    const otherDemo = await comps.saveComponent(
+      input({
+        providerId: ++nextId,
+        pageUrl: `https://www.21st.dev/community/components/Tester/orbit-${id}/second-demo`,
+        files: [
+          { path: "src/orbit.tsx", role: "component", language: "tsx", code: ORBIT },
+          { path: "demo/second.tsx", role: "demo", language: "tsx", code: DEMO.replace("160", "80") },
+        ],
+      }),
+    );
+    expect(otherDemo.outcome).toBe("unchanged");
+    expect(otherDemo.resource.id).toBe(resource.id);
+    expect(meta(otherDemo.resource).files).toEqual(meta(resource).files);
+  });
+
+  it("never takes a version adapted to a project: the build is noted without files, and 21st's support files stay", async () => {
+    const id = ++nextId;
+    const tokens = {
+      path: "components/ui/orbit-tokens.ts",
+      role: "support",
+      language: "ts",
+      code: "export const T = 1;",
+    };
+    const first = await comps.saveComponent(
+      input({ providerId: id, files: [...input().files, { ...tokens, original: true }] }),
+    );
+    const adapted = input().files.map((f) => ({ ...f, code: f.code.replace("border", "border-brand") }));
+    await expect(
+      comps.saveComponent(input({ providerId: id, files: adapted, status: "built", project: "acme" })),
+    ).rejects.toThrow(/save again without files/);
+
+    const built = await comps.saveComponent({
+      provider: "21st",
+      providerId: id,
+      status: "built",
+      project: "acme",
+      review: { verdict: "clean", notes: "Read in full." },
+    });
+    expect(built.outcome).toBe("updated");
+    const m = meta(built.resource);
+    expect(m).toMatchObject({ status: "built", review: { codeSha256: m.codeSha256 } });
+    expect(m.files).toEqual(meta(first.resource).files);
+
+    const support = await comps.saveComponent(
+      input({
+        providerId: id,
+        files: [
+          ...input().files,
+          { ...tokens, code: "export const T = 2; // ours" },
+          { path: "lib/utils.ts", role: "support", language: "ts", code: UTILS },
+        ],
+      }),
+    );
+    const files = meta(support.resource).files;
+    expect(files.find((f) => f.path === tokens.path)?.code).toBe(tokens.code);
+    expect(files.some((f) => f.path === "lib/utils.ts")).toBe(true);
+  });
+
+  it("asks for the original on a first save without files", async () => {
+    await expect(
+      comps.saveComponent({ provider: "21st", providerId: ++nextId, status: "built", project: "acme" }),
+    ).rejects.toThrow(/doesn't hold this component yet/);
+  });
+
+  it("notes the gate-1 pick it answers when the save doesn't name a session", async () => {
+    const design = await import("../src/design");
+    const s = await design.saveDesignBrief({ title: "Orbit page", milestone: "initial", markdown: "# Brief" });
+    const id = ++nextId;
+    const [, picked] = await cands.addCandidates(s.sessionId, [
+      { url: "https://21st.dev/@tester/components/not-this-one", why: "x" },
+      { url: `https://21st.dev/@tester/components/orbit-${id}`, why: "y" },
+    ]);
+    await cands.selectCandidates(s.sessionId, { numbers: [picked.n], userWords: "the second" });
+    const { resource } = await comps.saveComponent(input({ providerId: id }));
+    expect(meta(resource).origins).toEqual([
+      expect.objectContaining({ sessionId: s.sessionId, candidateId: picked.id, candidateN: picked.n }),
+    ]);
   });
 });
 

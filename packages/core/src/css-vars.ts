@@ -55,20 +55,50 @@ export function cssVarsStylesheet(v: CssVars): string {
   return block(":root", { ...v.theme, ...v.light }) + block(".dark", v.dark ?? {});
 }
 
+/**
+ * The variables a component's global stylesheet (21st's `indexCss`) sets in plain `:root`, `.dark` and `@theme` blocks,
+ * as `cssVars` (added 2026-12-24). `@theme inline` is left out: its values name other variables for Tailwind, and one
+ * that names itself would be empty on the page.
+ */
+export function cssVarsOf(css: string): CssVars | undefined {
+  const out: CssVars = {};
+  for (const m of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(:root|\.dark|@theme)\s*\{([^{}]*)\}/g)) {
+    const vars = (out[m[1] === ".dark" ? "dark" : m[1] === ":root" ? "light" : "theme"] ??= {});
+    for (const d of m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) {
+      const value = d[2].trim();
+      if (Object.keys(vars).length < MAX_VARS && NAME.test(d[1]) && value.length <= 1000 && !UNSAFE_VALUE.test(value))
+        vars[d[1]] = value;
+    }
+  }
+  return normalizeCssVars(out);
+}
+
+/** A global stylesheet without what loads something else: imports, plugins, configs and source globs. */
+export const withoutImports = (css: string) =>
+  css.replace(/@(?:import|plugin|config|source|reference|charset)\b(?:"[^"]*"|'[^']*'|\([^)]*\)|[^;"'(])*;/g, "");
+
 const SCRIPT = /\.(tsx|ts|jsx|js|mjs)$/;
 export const CSS_VARS_DIR = "__pivot__";
+/** Where a component's global stylesheet goes in a build: compiled with the page's Tailwind theme (build-page.ts). */
+export const GLOBAL_CSS_PATH = `${CSS_VARS_DIR}/globals.css`;
 
 /**
  * The files a preview build bundles when the component has CSS variables: its own files, led by a stylesheet holding
  * them and an entry that imports it and re-exports the file the page would render (its demo, or else the component).
  * The entry takes that file's role and goes first, so the build renders it in its place. Without variables, the
- * files as they are.
+ * files as they are. (added 2026-12-24) A global stylesheet goes along at GLOBAL_CSS_PATH, for the page's Tailwind; a
+ * cloud builder set up before that ignores it and still has the variables.
  */
 export function withCssVars<F extends { path: string; role: string; code: string }>(
   files: F[],
   cssVars: CssVars | undefined,
+  globalCss?: string,
 ): (F | { path: string; role: string; language: string; code: string })[] {
   const vars = normalizeCssVars(cssVars);
+  if (globalCss) {
+    const sheet = { path: GLOBAL_CSS_PATH, role: "support", language: "css", code: globalCss };
+    return [...withCssVars(files, cssVars), sheet];
+  }
   const target =
     files.find((f) => f.role === "demo" && SCRIPT.test(f.path)) ??
     files.find((f) => f.role === "component" && SCRIPT.test(f.path));
