@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { getDesignSession } from "@pivot/core/design";
+import { getDesignSession, watchDesignSession } from "@pivot/core/design";
 import { clearPreviewPick, openPreview, previewState } from "@pivot/core/preview-launcher";
 import { body, HttpError, json, route, type IdParams } from "@/lib/server/http";
 
 /** The preview window's state; a pick is dropped when it no longer names a stored version with that digest. */
 async function state(id: string) {
-  const s = await getDesignSession(id);
+  const s = await watchDesignSession(id);
   if (!s) throw new HttpError(404, "Design session not found.");
   const p = previewState(id);
   const pick =

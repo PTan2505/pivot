@@ -69,6 +69,33 @@ const featuresOf = (caps: unknown) => {
   return new Set(Array.isArray(listed) ? listed.filter((f): f is string => typeof f === "string") : []);
 };
 
+/** How long a call may take. The capabilities check does no work in the app, so it answers fast or not at all. */
+const CHECK_TIMEOUT_MS = 5_000;
+const CALL_TIMEOUT_MS = 20_000;
+
+/**
+ * How long a write that uploads files may take: the app sends each file to its storage (R2, often over a home
+ * connection) before it answers. A minute, plus 10 s per MB sent, up to 4 minutes, which a full round of mockups (9
+ * versions of 2 MB) reaches. Kept under the 5 minutes after which Node's fetch gives up by itself.
+ */
+export function uploadTimeoutMs(bytes: number) {
+  return Math.min(240_000, 60_000 + Math.ceil(bytes / (1024 * 1024)) * 10_000);
+}
+
+interface CallOptions {
+  timeoutMs?: number;
+  /** For a write: what to do after a timeout, when it is known better than "look before sending it again". */
+  afterTimeout?: string;
+}
+
+/** `AbortSignal.timeout` fired: the app took the request and hasn't answered yet, unlike a refused connection. */
+const isTimeout = (err: unknown) => (err as { name?: unknown } | null)?.name === "TimeoutError";
+
+const NOTHING_SENT = "Nothing was sent to it yet: try again in a moment.";
+const STILL_WORKING =
+  "It is still working on this, and the change may already be saved: don't start PIVOT again, and don't report it as not saved.";
+const LOOK_FIRST = "Wait a moment and look at what PIVOT holds before you send it again.";
+
 /** PivotSource over the running PIVOT app's HTTP API, so the app keeps its own database, storage and access rules. */
 export class HttpSource implements PivotSource, PivotWriter {
   private token = readToken();
@@ -88,8 +115,21 @@ export class HttpSource implements PivotSource, PivotWriter {
     );
   }
 
+  /** The error for a request that got no answer: the app is slow (`app_timeout`) or not there (`app_unreachable`). */
+  private noAnswer(err: unknown, timeoutMs: number, outcome: string) {
+    if (!isTimeout(err)) return this.unreachable();
+    return new ToolError(
+      "app_timeout",
+      `PIVOT at ${this.base} is running but didn't answer within ${timeoutMs / 1000} seconds: its database or storage may be slow. ${outcome}`,
+    );
+  }
+
   /** Set once the app has shown every feature the tools need; checked again after a failure, so an update is seen. */
   private compatible = false;
+
+  private capabilities() {
+    return fetch(`${this.base}/api/capabilities`, { signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) });
+  }
 
   /**
    * Refuses to call an app older than this server (`app_outdated`), instead of letting its missing routes look like
@@ -99,9 +139,9 @@ export class HttpSource implements PivotSource, PivotWriter {
     if (this.compatible) return;
     let res: Response;
     try {
-      res = await fetch(`${this.base}/api/capabilities`, { signal: AbortSignal.timeout(5_000) });
-    } catch {
-      throw this.unreachable();
+      res = await this.capabilities();
+    } catch (err) {
+      throw this.noAnswer(err, CHECK_TIMEOUT_MS, NOTHING_SENT);
     }
     // every PIVOT that has the features this server needs has /api/capabilities
     if (res.status === 404) throw appOutdated(this.base, REQUIRED_APP_FEATURES);
@@ -124,25 +164,30 @@ export class HttpSource implements PivotSource, PivotWriter {
     await this.checkApp();
     if (this.features.has(feature)) return;
     try {
-      const res = await fetch(`${this.base}/api/capabilities`, { signal: AbortSignal.timeout(5_000) });
+      const res = await this.capabilities();
       if (res.ok) this.features = featuresOf(await res.json().catch(() => null));
-    } catch {
-      throw this.unreachable();
+    } catch (err) {
+      throw this.noAnswer(err, CHECK_TIMEOUT_MS, NOTHING_SENT);
     }
     if (!this.features.has(feature)) throw appOutdated(this.base, [feature]);
   }
 
-  private async call(pathAndQuery: string, init: RequestInit = {}): Promise<Response | null> {
+  private async call(
+    pathAndQuery: string,
+    init: RequestInit = {},
+    { timeoutMs = CALL_TIMEOUT_MS, afterTimeout = LOOK_FIRST }: CallOptions = {},
+  ): Promise<Response | null> {
     await this.checkApp();
     let res: Response;
     try {
       res = await fetch(`${this.base}${pathAndQuery}`, {
         ...init,
         headers: { ...init.headers, ...(this.token ? { authorization: `Bearer ${this.token}` } : {}) },
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(timeoutMs),
       });
-    } catch {
-      throw this.unreachable();
+    } catch (err) {
+      const write = (init.method ?? "GET") !== "GET";
+      throw this.noAnswer(err, timeoutMs, write ? `${STILL_WORKING} ${afterTimeout}` : "Try again in a moment.");
     }
     if (res.status === 403) {
       throw new ToolError(
@@ -219,12 +264,12 @@ export class HttpSource implements PivotSource, PivotWriter {
     return (await this.json<ResourceDTO[]>("/api/resources?type=source")) ?? [];
   }
 
-  private async post<T>(path: string, body: unknown, method = "POST"): Promise<T> {
-    const res = await this.call(path, {
-      method,
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
+  private async post<T>(path: string, body: unknown, method = "POST", opts?: CallOptions): Promise<T> {
+    const res = await this.call(
+      path,
+      { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) },
+      opts,
+    );
     if (!res) throw new ToolError("not_found", "PIVOT has no such item.");
     return (await res.json()) as T;
   }
@@ -250,6 +295,12 @@ export class HttpSource implements PivotSource, PivotWriter {
     return this.post<Awaited<ReturnType<PivotWriter["saveDesignMockups"]>>>(
       `/api/design/sessions/${encodeURIComponent(sessionId)}/mockups`,
       input,
+      "POST",
+      {
+        timeoutMs: uploadTimeoutMs(input.mockups.reduce((sum, m) => sum + Buffer.byteLength(m.html), 0)),
+        afterTimeout:
+          "Wait a moment, then call get_design_session: the round is listed there once it is saved. Or save the same set again: PIVOT returns the round it already has instead of adding a second one.",
+      },
     );
   }
 
@@ -383,7 +434,11 @@ export class HttpSource implements PivotSource, PivotWriter {
     form.set("role", upload.role);
     if (upload.path) form.set("path", upload.path);
     if (upload.viewport) form.set("viewport", upload.viewport);
-    const res = await this.call(`/api/my-designs/${encodeURIComponent(id)}/assets`, { method: "POST", body: form });
+    const res = await this.call(
+      `/api/my-designs/${encodeURIComponent(id)}/assets`,
+      { method: "POST", body: form },
+      { timeoutMs: uploadTimeoutMs(upload.data.byteLength) },
+    );
     if (!res) throw new ToolError("not_found", "There is no saved design with that id.");
     return (await res.json()) as ResourceDetailDTO;
   }

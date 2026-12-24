@@ -2,6 +2,18 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Polling no longer keeps the database awake (2026-12-24)
+
+The owner's Neon project ran out of its monthly quota (HTTP 402 on every query, so PIVOT answered 500). The session page asks PIVOT for the session every 5 seconds and for its preview's state every 2, and the agent's watcher asks every 4 for up to 4 hours; each request read the database, and after an approval the approved version's HTML too. Neon never got the 5 idle minutes after which it suspends.
+
+- Status: Done (branch `fix/idle-database-polling`)
+- Existing functionality reused: the polling itself is unchanged (page, watcher, preview window), so no plugin update is needed.
+- Files changed: `packages/core/src/db/read-cache.ts` (new), `db/client.ts`, `design.ts` (`watchDesignSession`), the session and preview routes; `test/read-cache.test.ts` (new), `clock-skew.pg.test.ts`; SPEC #2. npm 0.12.1.
+- Checks run and results: typecheck, lint, Prettier and all tests pass, the new ones on PGlite and on a real PostgreSQL server (reads and writes side by side included).
+- Manual verification: the built app on a throwaway local PostgreSQL that logs every statement, with the page's two polls and the real watcher running for 40 seconds: 0 queries (about 38 requests at 11 queries each before). After a status change the page showed it at once and the watcher woke within a quarter of a second.
+- Remaining issues: which of Neon's limits ran out (compute hours or data transfer) shows only in its console. Mockups saved before 2026-12-03 may still hold their HTML in the database (`scripts/mockups-to-blob-store.ts` moves them); that can't be checked until the database answers again. A capture or preview build in progress is still polled from the database, for as long as it runs.
+- Next step: none.
+
 ## Every picked 21st component saved, as 21st's original (2026-12-24)
 
 The owner saw that agents neither asked about nor saved the 21st.dev components they picked, and asked (2026-12-24) that each one be saved by itself, once, exactly as 21st gives it (component, prompt…) with its preview built, and legally.
@@ -24,6 +36,18 @@ The owner didn't want the full-width stage of 2026-12-16: they had asked for the
 - Checks run and results: format check, lint, typecheck and all tests pass.
 - Manual verification: scratch PIVOT through Playwright with emulated screens of 1512 × 982, 1728 × 1117, 1920 × 1080 and a 375px phone, and a 1100px window on the 1512 screen: the frame fills the column and no more, the page has no sideways scroll or console error, and every element of the mockup has the same position, size, padding, margin and type size as the same version opened alone at that viewport.
 - Remaining issues: a browser zoom other than 100% on PIVOT makes the estimated height a little off (the width stays right).
+- Next step: none.
+
+## A slow save of mockups is no longer reported as "PIVOT isn't running" (2026-12-23)
+
+`save_design_mockups` answered `app_unreachable` twice for rounds of about 4.5 MB while PIVOT was running on a slow database connection: the MCP server gave up after 20 seconds, and PIVOT stored the round anyway. A retry sent meanwhile failed on `design_mockups_version_idx` (23505).
+
+- Status: Done (branch `fix/mockup-save-timeout`)
+- Existing functionality reused: the round digest that already made one-after-the-other saves return the same round; the tools' error codes; the fake app of `app-compat.test.ts`.
+- Files changed: `apps/mcp/src/http-source.ts` (`app_timeout`, upload timeouts by size), `packages/mcp-tools/src/source.ts` (the code), `packages/core/src/design.ts` and `design-feedback.ts` (a round is added in one transaction, one save at a time per session); `plugin/skills/design/SKILL.md` (what to do on `app_timeout`); `plugin/server/server.js`; SPEC §10 and §15, `apps/mcp/README.md`.
+- Checks run and results: `pnpm check` and `pnpm plugin:validate` pass. New tests: the timeout messages and upload timeouts (`packages/mcp-tools/test/http-timeout.test.ts`), overlapping saves on PGlite (`design.test.ts`) and on a real PostgreSQL server with several connections (`clock-skew.pg.test.ts`), and a save that fails halfway. The overlap tests and the halfway one fail on the code before this change.
+- Manual verification: scratch PIVOT with the rebuilt `plugin/server/server.js`: two MCP servers saving the same 9 versions of 2 MB at once both got round 1 with the same ids, one as created; with the app frozen (SIGSTOP), a write answered `app_timeout` after 20 seconds and a new server's first call after 5.
+- Remaining issues: agents see the new error once the plugin is updated to 0.13.0; the overlapping-save fix needs PIVOT 0.12.0. Not tried against the real Neon and R2.
 - Next step: none.
 
 ## Tweaks on every mockup version by default (2026-12-17)

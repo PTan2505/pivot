@@ -36,7 +36,7 @@ Lets Claude Code search and look at your PIVOT library while you design and buil
 
 Briefs and decisions are kept in PIVOT, never written into the project you are working on. Nothing an agent writes overwrites what you confirmed.
 
-Errors come back as tool results with a code the agent can act on: `not_found`, `invalid_input`, `invalid_cursor`, `no_images`, `app_unreachable`, `read_only`, `unauthorized` (the token is missing or wrong), `conflict` (the item's current state doesn't allow it, e.g. a status out of order).
+Errors come back as tool results with a code the agent can act on: `not_found`, `invalid_input`, `invalid_cursor`, `no_images`, `app_unreachable` (PIVOT isn't running), `app_timeout` (PIVOT is running but slow; a write may still be saved), `app_outdated` (PIVOT is older than this server), `read_only`, `unauthorized` (the token is missing or wrong), `conflict` (the item's current state doesn't allow it, e.g. a status out of order).
 
 ## Set up
 
@@ -72,6 +72,7 @@ With the plugin, set `PIVOT_URL` through its **PIVOT address** option. By hand, 
 ## Troubleshooting
 
 - **`app_unreachable`:** PIVOT isn't running at `PIVOT_URL`. Start it, then retry; the server doesn't need restarting.
+- **`app_timeout`:** PIVOT is running but didn't answer in time, usually because its database or storage is slow. Don't start it again. A write goes on in PIVOT after the timeout and may already be saved: look at the item (for mockups, `get_design_session` or the session's page) before sending it again. Saving the same set of mockups again is safe: it returns the round PIVOT already has. Calls have 20 seconds; uploads (`save_design_mockups`, a My design's files) have 60 seconds plus 10 per MB, up to 4 minutes.
 - **Tools missing in `/mcp`:** rebuild (`pnpm mcp:build`) and restart Claude Code. The server logs to stderr: run `node apps/mcp/dist/server.js` by hand and it prints `PIVOT MCP ready (23 tools), reading <PIVOT_URL>`.
 - **Search results differ from the app:** both use `searchResources` / `listResources` in `packages/core`. Check you're pointing at the same app (`PIVOT_URL`) and that it was rebuilt after the last pull.
 

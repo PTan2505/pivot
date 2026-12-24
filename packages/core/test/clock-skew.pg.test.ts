@@ -2,6 +2,8 @@
 // app's clock is set an hour behind or ahead (only JS Date is faked) and the approval rules must still hold. PGlite runs
 // inside this process on the JS clock, so this skew can only be shown with a separate server. Skipped when no
 // PostgreSQL binaries are found (PG_BIN, PATH, or Homebrew's postgresql@*).
+// The read cache of a polled session is checked on the real driver here too.
+// Overlapping mockup saves are checked here too: PGlite has one connection, so only a server runs them side by side.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
@@ -122,6 +124,42 @@ describe.skipIf(!bin)("approval resets with the app's clock skewed from the data
     return rows[0];
   };
 
+  it("a polled session asks the server once, and again after any write (read-cache.ts)", async () => {
+    const { sessionId } = await approvedSession("Polled");
+    const { session } = (await db.getDb()) as unknown as {
+      session: { prepareQuery: (q: { sql: string }, ...rest: unknown[]) => unknown };
+    };
+    const prepare = session.prepareQuery;
+    let asked = 0;
+    session.prepareQuery = (...args) => (asked++, prepare(...args));
+    try {
+      await design.watchDesignSession(sessionId);
+      const once = asked;
+      expect(once).toBeGreaterThan(0);
+      for (let i = 0; i < 10; i++) await design.watchDesignSession(sessionId);
+      expect(asked).toBe(once);
+      // a single statement, then a transaction
+      await design.setDesignSessionStatus(sessionId, "building");
+      expect((await design.watchDesignSession(sessionId))!.status).toBe("building");
+      await design.setDesignSessionStatus(sessionId, "exploring");
+      await design.saveDesignMockups({ sessionId, mockups: [{ title: "Two", html: "<p>Two</p>" }] });
+      expect((await design.watchDesignSession(sessionId))!.mockups).toHaveLength(2);
+      // reads and writes side by side on the pool: what is kept afterwards is the last state
+      const { sql } = await import("drizzle-orm");
+      const d = await db.getDb();
+      await Promise.all(
+        Array.from({ length: 40 }, (_, i) =>
+          i % 4
+            ? design.watchDesignSession(sessionId)
+            : d.execute(sql`update design_sessions set title = ${`T${i}`} where id = ${sessionId}`),
+        ),
+      );
+      expect(await design.watchDesignSession(sessionId)).toEqual(await design.getDesignSession(sessionId));
+    } finally {
+      session.prepareQuery = prepare;
+    }
+  });
+
   it("an app clock an hour behind can't revive the approval a Reopen ended", async () => {
     const { sessionId } = await approvedSession("Behind");
     await skewed(-HOUR, async () => {
@@ -167,5 +205,23 @@ describe.skipIf(!bin)("approval resets with the app's clock skewed from the data
       d: string;
     }[];
     expect(rows[0].d).toBe(design.mockupDigest(html, false));
+  });
+
+  it("identical mockup saves on separate connections end in one round, different ones in a round each", async () => {
+    for (let i = 0; i < 5; i++) {
+      const { sessionId } = await design.saveDesignBrief({
+        title: `Race ${i}`,
+        milestone: "initial",
+        markdown: `## Race ${i}`,
+      });
+      const save = (name: string) =>
+        design.saveDesignMockups({ sessionId, mockups: [1, 2, 3].map((n) => ({ title: `${name} ${n}`, html: name })) });
+      const [a, b, other, c] = await Promise.all([save("same"), save("same"), save("other"), save("same")]);
+      expect([a, b, c].filter((s) => s.created)).toHaveLength(1);
+      expect([b.ids, c.ids]).toEqual([a.ids, a.ids]);
+      expect(other.created).toBe(true);
+      expect([a.round, other.round].sort()).toEqual([1, 2]);
+      expect((await design.getDesignSession(sessionId))!.mockups).toHaveLength(6);
+    }
   });
 });
