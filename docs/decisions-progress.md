@@ -2,6 +2,18 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Polling no longer keeps the database awake (2026-12-24)
+
+The owner's Neon project ran out of its monthly quota (HTTP 402 on every query, so PIVOT answered 500). The session page asks PIVOT for the session every 5 seconds and for its preview's state every 2, and the agent's watcher asks every 4 for up to 4 hours; each request read the database, and after an approval the approved version's HTML too. Neon never got the 5 idle minutes after which it suspends.
+
+- Status: Done (branch `fix/idle-database-polling`)
+- Existing functionality reused: the polling itself is unchanged (page, watcher, preview window), so no plugin update is needed.
+- Files changed: `packages/core/src/db/read-cache.ts` (new), `db/client.ts`, `design.ts` (`watchDesignSession`), the session and preview routes; `test/read-cache.test.ts` (new), `clock-skew.pg.test.ts`; SPEC #2. npm 0.12.1.
+- Checks run and results: typecheck, lint, Prettier and all tests pass, the new ones on PGlite and on a real PostgreSQL server (reads and writes side by side included).
+- Manual verification: the built app on a throwaway local PostgreSQL that logs every statement, with the page's two polls and the real watcher running for 40 seconds: 0 queries (about 38 requests at 11 queries each before). After a status change the page showed it at once and the watcher woke within a quarter of a second.
+- Remaining issues: which of Neon's limits ran out (compute hours or data transfer) shows only in its console. Mockups saved before 2026-12-03 may still hold their HTML in the database (`scripts/mockups-to-blob-store.ts` moves them); that can't be checked until the database answers again. A capture or preview build in progress is still polled from the database, for as long as it runs.
+- Next step: none.
+
 ## Every picked 21st component saved, as 21st's original (2026-12-24)
 
 The owner saw that agents neither asked about nor saved the 21st.dev components they picked, and asked (2026-12-24) that each one be saved by itself, once, exactly as 21st gives it (component, prompt…) with its preview built, and legally.

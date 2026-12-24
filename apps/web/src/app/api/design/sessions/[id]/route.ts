@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isValidApiToken } from "@pivot/core/api-token";
-import { DesignError, getDesignSession, setDesignSessionStatus } from "@pivot/core/design";
+import { DesignError, getDesignSession, setDesignSessionStatus, watchDesignSession } from "@pivot/core/design";
 import { DesignProjectError, placeDesignSession } from "@pivot/core/design-projects";
 import { cleanRepos } from "@pivot/core/design-repos";
 import { DESIGN_STATUSES } from "@pivot/core/types";
@@ -8,7 +8,7 @@ import { body, HttpError, json, route, type IdParams } from "@/lib/server/http";
 
 export const GET = route(async (_req: Request, { params }: IdParams) => {
   const { id } = await params;
-  const s = await getDesignSession(id);
+  const s = await watchDesignSession(id); // polled for as long as the session is open
   if (!s) throw new HttpError(404, "Design session not found.");
   return json(s);
 });
