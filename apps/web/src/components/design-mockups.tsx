@@ -77,69 +77,71 @@ export function useReducedMotion() {
   );
 }
 
+/** `n` when it is a bar's height (0 to `max` px), otherwise 0: DevTools docked in the window, or another screen's offset. */
+const barHeight = (n: number | undefined, max: number) => (n && n > 0 && n <= max ? n : 0);
+
 /**
- * The window's layout width, without its scrollbar: the width a site renders at in this browser. Desktop renders at
- * it, so the owner sees the version as their own browser would lay it out (margins, breakpoints), at full size.
+ * The viewport a site gets in this browser in full screen on the owner's screen: the screen's size without the menu
+ * bar's strip (the notch, on a MacBook) and the browser's own tabs and toolbar. The Dock hides in full screen, so it
+ * doesn't count, and neither does how big PIVOT's window is now. A screen narrower than a laptop's (a phone) has no
+ * desktop viewport of its own, so it gets a 1440 × 900 one.
  */
-function useWindowWidth() {
-  const [w, setW] = useState(0);
-  useLayoutEffect(() => {
-    const read = () => setW(document.documentElement.clientWidth);
-    read();
-    const ro = new ResizeObserver(read);
-    ro.observe(document.documentElement);
-    return () => ro.disconnect();
-  }, []);
-  return w;
+function screenViewport() {
+  const { width, height, availTop } = window.screen as Screen & { availTop?: number };
+  if (width < 1024) return { w: WIDTHS.desktop, h: 900 };
+  return { w: width, h: height - barHeight(availTop, 50) - barHeight(window.outerHeight - window.innerHeight, 200) };
 }
 
 /**
- * A mockup on a stage as wide as the window (it leaves the page's column), about 80% of the window tall and scrolling
- * inside. Desktop renders at the window's width at 100%; Tablet and Phone at their device width, centred, scaled down
- * only when the window is narrower. It is served sandboxed: no scripts, no other hosts, no access to the app.
+ * A mockup in the page's column, scaled down to fit it (never up) and scrolling inside. Desktop is a small copy of the
+ * owner's screen: the page is laid out at the full-screen viewport, so its breakpoints, `vh` sizes, padding and
+ * elements are what the browser would draw there, then everything shrinks by one factor. Tablet and Phone keep their
+ * device width, about 80% of the window tall. It is served sandboxed: no scripts, no other hosts, no access to the app.
  */
 function Frame({ mockup, width, run }: { mockup: DesignMockupDTO; width: Width; run: number }) {
-  const anchor = useRef<HTMLDivElement>(null);
-  const windowWidth = useWindowWidth();
-  // how far the page's column starts from the window's left edge, to pull the stage out to it
-  const [left, setLeft] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ avail: 0, screen: { w: 0, h: 0 } });
   useLayoutEffect(() => {
-    const el = anchor.current;
+    const el = box.current;
     if (!el) return;
-    const read = () => setLeft(el.getBoundingClientRect().left + window.scrollX);
+    const read = () => setSize({ avail: el.clientWidth, screen: screenViewport() });
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);
-    ro.observe(document.documentElement);
-    return () => ro.disconnect();
+    // the window moved to another screen, or its browser bars changed
+    window.addEventListener("resize", read);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", read);
+    };
   }, []);
-  const device = width === "desktop" ? windowWidth : WIDTHS[width];
-  const scale = windowWidth && device ? Math.min(1, windowWidth / device) : 1;
+  const { avail, screen } = size;
+  const desktop = width === "desktop";
+  const device = desktop ? screen.w : WIDTHS[width];
+  const scale = avail && device ? Math.min(1, avail / device) : 1;
   return (
-    <div ref={anchor}>
-      <div
-        className="h-[80vh] overflow-hidden bg-surface"
-        style={windowWidth ? { width: windowWidth, marginLeft: -left } : undefined}
-        data-device-width={device || undefined}
-      >
-        {windowWidth > 0 && (
-          <iframe
-            // a new key loads a fresh document: Replay restarts its motion with nothing left from the last run
-            key={`${mockup.id}:${run}`}
-            src={`/api/design/mockups/${mockup.id}`}
-            title={`Version ${mockup.n}: ${mockup.title}`}
-            sandbox=""
-            referrerPolicy="no-referrer"
-            className="mx-auto block origin-top-left border-0 bg-white"
-            style={{
-              width: device,
-              height: `calc(80vh / ${scale})`,
-              transform: `scale(${scale})`,
-              marginLeft: scale < 1 ? 0 : undefined,
-            }}
-          />
-        )}
-      </div>
+    <div
+      ref={box}
+      className="h-[80vh] overflow-hidden rounded-[14px] bg-surface"
+      style={desktop && avail ? { height: screen.h * scale } : undefined}
+    >
+      {avail > 0 && (
+        <iframe
+          // a new key loads a fresh document: Replay restarts its motion with nothing left from the last run
+          key={`${mockup.id}:${run}`}
+          src={`/api/design/mockups/${mockup.id}`}
+          title={`Version ${mockup.n}: ${mockup.title}`}
+          sandbox=""
+          referrerPolicy="no-referrer"
+          className="mx-auto block origin-top-left border-0 bg-white"
+          style={{
+            width: device,
+            height: desktop ? screen.h : `calc(80vh / ${scale})`,
+            transform: `scale(${scale})`,
+            marginLeft: scale < 1 ? 0 : undefined,
+          }}
+        />
+      )}
     </div>
   );
 }
