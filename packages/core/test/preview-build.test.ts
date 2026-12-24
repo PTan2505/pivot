@@ -542,6 +542,36 @@ describe("a component's CSS variables (added 2026-11-30)", () => {
     expect(await build.autoBuildComponent(r.id)).toBe("skipped");
   });
 
+  it("compiles 21st's global stylesheet with the page: its theme names, variables and keyframes (added 2026-12-24)", async () => {
+    const demo = DEMO.replace('className="flex', 'className="bg-brand flex');
+    const files = [
+      { path: "components/ui/badge.tsx", role: "component", language: "tsx", code: BADGE },
+      { path: "demo.tsx", role: "demo", language: "tsx", code: demo },
+      { path: "lib/utils.ts", role: "support", language: "ts", code: UTILS },
+    ];
+    const page = async (globalCss: string) => {
+      const r = await save({ files, globalCss });
+      await (
+        await build.startComponentPreviewBuild(r.id)
+      ).done;
+      const p = (await previewOf(r.id))!;
+      expect(p).toMatchObject({ status: "ready" });
+      const asset = (await preview.findPreviewAsset(p.sha256 as string))!;
+      return fs.readFileSync(path.join(tmp, "data", asset.storagePath), "utf8");
+    };
+    const theme = "@theme inline { --color-brand: var(--brand); }\n:root { --brand: oklch(61% 0.2 30); }";
+    const html = await page(
+      `@import url("https://fonts.example.com/css2?family=X:wght@400;700");\n@import "tailwindcss";\n@plugin "p";\n${theme}\n@keyframes orbit-x { to { rotate: 1turn; } }`,
+    );
+    expect(html).toMatch(/\.bg-brand\s*\{[^}]*var\(--brand\)/);
+    expect(html).toMatch(/oklch\(61% 0?\.2 30\)/);
+    expect(html).toContain("@keyframes orbit-x");
+    expect(html).not.toContain("fonts.example.com");
+    // one Tailwind can't compile never stops the preview, which still has the variables
+    const without = await page(`${theme}\n.x { @apply no-such-utility-anywhere; }`);
+    expect(without).toMatch(/oklch\(61% 0?\.2 30\)/);
+  });
+
   it("refuses a value that would end the declaration or load something", async () => {
     for (const bad of ["red; } body { display: none", "url(https://example.com/x.png)", "a</style>"]) {
       await expect(save({ cssVars: { light: { "--x": bad } } })).rejects.toThrow();

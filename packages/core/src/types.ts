@@ -1216,6 +1216,8 @@ export interface ComponentFile {
   role: ComponentFileRole;
   language: string;
   code: string;
+  /** A support file 21st itself gave with the component: a project's version never replaces it (added 2026-12-24). */
+  original?: boolean;
 }
 
 export interface ComponentScanFlag {
@@ -1272,6 +1274,10 @@ export interface ComponentMeta {
   registryDependencies: string[];
   /** The registry item's CSS variables (`theme` and `light` on :root, `dark` on .dark), which the preview build puts on the page (added 2026-11-30). */
   cssVars?: CssVars;
+  /** 21st's global stylesheet for it (`indexCss`), exactly as given; the preview build compiles it (added 2026-12-24). */
+  globalCss?: string;
+  /** 21st's own prompt for integrating it (its "copy prompt"), exactly as given (added 2026-12-24). */
+  prompt?: string;
   /** Any api_key value is replaced by the placeholder $API_KEY_21ST. */
   installCommand?: string;
   /** URLs only, never copied: 21st's media stays on 21st. */

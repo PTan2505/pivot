@@ -2,6 +2,18 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Every picked 21st component saved, as 21st's original (2026-12-24)
+
+The owner saw that agents neither asked about nor saved the 21st.dev components they picked, and asked (2026-12-24) that each one be saved by itself, once, exactly as 21st gives it (component, prompt…) with its preview built, and legally.
+
+- Cause: the skill fetched code only when the owner asked for it and named 21st tools that no longer exist; nothing after the pick listed what was left; a long answer reaches the agent cut to 2 KB, so it couldn't have saved it exactly.
+- Status: Done (branch `feat/save-21st-originals`)
+- Existing functionality reused: the component store (upsert, scan, automatic preview build, fidelity check), gate-1 candidates, the CSS-variable entry of preview builds.
+- Files changed: `plugin/hooks/save-21st.mjs` and `hooks.json`; `packages/core/src/components.ts`, `component-page.ts` (new), `css-vars.ts`, `build-page.ts`, `preview-build.ts`, `types.ts`, `capabilities.ts`; `packages/mcp-tools/src/write-tools.ts`, `apps/mcp/src/http-source.ts` and `server.ts`, `plugin/server/server.js` rebuilt; the Install tab (`component-detail.tsx`); both skills; SPEC #35, #38, §10, §21 and the session section; DESIGN.md; tests. Plugin 0.13.0; npm covered by the pending 0.12.0. No migration.
+- Checks run and results: core 390, mcp-tools 415, cli 22 and extension 12 tests pass; typecheck, lint, Prettier and `pnpm plugin:validate` pass; the MCP and builder bundles are rebuilt.
+- Manual verification: on a scratch PIVOT, gate 1 through the bundled MCP server, then the hook run on two answers in 21st's shape: both components saved byte for byte, linked to their pick, one copy each after repeats; the Accordion's preview built and its fidelity check was clean; an adapted version was refused, and a `built` save without files taken; the Install tab shows the prompt at desktop and phone widths. Stats Band's preview failed because 21st's answer leaves out four of its own helper files. The hook receives the full answer from Claude Code (checked with a fake model and MCP server). A live 21st answer (Script Copy Button, one retrieval) through the hook: component, demo, `button.tsx` and prompt saved byte for byte, one copy after a repeat. It showed that a page with shiki (about 11 MB) was refused by the 5 MB preview limit, now 15 MB; its preview then built and ran.
+- Remaining issues: a component whose own helper files 21st's answer leaves out can't build a preview until they are added (PIVOT names them). A free 21st account has 2 retrievals a day, so a session with more picks finishes on later days. The preview origin's CSP blocks WebAssembly, so a syntax highlighter that needs it (shiki) shows its code without colours; relaxing it is a security decision for the owner.
+
 ## The mockup preview is the owner's screen, scaled into the column (2026-12-24)
 
 The owner didn't want the full-width stage of 2026-12-16: they had asked for the mockup to be laid out as on their MacBook in full screen (its breakpoints, padding and element sizes), not for a preview as wide as the window.
@@ -23,7 +35,7 @@ The owner didn't want the full-width stage of 2026-12-16: they had asked for the
 - Files changed: `apps/mcp/src/http-source.ts` (`app_timeout`, upload timeouts by size), `packages/mcp-tools/src/source.ts` (the code), `packages/core/src/design.ts` and `design-feedback.ts` (a round is added in one transaction, one save at a time per session); `plugin/skills/design/SKILL.md` (what to do on `app_timeout`); `plugin/server/server.js`; SPEC §10 and §15, `apps/mcp/README.md`.
 - Checks run and results: `pnpm check` and `pnpm plugin:validate` pass. New tests: the timeout messages and upload timeouts (`packages/mcp-tools/test/http-timeout.test.ts`), overlapping saves on PGlite (`design.test.ts`) and on a real PostgreSQL server with several connections (`clock-skew.pg.test.ts`), and a save that fails halfway. The overlap tests and the halfway one fail on the code before this change.
 - Manual verification: scratch PIVOT with the rebuilt `plugin/server/server.js`: two MCP servers saving the same 9 versions of 2 MB at once both got round 1 with the same ids, one as created; with the app frozen (SIGSTOP), a write answered `app_timeout` after 20 seconds and a new server's first call after 5.
-- Remaining issues: agents see the new error once the plugin is updated to 0.12.1; the overlapping-save fix needs PIVOT 0.12.0. Not tried against the real Neon and R2.
+- Remaining issues: agents see the new error once the plugin is updated to 0.13.0; the overlapping-save fix needs PIVOT 0.12.0. Not tried against the real Neon and R2.
 - Next step: none.
 
 ## Tweaks on every mockup version by default (2026-12-17)

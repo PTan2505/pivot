@@ -7,6 +7,7 @@ import path from "node:path";
 import {
   decodeJob,
   MAX_PAGE_BYTES,
+  PAGE_TOO_BIG,
   PAGE_TYPE,
   RESULT_TYPE,
   runBuildJob,
@@ -69,7 +70,7 @@ export async function runWireJob(jobUrl: string, opts: RunnerOptions): Promise<W
   try {
     const job = decodeJob(wire.job);
     const page = Buffer.from(await runBuildJob(opts.workDir, job, opts.npmInstall), "utf8");
-    if (page.byteLength > MAX_PAGE_BYTES) throw new Error("The built preview is over 5 MB; PIVOT doesn't keep it.");
+    if (page.byteLength > MAX_PAGE_BYTES) throw new Error(PAGE_TOO_BIG);
     await upload(f, wire.upload.page, page, PAGE_TYPE);
     const done: Extract<WireResult, { ok: true }> = { ok: true, bytes: page.byteLength, ms: Date.now() - started };
     result = done;

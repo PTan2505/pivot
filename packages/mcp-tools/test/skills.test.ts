@@ -53,16 +53,9 @@ describe("skills name real MCP tools and values", () => {
   const tagKinds = enumValues("TAG_KINDS");
   // a version's tweaks have kinds too (`kind: "length"` in pivot:design §7)
   const tweakKinds = enumValues("MOCKUP_TWEAK_KINDS");
-  // Tools of the user's own 21st.dev MCP, which pivot:design names in its §2 (search) and §9 (build) rules.
+  // Tools of the user's own 21st.dev MCP, which pivot:design names in its §2 (search) and §4 (save the pick) rules.
   // They are not PIVOT's, so they are allowed by name here instead of being matched against `tools`.
-  const external21st = new Set([
-    "search_picker",
-    "get_inspiration",
-    "get_component",
-    "get_usage",
-    "get_theme",
-    "search_logo",
-  ]);
+  const external21st = new Set(["get_component", "get_usage"]);
   for (const [f, t] of Object.entries(files)) {
     it(`${f}: every tool it names exists`, () => {
       const used = all(/`((?:list|search|get|save|record|suggest|annotate|set)_[a-z_]+)`/g, t);
@@ -830,14 +823,13 @@ describe("components saved with their code (component store, phase 2)", () => {
     expect(
       ordered(build, [
         "`get_saved_component`",
-        '`save_component` with `status: "fetched"`',
+        "save 21st's original first, as §4 says, without asking",
         "Review the code before the first edit",
         '`save_component` again with `status: "built"`',
       ]),
     ).toBe(true);
     expect(build).toMatch(/Never quietly remove or rewrite the suspicious part/);
     expect(build).toMatch(/`concerns_accepted` with the user's words quoted exactly/);
-    expect(build).toMatch(/\$API_KEY_21ST/);
     expect(build).toMatch(/npm view <name>@<version>/);
   });
   it("§9's review compares PIVOT's preview with 21st's picture, and a check warns without stopping (added 2026-12-09)", () => {
@@ -851,11 +843,26 @@ describe("components saved with their code (component store, phase 2)", () => {
     expect(build).toMatch(/`get_reference_images` and `which: "preview"`/);
     expect(build).toMatch(/it is a warning, not a stop\. A difference nothing explains is reported, not hidden/);
   });
+  it("§4 saves every picked 21st component's original right after the pick, without asking, within the day's quota (added 2026-12-24)", () => {
+    const pick = d.slice(d.indexOf("## 4. Shortlist"), d.indexOf("## 5. Brief"));
+    expect(
+      ordered(pick, [
+        "record it with `select_references`",
+        "right away and without asking",
+        "call 21st's `find` with its `id`",
+        "never fetched again, so there is one copy",
+        "Never work around the limit",
+        "what PIVOT keeps is the original",
+      ]),
+    ).toBe(true);
+    expect(pick).toMatch(/\$API_KEY_21ST/);
+    expect(build).toMatch(/Never the component as you adapted it/);
+  });
   it("§2 proposes saved components first, and the rules keep components from being collected", () => {
     expect(d).toMatch(/\*\*Components already saved in PIVOT come first\.\*\*/);
-    expect(d).toMatch(/\*\*Components are kept, not collected\.\*\*/);
+    expect(d).toMatch(/\*\*Every 21st component the user picks is kept, and only those\.\*\*/);
     expect(d).toMatch(/So is a component's code, saved or fetched/);
-    expect(r).toMatch(/`get_saved_component` first, `save_component` right after a fetch, the code review/);
+    expect(r).toMatch(/`get_saved_component` first, 21st's original saved when PIVOT lacks it, the code review/);
     expect(spec).toMatch(/`save_component`/);
   });
 });

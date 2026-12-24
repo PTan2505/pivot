@@ -49,6 +49,11 @@ export const API_FEATURES = [
    */
   "components",
   /**
+   * 21st's originals kept whole (SPEC §21, 2026-12-24): `prompt`, `globalCss` and files marked `original` on
+   * `POST /api/components`, a save without `files` for a component already saved, and one component per 21st page.
+   */
+  "components.original",
+  /**
    * The owner's own designs, saved to be rebuilt exactly: `POST /api/my-designs` (save, or update with `id`; 409 on
    * different code without `replaceCode`), `GET /api/my-designs/lookup` (`?id=` or `?name=`),
    * and `POST /api/my-designs/[id]/assets` (a file, screenshot or video).

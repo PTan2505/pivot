@@ -4,10 +4,11 @@
 // scan flags, it never blocks or edits. Nothing here fetches anything from 21st: the agent passes what it retrieved.
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { cssVarsInput, normalizeCssVars } from "./css-vars";
+import { cssVarsInput, cssVarsOf, normalizeCssVars } from "./css-vars";
 import { filesSha, MAX_FLAGS, NPM_NAME, NPM_VERSION, relativePath, scanFiles, SECRET_PATTERNS } from "./code-files";
+import { component21stKey, samePage } from "./component-page";
 import { getDb } from "./db/client";
-import { resources } from "./db/schema";
+import { designCandidates, resources } from "./db/schema";
 import { getResource, setResourceTags } from "./resources";
 import {
   COMPONENT_FILE_ROLES,
@@ -57,18 +58,23 @@ const filePath = relativePath;
 export const componentInput = z.object({
   provider: z.enum(COMPONENT_PROVIDERS),
   providerId: z.number().int().positive(),
-  name: z.string().trim().min(1).max(200),
-  pageUrl: httpsOn(["21st.dev"]),
-  author: z.object({
-    username: z.string().trim().min(1).max(100),
-    name: z.string().trim().max(200).optional(),
-    url: z.string().url().max(2000).startsWith("https://").optional(),
-  }),
-  licence: z.object({
-    spdx: z.string().trim().max(60).optional(),
-    name: z.string().trim().max(200).optional(),
-    source: z.enum(LICENCE_SOURCES),
-  }),
+  // a first save needs name, pageUrl, author, licence and files; one that adds to a saved component may leave them out
+  name: z.string().trim().min(1).max(200).optional(),
+  pageUrl: httpsOn(["21st.dev"]).optional(),
+  author: z
+    .object({
+      username: z.string().trim().min(1).max(100),
+      name: z.string().trim().max(200).optional(),
+      url: z.string().url().max(2000).startsWith("https://").optional(),
+    })
+    .optional(),
+  licence: z
+    .object({
+      spdx: z.string().trim().max(60).optional(),
+      name: z.string().trim().max(200).optional(),
+      source: z.enum(LICENCE_SOURCES),
+    })
+    .optional(),
   files: z
     .array(
       z.object({
@@ -76,10 +82,13 @@ export const componentInput = z.object({
         role: z.enum(COMPONENT_FILE_ROLES),
         language: z.string().trim().min(1).max(20),
         code: z.string().max(COMPONENT_LIMITS.fileBytes),
+        /** A support file 21st itself gave: a project's version never replaces it. */
+        original: z.boolean().optional(),
       }),
     )
     .min(1)
-    .max(COMPONENT_LIMITS.files),
+    .max(COMPONENT_LIMITS.files)
+    .optional(),
   npmDependencies: z
     .array(
       z.object({
@@ -91,6 +100,8 @@ export const componentInput = z.object({
     .optional(),
   registryDependencies: z.array(z.string().trim().min(1).max(300)).max(COMPONENT_LIMITS.deps).optional(),
   cssVars: cssVarsInput.optional(),
+  globalCss: z.string().max(200_000).optional(),
+  prompt: z.string().trim().max(50_000).optional(),
   installCommand: z.string().trim().max(1000).optional(),
   previewImageUrl: httpsOn(["cdn.21st.dev"]).optional(),
   videoUrl: httpsOn(["cdn.21st.dev"]).optional(),
@@ -244,15 +255,80 @@ async function findRow(provider: string, providerId: number) {
   return row ?? null;
 }
 
+/** The saved component this one is: by its 21st id, else by its page, so another demo's id never makes a second copy. */
+async function findSaved(provider: string, providerId: number, pageUrl?: string) {
+  const byId = await findRow(provider, providerId);
+  if (byId || !pageUrl) return byId;
+  return findRowByPage(provider, pageUrl);
+}
+
+async function findRowByPage(provider: string, pageUrl: string) {
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(resources)
+    .where(and(eq(resources.type, "component"), isNull(resources.deletedAt)))
+    .orderBy(desc(resources.updatedAt));
+  return (
+    rows.find((r) => {
+      const c = componentOf(r as { meta: Record<string, unknown> });
+      return c?.provider === provider && samePage(c.pageUrl, pageUrl);
+    }) ?? null
+  );
+}
+
+/** Where the user picked it, when the save doesn't say: the newest gate-1 pick of the same 21st page. */
+async function pickedAt(pageUrl: string): Promise<Partial<ComponentOrigin>> {
+  const key = component21stKey(pageUrl);
+  if (!key) return {};
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(designCandidates)
+    .where(and(eq(designCandidates.selected, true), sql`${designCandidates.url} like '%21st.dev%'`))
+    .orderBy(desc(designCandidates.createdAt));
+  const c = rows.find((r) => component21stKey(r.url) === key);
+  return c ? { sessionId: c.sessionId, candidateId: c.id, candidateN: c.n } : {};
+}
+
 export type SaveOutcome = "created" | "updated" | "unchanged";
 
+let saves: Promise<unknown> = Promise.resolve();
+
 /**
- * Saves a component, or adds to the one already saved with this provider id. A repeat save adds where it was used,
- * its support files, the review and the "built" status, and fills what is empty; it never changes the title, notes or
- * facets the owner has (facets are only added), and refuses different code unless `replaceCode` is set.
+ * Saves a component, or adds to the one already saved with this provider id or on this 21st page. A repeat save adds
+ * where it was used, its support files, the review and the "built" status, and fills what is empty; it never changes
+ * the title, notes or facets the owner has (facets are only added), and refuses different code unless `replaceCode` is
+ * set. Saves run one after another, so two at once can't both find nothing and make two copies.
  */
-export async function saveComponent(raw: unknown): Promise<{ outcome: SaveOutcome; resource: ResourceDetailDTO }> {
-  const input = componentInput.parse(raw);
+export function saveComponent(raw: unknown): Promise<{ outcome: SaveOutcome; resource: ResourceDetailDTO }> {
+  const run = saves.then(() => saveOne(raw));
+  saves = run.catch(() => {});
+  return run;
+}
+
+/** The code of the files in this role, whatever their paths: an earlier save may have named them differently. */
+const codeIn = (files: Pick<ComponentFile, "role" | "code">[], role: ComponentFile["role"]) =>
+  JSON.stringify(
+    files
+      .filter((f) => f.role === role)
+      .map((f) => f.code)
+      .sort(),
+  );
+
+async function saveOne(raw: unknown): Promise<{ outcome: SaveOutcome; resource: ResourceDetailDTO }> {
+  const parsed = componentInput.parse(raw);
+  const existing = await findSaved(parsed.provider, parsed.providerId, parsed.pageUrl);
+  const current = existing && componentOf(existing as { meta: Record<string, unknown> });
+  if (existing && !current) throw new ComponentError("This component's saved data is unreadable.");
+  const { name, pageUrl = current?.pageUrl, author = current?.author, licence = current?.licence } = parsed;
+  const given0 = parsed.files ?? current?.files;
+  if (!pageUrl || !author || !licence || !given0 || (!existing && !name)) {
+    throw new ComponentError(
+      "PIVOT doesn't hold this component yet: a first save needs its name, pageUrl, author, licence and files, exactly as 21st gave them.",
+    );
+  }
+  const input = { ...parsed, pageUrl, author, licence, files: given0 };
   const total = input.files.reduce((n, f) => n + Buffer.byteLength(f.code), 0);
   if (total > COMPONENT_LIMITS.totalBytes) {
     throw new ComponentError(`The files add up to ${total} bytes; a component holds at most 1 MB.`);
@@ -267,8 +343,8 @@ export async function saveComponent(raw: unknown): Promise<{ outcome: SaveOutcom
   }
   const installCommand = input.installCommand ? sanitizeInstallCommand(input.installCommand) : undefined;
   const now = new Date().toISOString();
-  const codeSha256 = componentCodeSha(input.files);
   const origin: ComponentOrigin = {
+    ...(input.sessionId || input.project ? {} : await pickedAt(input.pageUrl)),
     ...(input.sessionId ? { sessionId: input.sessionId } : {}),
     ...(input.candidateId ? { candidateId: input.candidateId } : {}),
     ...(input.candidateN ? { candidateN: input.candidateN } : {}),
@@ -276,11 +352,14 @@ export async function saveComponent(raw: unknown): Promise<{ outcome: SaveOutcom
     status: input.status,
     savedAt: now,
   };
-  const review = input.review ? { ...input.review, codeSha256, reviewedAt: now } : undefined;
+  const reviewOf = (codeSha256: string) =>
+    input.review ? { ...input.review, codeSha256, reviewedAt: now } : undefined;
+  const cssVars = normalizeCssVars(input.cssVars) ?? (input.globalCss ? cssVarsOf(input.globalCss) : undefined);
   const db = await getDb();
-  const existing = await findRow(input.provider, input.providerId);
 
-  if (!existing) {
+  if (!existing || !current) {
+    const codeSha256 = componentCodeSha(input.files);
+    const review = reviewOf(codeSha256);
     const files: ComponentFile[] = input.files;
     const meta: ComponentMeta = {
       provider: input.provider,
@@ -292,7 +371,9 @@ export async function saveComponent(raw: unknown): Promise<{ outcome: SaveOutcom
       files,
       npmDependencies: input.npmDependencies ?? [],
       registryDependencies: input.registryDependencies ?? [],
-      ...(normalizeCssVars(input.cssVars) ? { cssVars: normalizeCssVars(input.cssVars) } : {}),
+      ...(cssVars ? { cssVars } : {}),
+      ...(input.globalCss ? { globalCss: input.globalCss } : {}),
+      ...(input.prompt ? { prompt: input.prompt } : {}),
       ...(installCommand ? { installCommand } : {}),
       ...(input.previewImageUrl ? { previewImageUrl: input.previewImageUrl } : {}),
       ...(input.videoUrl ? { videoUrl: input.videoUrl } : {}),
@@ -307,7 +388,7 @@ export async function saveComponent(raw: unknown): Promise<{ outcome: SaveOutcom
       .insert(resources)
       .values({
         type: "component",
-        title: input.name,
+        title: name!,
         sourceUrl: input.pageUrl,
         notes: input.notes ?? "",
         description: input.description ?? "",
@@ -319,32 +400,34 @@ export async function saveComponent(raw: unknown): Promise<{ outcome: SaveOutcom
     return { outcome: "created", resource: (await getResource(row.id))! };
   }
 
-  const current = componentOf(existing as { meta: Record<string, unknown> });
-  if (!current) throw new ComponentError("This component's saved data is unreadable.");
-  const codeChanged = codeSha256 !== current.codeSha256;
+  const sameComponent = codeIn(input.files, "component") === codeIn(current.files, "component");
+  const hasDemo = (files: { role: string }[]) => files.some((f) => f.role === "demo");
   // a demo given for a component saved without one, with the same component files, completes it: no replaceCode
-  const demoAdded =
-    codeChanged &&
-    !current.files.some((f) => f.role === "demo") &&
-    input.files.some((f) => f.role === "demo") &&
-    sameFiles(
-      input.files.filter((f) => f.role === "component"),
-      current.files.filter((f) => f.role === "component"),
-    );
+  const demoAdded = sameComponent && !hasDemo(current.files) && hasDemo(input.files);
+  // another demo of the same component (found by its page) is the same component: the demo kept stays
+  const sameDemo =
+    !hasDemo(input.files) ||
+    codeIn(input.files, "demo") === codeIn(current.files, "demo") ||
+    input.providerId !== current.providerId;
+  const codeChanged = demoAdded || !sameComponent || !sameDemo;
   if (codeChanged && !demoAdded && !input.replaceCode) {
     throw new ComponentConflictError(
-      `PIVOT already holds different code for this component (saved ${current.fetchedAt.slice(0, 10)}). Use the saved code (get_saved_component), or pass replaceCode: true only if the user asked to refresh it.`,
+      `PIVOT already holds different code for this component (saved ${current.fetchedAt.slice(0, 10)}). PIVOT keeps 21st's original, never a version adapted to a project: to add where it was used, its review or the built status, save again without files. Pass replaceCode: true only if the user asked to refresh it with newly fetched code.`,
     );
   }
   // support files: the ones given replace those with the same path; component and demo files come from the code kept
-  const given = new Map(input.files.map((f) => [f.path, f]));
-  const files: ComponentFile[] = codeChanged
-    ? [...input.files, ...current.files.filter((f) => f.role === "support" && !given.has(f.path))]
-    : [
-        ...current.files.filter((f) => f.role !== "support"),
-        ...current.files.filter((f) => f.role === "support" && !given.has(f.path)),
-        ...input.files.filter((f) => f.role === "support"),
-      ];
+  // (added 2026-12-24) a support file 21st gave stays as it is, whatever the project made of it
+  const support = current.files.filter((f) => f.role === "support" && !(codeChanged && !demoAdded && f.original));
+  const kept = new Set(support.filter((f) => f.original).map((f) => f.path));
+  const added = (parsed.files ?? []).filter((f) => f.role === "support" && (f.original || !kept.has(f.path)));
+  const given = new Set(added.map((f) => f.path));
+  const files: ComponentFile[] = [
+    ...(codeChanged ? input : current).files.filter((f) => f.role !== "support"),
+    ...support.filter((f) => !given.has(f.path)),
+    ...added,
+  ];
+  const codeSha256 = codeChanged ? componentCodeSha(files) : current.codeSha256;
+  const review = reviewOf(codeSha256);
   const next: ComponentMeta = {
     ...current,
     slug: current.slug ?? slugFrom(input.previewImageUrl),
@@ -360,7 +443,9 @@ export async function saveComponent(raw: unknown): Promise<{ outcome: SaveOutcom
         ? (input.registryDependencies ?? current.registryDependencies)
         : current.registryDependencies,
     // like the dependencies: new code brings its own, and a save fills them while none are kept
-    cssVars: codeChanged || !current.cssVars ? (normalizeCssVars(input.cssVars) ?? current.cssVars) : current.cssVars,
+    cssVars: codeChanged || !current.cssVars ? (cssVars ?? current.cssVars) : current.cssVars,
+    globalCss: codeChanged ? (input.globalCss ?? current.globalCss) : (current.globalCss ?? input.globalCss),
+    prompt: codeChanged ? (input.prompt ?? current.prompt) : (current.prompt ?? input.prompt),
     installCommand:
       current.installCommand && !codeChanged ? current.installCommand : (installCommand ?? current.installCommand),
     previewImageUrl: current.previewImageUrl ?? input.previewImageUrl,
@@ -368,7 +453,7 @@ export async function saveComponent(raw: unknown): Promise<{ outcome: SaveOutcom
     codeSha256,
     status: current.status === "built" && (!codeChanged || demoAdded) ? "built" : input.status,
     fetchedAt: codeChanged ? now : current.fetchedAt,
-    origins: [...current.origins, origin].slice(-50),
+    origins: sameOrigin(current.origins.at(-1), origin) ? current.origins : [...current.origins, origin].slice(-50),
     // a review of the component alone stays when only a demo was added (it no longer covers all the code: its hash says so)
     review: review ?? (codeChanged && !demoAdded ? undefined : current.review),
     preview: codeChanged ? undefined : current.preview,
@@ -407,12 +492,13 @@ export async function saveComponent(raw: unknown): Promise<{ outcome: SaveOutcom
   };
 }
 
-/** The same files, by path and code, in any order. */
-function sameFiles(a: { path: string; code: string }[], b: { path: string; code: string }[]) {
-  const key = (x: { path: string; code: string }[]) =>
-    JSON.stringify(x.map((f) => [f.path, f.code]).sort((p, q) => (p[0] < q[0] ? -1 : 1)));
-  return a.length === b.length && key(a) === key(b);
-}
+/** The same use noted twice (a fetch the plugin saved, then the agent's save of it). */
+const sameOrigin = (a: ComponentOrigin | undefined, b: ComponentOrigin) =>
+  !!a &&
+  a.sessionId === b.sessionId &&
+  a.candidateN === b.candidateN &&
+  a.project === b.project &&
+  a.status === b.status;
 
 export const lookupInput = z
   .object({
@@ -422,18 +508,6 @@ export const lookupInput = z
     resourceId: z.string().regex(UUID).optional(),
   })
   .refine((v) => v.providerId || v.pageUrl || v.resourceId, "Give providerId, pageUrl or resourceId.");
-
-const samePage = (a: string, b: string) => {
-  const norm = (u: string) => {
-    const x = new URL(u);
-    return `${x.hostname.replace(/^www\./, "")}${x.pathname.replace(/\/+$/, "")}`.toLowerCase();
-  };
-  try {
-    return norm(a) === norm(b);
-  } catch {
-    return false;
-  }
-};
 
 /** A saved component by its 21st id, its 21st page or its PIVOT id; null when PIVOT doesn't hold it. */
 export async function findComponent(raw: unknown): Promise<ResourceDetailDTO | null> {
@@ -446,15 +520,6 @@ export async function findComponent(raw: unknown): Promise<ResourceDetailDTO | n
     const row = await findRow(q.provider, q.providerId);
     return row ? getResource(row.id) : null;
   }
-  const db = await getDb();
-  const rows = await db
-    .select({ id: resources.id, meta: resources.meta, sourceUrl: resources.sourceUrl })
-    .from(resources)
-    .where(and(eq(resources.type, "component"), isNull(resources.deletedAt)))
-    .orderBy(desc(resources.updatedAt));
-  const hit = rows.find((r) => {
-    const c = componentOf(r as { meta: Record<string, unknown> });
-    return c?.provider === q.provider && samePage(c.pageUrl, q.pageUrl!);
-  });
-  return hit ? getResource(hit.id) : null;
+  const row = await findRowByPage(q.provider, q.pageUrl!);
+  return row ? getResource(row.id) : null;
 }

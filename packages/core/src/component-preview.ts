@@ -7,7 +7,7 @@ import { attachAsset, deleteOrphanAssets, saveAsset, type AssetRow } from "./ass
 import { componentOf } from "./components";
 import { imageType } from "./fidelity";
 import { getDb } from "./db/client";
-import { MAX_PAGE_BYTES } from "./build-page";
+import { MAX_PAGE_BYTES, MAX_PAGE_MB } from "./build-page";
 import { PreviewError } from "./preview-error";
 import { assets, resourceAssets, resources } from "./db/schema";
 import type { PreviewState } from "./types";
@@ -66,7 +66,7 @@ export async function setComponentPreview(
   } = {},
 ) {
   const data = Buffer.isBuffer(html) ? html : Buffer.from(html, "utf8");
-  if (data.byteLength > MAX_PREVIEW_BYTES) throw new PreviewError("A preview holds at most 5 MB.");
+  if (data.byteLength > MAX_PREVIEW_BYTES) throw new PreviewError(`A preview holds at most ${MAX_PAGE_MB} MB.`);
   const db = await getDb();
   const [row] = await db.select().from(resources).where(eq(resources.id, resourceId)).limit(1);
   const holder = row && previewHolder(row);

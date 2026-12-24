@@ -101,11 +101,11 @@ describe("storing a preview", () => {
     expect((await assets.getAsset(second.assetId!))?.mimeType).toBe("text/plain");
   });
 
-  it("refuses anything but a component, and more than 5 MB", async () => {
+  it("refuses anything but a component, and more than 15 MB", async () => {
     const ref = await resources.createResource({ type: "reference", title: "R", sourceUrl: "https://a.dev" });
     await expect(preview.setComponentPreview(ref.id, PAGE("x"))).rejects.toBeInstanceOf(preview.PreviewError);
     const r = await component();
-    await expect(preview.setComponentPreview(r.id, "x".repeat(5 * 1024 * 1024 + 1))).rejects.toThrow(/5 MB/);
+    await expect(preview.setComponentPreview(r.id, "x".repeat(15 * 1024 * 1024 + 1))).rejects.toThrow(/15 MB/);
   });
 });
 

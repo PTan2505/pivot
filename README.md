@@ -266,7 +266,7 @@ packages/core       Database schema, migrations and all library logic
 packages/mcp-tools  MCP tool definitions, independent of the transport
 .claude-plugin      the marketplace that lists the plugin
 plugin              the Claude Code plugin: skills design and redesign (+ the shared specialists.md policy),
-                    the specialist agent, the bundled MCP server and the session-start hook
+                    the specialist agent, the bundled MCP server and its hooks
 scripts/start.mjs   npm start / npm run dev in a checkout
 ```
 

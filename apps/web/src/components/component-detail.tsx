@@ -480,11 +480,12 @@ function InstallCommand({ command, codeRef }: { command: string; codeRef: React.
 
 function InstallPanel({ c }: { c: ComponentMeta }) {
   const cmdRef = useRef<HTMLElement>(null);
+  const promptRef = useRef<HTMLPreElement>(null);
   const headingId = useId();
-  const select = () => {
+  const select = (ref: React.RefObject<HTMLElement | null>) => {
     const r = document.createRange();
-    if (!cmdRef.current) return;
-    r.selectNodeContents(cmdRef.current);
+    if (!ref.current) return;
+    r.selectNodeContents(ref.current);
     window.getSelection()?.removeAllRanges();
     window.getSelection()?.addRange(r);
   };
@@ -497,7 +498,12 @@ function InstallPanel({ c }: { c: ComponentMeta }) {
         <>
           <div className="flex items-start gap-2 rounded-[10px] bg-surface-raised py-2 pr-2 pl-3">
             <InstallCommand command={c.installCommand} codeRef={cmdRef} />
-            <CopyButton text={c.installCommand} label="Copy command" name="install command" selectOnFail={select} />
+            <CopyButton
+              text={c.installCommand}
+              label="Copy command"
+              name="install command"
+              selectOnFail={() => select(cmdRef)}
+            />
           </div>
           <p className="text-xs text-ink-subtle">
             The copied command holds{" "}
@@ -523,6 +529,27 @@ function InstallPanel({ c }: { c: ComponentMeta }) {
             </li>
           ))}
         </ul>
+      )}
+      {c.prompt && (
+        <div className="space-y-2 rounded-[10px] bg-surface-raised py-2 pr-2 pl-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-medium text-ink-secondary">21st’s prompt</h3>
+            <CopyButton
+              text={c.prompt}
+              label="Copy prompt"
+              name="21st’s integration prompt"
+              selectOnFail={() => select(promptRef)}
+            />
+          </div>
+          <pre
+            ref={promptRef}
+            tabIndex={0}
+            aria-label="21st’s integration prompt"
+            className="max-h-80 overflow-auto rounded-[6px] font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap text-ink-secondary focus-visible:outline-2 focus-visible:outline-accent-text"
+          >
+            {c.prompt}
+          </pre>
+        </div>
       )}
     </section>
   );
