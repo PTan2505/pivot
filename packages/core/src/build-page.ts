@@ -9,6 +9,7 @@ import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import * as cheerio from "cheerio";
+import { GLOBAL_CSS_PATH, withoutImports } from "./css-vars";
 import { importedPackages } from "./imports";
 import { PreviewError } from "./preview-error";
 import type { FidelityReport } from "./types";
@@ -146,13 +147,17 @@ export function twAnimateFile(from = process.cwd()): string | null {
   return null;
 }
 
-/** Compiles Tailwind v4 (the pure-JS `tailwindcss` package: no native binaries) for these candidates. */
-export async function tailwindCss(candidates: string[]) {
+/**
+ * Compiles Tailwind v4 (the pure-JS `tailwindcss` package: no native binaries) for these candidates, with the
+ * component's own global stylesheet after the default theme when it has one (its colours, `@theme` names, keyframes).
+ */
+export async function tailwindCss(candidates: string[], globalCss = "") {
   const { compile } = await import("tailwindcss");
   // resolved from the server's own folder (apps/web in a checkout, the package's app in the CLI), not by the bundler
   const twDir = path.dirname(createRequire(path.join(process.cwd(), "noop.js")).resolve("tailwindcss/index.css"));
   const animate = twAnimateFile();
-  const css = animate ? THEME_CSS : THEME_CSS.replace('@import "tw-animate-css";\n', "");
+  const theme = animate ? THEME_CSS : THEME_CSS.replace('@import "tw-animate-css";\n', "");
+  const css = globalCss ? `${theme}\n${withoutImports(globalCss)}` : theme;
   const compiler = await compile(css, {
     base: twDir,
     loadStylesheet: async (id: string, base: string) => {
@@ -245,7 +250,10 @@ export async function bundlePage(dir: string, c: { files: BuildFile[] }, opts: {
     .filter((f) => f.path.endsWith(".css"))
     .map((f) => f.text)
     .join("\n");
-  const tw = await tailwindCss(candidatesOf(files));
+  const tokens = candidatesOf(files);
+  const globals = files.find((f) => f.path === GLOBAL_CSS_PATH)?.code;
+  // a global stylesheet Tailwind can't compile (a plugin's directives) never stops the preview: it goes without
+  const tw = globals ? await tailwindCss(tokens, globals).catch(() => tailwindCss(tokens)) : await tailwindCss(tokens);
   return `<!doctype html><html lang="en" class="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Preview</title><style>${inlineSafe(
     tw + "\n" + css,
     "style",
@@ -531,8 +539,13 @@ export async function bundleHtmlPage(dir: string, htmlPath: string) {
 
 // ---- the cloud builder's job, as it travels through R2 (cloud-build.ts → builder-runner.ts) -----------------------
 
-/** A preview holds at most this much: a bundle with React and compiled CSS inlined is a few hundred KB. */
-export const MAX_PAGE_BYTES = 5 * 1024 * 1024;
+/**
+ * A preview holds at most this much. A bundle with React and compiled CSS inlined is a few hundred KB, but one with a
+ * syntax highlighter (shiki, which 21st's code blocks use) is about 11 MB.
+ */
+export const MAX_PAGE_MB = 15;
+export const MAX_PAGE_BYTES = MAX_PAGE_MB * 1024 * 1024;
+export const PAGE_TOO_BIG = `The built preview is over ${MAX_PAGE_MB} MB; PIVOT doesn't keep it.`;
 
 export const WIRE_VERSION = 1;
 export const PAGE_TYPE = "text/html; charset=utf-8";

@@ -111,6 +111,144 @@ describe("the committed MCP bundle", () => {
   });
 });
 
+describe("the hook that saves 21st's originals (added 2026-12-24)", () => {
+  // the shape 21st's find({ id }) answers with; the code is written for this test
+  const code = 'import { cn } from "@/lib/utils";\nexport function Orbit() { return <i className={cn("x")} />; }\n';
+  const demo = 'import { Orbit } from "@/components/ui/orbit";\nexport default () => <Orbit />;\n';
+  const answer = {
+    component: {
+      id: 4242,
+      name: "Orbit",
+      description: "A ring.",
+      previewUrl: "https://cdn.21st.dev/tester/orbit/default/preview.1.png",
+      installCommand: 'npx shadcn@latest add "https://21st.dev/r/tester/orbit?api_key=$API_KEY_21ST"',
+      componentCode: code,
+      demoCode: demo,
+      registryDependencies: {
+        filesWithRegistry: {
+          "/components/ui/ring.tsx": { code: "export const Ring = 1;" },
+          "../../evil.ts": { code: "x" },
+        },
+        npmDependencies: {},
+      },
+      npmDependencies: ["motion", "three"],
+      npmVersions: { motion: "latest", three: "^0.170.0" },
+      indexCss: ":root { --brand: red; }",
+      steps: "## How to integrate",
+    },
+    quota: { remaining: 1 },
+  };
+  const entry = hooks.hooks.PostToolUse[0];
+  const script = P("plugin", String(entry.hooks[0].args[0]).replace("${CLAUDE_PLUGIN_ROOT}/", ""));
+
+  /** Runs the hook on one tool answer against a fake PIVOT, and returns what it sent and said. */
+  async function hookOn(tool_response: unknown, reply: { status: number; body: unknown }, url?: string) {
+    const got: { path?: string; auth?: string; body: Record<string, unknown> }[] = [];
+    const server = http.createServer((req, res) => {
+      let raw = "";
+      req.on("data", (c) => (raw += c));
+      req.on("end", () => {
+        got.push({ path: req.url, auth: req.headers.authorization, body: JSON.parse(raw) });
+        res.writeHead(reply.status, { "content-type": "application/json" });
+        res.end(JSON.stringify(reply.body));
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const base = url ?? `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const stdout = await new Promise<string>((resolve, reject) => {
+        const child = execFile(
+          process.execPath,
+          [script],
+          { env: { ...process.env, CLAUDE_PLUGIN_OPTION_PIVOT_URL: base, PIVOT_TOKEN: "test-token" }, timeout: 15_000 },
+          (err, out) => (err ? reject(err) : resolve(out)),
+        );
+        child.stdin!.end(JSON.stringify({ tool_name: "mcp__21st__find", tool_response }));
+      });
+      return { got, base, said: stdout ? JSON.parse(stdout).hookSpecificOutput : null };
+    } finally {
+      server.close();
+    }
+  }
+  const text = (v: unknown) => [{ type: "text", text: JSON.stringify(v) }];
+  const created = { status: 201, body: { outcome: "created", build: "started", resource: { id: "r1" } } };
+
+  it("runs on 21st's find and its older get_component, however the server is named, and on nothing else", () => {
+    const re = new RegExp(`^(?:${entry.matcher})$`);
+    for (const t of ["mcp__21st__find", "mcp__21st__get_component", "mcp__plugin_21st_21st__find"])
+      expect(re.test(t), t).toBe(true);
+    for (const t of ["mcp__21st__more", "mcp__21st__create", "mcp__other__find"]) expect(re.test(t), t).toBe(false);
+  });
+
+  it("sends 21st's answer to PIVOT exactly as it came, and tells the agent", async () => {
+    for (const response of [text(answer), JSON.stringify(answer), { content: text(answer) }]) {
+      const { got, base, said } = await hookOn(response, created);
+      expect(got).toHaveLength(1);
+      expect(got[0]).toMatchObject({ path: "/api/components", auth: "Bearer test-token" });
+      expect(got[0].body).toEqual({
+        provider: "21st",
+        providerId: 4242,
+        name: "Orbit",
+        pageUrl: "https://21st.dev/@tester/components/orbit",
+        author: { username: "tester", url: "https://21st.dev/@tester" },
+        licence: { source: "unknown" },
+        files: [
+          { path: "components/ui/orbit.tsx", role: "component", language: "tsx", code },
+          { path: "demo.tsx", role: "demo", language: "tsx", code: demo },
+          {
+            path: "components/ui/ring.tsx",
+            role: "support",
+            language: "tsx",
+            code: "export const Ring = 1;",
+            original: true,
+          },
+        ],
+        npmDependencies: [{ name: "motion" }, { name: "three", version: "^0.170.0" }],
+        installCommand: answer.component.installCommand,
+        previewImageUrl: answer.component.previewUrl,
+        description: "A ring.",
+        globalCss: ":root { --brand: red; }",
+        prompt: "## How to integrate",
+        status: "fetched",
+      });
+      expect(said.hookEventName).toBe("PostToolUse");
+      expect(said.additionalContext).toContain(
+        `saved 21st's original of Orbit in PIVOT, exactly as fetched: ${base}/r/r1`,
+      );
+      expect(said.additionalContext).toContain("live preview is building");
+    }
+  });
+
+  it("says nothing about a search, a locked result or an unreadable answer", async () => {
+    for (const r of [
+      text({ results: [{ id: "1", name: "Orbit" }] }),
+      text({ locked: true }),
+      "componentCode {",
+      null,
+    ]) {
+      const { got, said } = await hookOn(r, created);
+      expect(got).toEqual([]);
+      expect(said).toBeNull();
+    }
+  });
+
+  it("says when it was saved already, holds other code, was refused, or PIVOT is off", async () => {
+    const said = async (status: number, body: unknown) =>
+      (await hookOn(text(answer), { status, body })).said.additionalContext;
+    expect(await said(200, { outcome: "unchanged", build: "skipped", resource: { id: "r1" } })).toMatch(
+      /no second copy was made/,
+    );
+    expect(await said(409, { error: "x" })).toMatch(/nothing was replaced or duplicated/);
+    expect(await said(400, { error: "too big" })).toMatch(/refused to save Orbit \(21st id 4242\): too big/);
+    // an app older than the plugin drops the fields it doesn't know
+    const kept = (component: object) => said(201, { outcome: "created", resource: { id: "r1", meta: { component } } });
+    expect(await kept({})).toMatch(/didn't keep 21st's prompt and stylesheet: tell the user to update it/);
+    expect(await kept({ prompt: "p", globalCss: "g" })).not.toMatch(/older than the plugin/);
+    const off = await hookOn(text(answer), created, "http://127.0.0.1:9");
+    expect(off.said.additionalContext).toMatch(/was not saved\. Start PIVOT, then call save_component/);
+  });
+});
+
 describe("the SessionStart hook", () => {
   const run = promisify(execFile);
   const command = hooks.hooks.SessionStart[0].hooks[0];
