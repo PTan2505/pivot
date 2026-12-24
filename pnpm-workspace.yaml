@@ -7,3 +7,7 @@ allowBuilds:
   esbuild: true
   unrs-resolver: false
   lefthook: false
+
+minimumReleaseAgeExclude:
+  - "@vitejs/plugin-react@6.4.0"
+  - lucide-react@1.95.0

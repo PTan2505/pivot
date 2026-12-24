@@ -52,7 +52,7 @@ function starterContent(type: ResourceType) {
 }
 
 /**
- * Add, the one ember action. In the top bar: a split button (the main action, then a menu of every way to add). In the
+ * Add, the one mint action. In the top bar: a split button (the main action, then a menu of every way to add). In the
  * phone dock (`fab`): a round button that opens the same menu upward.
  */
 export function AddMenu({
@@ -132,10 +132,7 @@ export function AddMenu({
       <DropdownMenu>
         {input}
         <DropdownMenuTrigger asChild>
-          <Button
-            aria-label="Add"
-            className="size-[52px] rounded-full p-0 shadow-[0_12px_32px_rgb(0_0_0/0.5)] [&_svg]:size-[22px]"
-          >
+          <Button aria-label="Add" className="size-[52px] rounded-full p-0 shadow-overlay [&_svg]:size-[22px]">
             <Plus />
           </Button>
         </DropdownMenuTrigger>

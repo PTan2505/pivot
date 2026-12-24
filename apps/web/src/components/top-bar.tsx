@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { toast } from "sonner";
 import { isAgentType, isOtherType, isResourceType, visibleSections } from "@pivot/core/types";
 import { AddMenu } from "@/components/add-menu";
+import { ModeSwitch } from "@/components/mode-switch";
 import { PivotMark, PivotWordmark } from "@/components/brand";
 import { clip, clipTo, eases, reducedMotion, useIndicator, useScrollDirection } from "@/components/nav-motion";
 import { SECTION_ICONS, SectionNav, useActiveSection, useOptimisticSection } from "@/components/section-nav";
@@ -197,6 +198,7 @@ export function TopBar() {
                 <span className="flex-1 truncate text-left">Search PIVOT</span>
                 <kbd className="rounded-md border border-divider px-1.5 font-mono text-xs text-ink-subtle">⌘K</kbd>
               </button>
+              <ModeSwitch data-nb className="size-9" />
               <InboxLink data-nb className="size-9" />
               {more(
                 "bottom",
@@ -244,6 +246,7 @@ export function TopBar() {
             >
               <Search aria-hidden />
             </button>
+            <ModeSwitch data-nb className="size-11 in-data-search-open:invisible [&_svg]:size-5" />
             <InboxLink data-nb className="size-11 bg-transparent in-data-search-open:invisible [&_svg]:size-5" />
             <SearchField fieldRef={phoneFieldRef} search={search} host="phone" />
           </div>
@@ -355,7 +358,7 @@ function MoreMenu({
   );
 }
 
-/** Below 1024px: the sections and More in a glass dock at the bottom, Add apart in ember. */
+/** Below 1024px: the sections and More in a glass dock at the bottom, Add apart in mint. */
 function PhoneDock({
   dockRef,
   more,

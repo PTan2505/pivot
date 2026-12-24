@@ -14,6 +14,20 @@
       "runtimeArgs": ["scripts/start.mjs", "--scratch", "/tmp/pivot-scratch"],
       "port": 4400,
       "url": "http://127.0.0.1:4400"
+    },
+    {
+      "name": "pivot-site",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["site:dev"],
+      "port": 4500,
+      "url": "http://127.0.0.1:4500"
+    },
+    {
+      "name": "pivot-site-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "site", "preview"],
+      "port": 4501,
+      "url": "http://127.0.0.1:4501"
     }
   ]
 }

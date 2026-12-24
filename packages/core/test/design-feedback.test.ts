@@ -558,7 +558,7 @@ describe.skipIf(!(await (await import("../src/capture")).playwrightStatus()).ins
       }),
     ).rejects.toThrow(/Pin 1's element isn't on this version at 1440px/);
 
-    // the crop shows the whole element outlined in ember, with room around it
+    // the crop shows the whole element outlined in mint, with room around it
     const crop = (await feedback.pinImage(fb.id, 0))!;
     const { left, top, width, height } = crop.region;
     expect(second.x >= left && second.x + second.w <= left + width).toBe(true);
@@ -571,10 +571,10 @@ describe.skipIf(!(await (await import("../src/capture")).playwrightStatus()).ins
       return [data[i], data[i + 1], data[i + 2]];
     };
     const [r, g, b] = at(second.x + second.w + 2, second.y + second.h / 2 + 10); // on the right edge's outline
-    expect(r).toBeGreaterThan(200);
-    expect(g).toBeGreaterThan(60);
-    expect(g).toBeLessThan(160);
-    expect(b).toBeLessThan(80);
+    // mint #63d0b5 (Slate & Mint)
+    expect(r).toBeLessThan(140);
+    expect(g).toBeGreaterThan(170);
+    expect(b).toBeGreaterThan(140);
   }, 60_000);
 
   it("renders at the owner's viewport height (100vh) and in standards mode, and keeps that height on a note", async () => {

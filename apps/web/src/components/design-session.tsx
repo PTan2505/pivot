@@ -345,7 +345,7 @@ function SessionMockups({
         action={
           nav.canApprove &&
           nav.current && (
-            // inverse, not ember: the top bar's Add is this screen's one ember button (One Ember Rule)
+            // inverse, not mint: the top bar's Add is this screen's one mint button (One Accent Rule)
             <Button
               size="sm"
               variant="secondary"

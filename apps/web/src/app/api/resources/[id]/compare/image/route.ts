@@ -1,7 +1,7 @@
 import { CompareError, diffAssets, originalAndLatest } from "@pivot/core/compare";
 import { HttpError, route, type IdParams } from "@/lib/server/http";
 
-/** The difference image: the newer shot dimmed, changed pixels in ember. */
+/** The difference image: the newer shot dimmed, changed pixels in orange (kept from the Kiln: it reads on light and dark shots). */
 export const GET = route(async (req: Request, { params }: IdParams) => {
   const { id } = await params;
   const sp = new URL(req.url).searchParams;
