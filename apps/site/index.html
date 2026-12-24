@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-look="slate">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PIVOT: design the UI before Claude Code builds it</title>
+    <meta
+      name="description"
+      content="PIVOT gives Claude Code a design process: real references, a brief, versions you approve, then a checked build. Open source, and it runs on your machine."
+    />
+    <meta name="theme-color" content="#101416" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta property="og:title" content="PIVOT: design the UI before Claude Code builds it" />
+    <meta
+      property="og:description"
+      content="Claude Code asks first, designs from real pages, puts versions up to compare, and builds only the one you approve."
+    />
+    <meta property="og:image" content="og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <script>
+      // Before first paint: `gl` lays the page out for the 3D scene (src/components/stage.tsx). Without it the
+      // page shows still pictures, also when the scene hasn't started after 10 s.
+      if (
+        "WebGL2RenderingContext" in window &&
+        matchMedia("(prefers-reduced-motion: no-preference)").matches &&
+        matchMedia("(max-aspect-ratio: 9/10), (min-width: 768px) and (min-height: 560px)").matches
+      ) {
+        document.documentElement.classList.add("gl");
+        setTimeout(function () {
+          var c = document.documentElement.classList;
+          if (!c.contains("ready")) c.remove("gl");
+        }, 10000);
+      }
+      // Light or dark Slate & Mint: the visitor's pick, else the system setting (src/lib/mode.ts keeps it in sync).
+      (function () {
+        var m;
+        try {
+          m = localStorage.getItem("pivot-mode");
+        } catch (e) {}
+        if (m !== "light" && m !== "dark") m = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        document.documentElement.dataset.mode = m;
+        var c = m === "light" ? "#ffffff" : "#101416";
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (e) {
+          e.content = c;
+        });
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"><!--app--></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

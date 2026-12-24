@@ -344,6 +344,8 @@ export class HttpSource implements PivotSource, PivotWriter {
   }
 
   async saveComponent(input: Record<string, unknown>) {
+    // an older app needs the files on every save; it would refuse this one as invalid instead of saying it is old
+    if (!input.files) await this.requireFeature("components.original");
     const res = await this.call("/api/components", {
       method: "POST",
       headers: { "content-type": "application/json" },

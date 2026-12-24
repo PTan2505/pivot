@@ -2,6 +2,30 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Every picked 21st component saved, as 21st's original (2026-12-24)
+
+The owner saw that agents neither asked about nor saved the 21st.dev components they picked, and asked (2026-12-24) that each one be saved by itself, once, exactly as 21st gives it (component, prompt…) with its preview built, and legally.
+
+- Cause: the skill fetched code only when the owner asked for it and named 21st tools that no longer exist; nothing after the pick listed what was left; a long answer reaches the agent cut to 2 KB, so it couldn't have saved it exactly.
+- Status: Done (branch `feat/save-21st-originals`)
+- Existing functionality reused: the component store (upsert, scan, automatic preview build, fidelity check), gate-1 candidates, the CSS-variable entry of preview builds.
+- Files changed: `plugin/hooks/save-21st.mjs` and `hooks.json`; `packages/core/src/components.ts`, `component-page.ts` (new), `css-vars.ts`, `build-page.ts`, `preview-build.ts`, `types.ts`, `capabilities.ts`; `packages/mcp-tools/src/write-tools.ts`, `apps/mcp/src/http-source.ts` and `server.ts`, `plugin/server/server.js` rebuilt; the Install tab (`component-detail.tsx`); both skills; SPEC #35, #38, §10, §21 and the session section; DESIGN.md; tests. Plugin 0.13.0; npm covered by the pending 0.12.0. No migration.
+- Checks run and results: core 390, mcp-tools 415, cli 22 and extension 12 tests pass; typecheck, lint, Prettier and `pnpm plugin:validate` pass; the MCP and builder bundles are rebuilt.
+- Manual verification: on a scratch PIVOT, gate 1 through the bundled MCP server, then the hook run on two answers in 21st's shape: both components saved byte for byte, linked to their pick, one copy each after repeats; the Accordion's preview built and its fidelity check was clean; an adapted version was refused, and a `built` save without files taken; the Install tab shows the prompt at desktop and phone widths. Stats Band's preview failed because 21st's answer leaves out four of its own helper files. The hook receives the full answer from Claude Code (checked with a fake model and MCP server). A live 21st answer (Script Copy Button, one retrieval) through the hook: component, demo, `button.tsx` and prompt saved byte for byte, one copy after a repeat. It showed that a page with shiki (about 11 MB) was refused by the 5 MB preview limit, now 15 MB; its preview then built and ran.
+- Remaining issues: a component whose own helper files 21st's answer leaves out can't build a preview until they are added (PIVOT names them). A free 21st account has 2 retrievals a day, so a session with more picks finishes on later days. The preview origin's CSP blocks WebAssembly, so a syntax highlighter that needs it (shiki) shows its code without colours; relaxing it is a security decision for the owner.
+
+## The mockup preview is the owner's screen, scaled into the column (2026-12-24)
+
+The owner didn't want the full-width stage of 2026-12-16: they had asked for the mockup to be laid out as on their MacBook in full screen (its breakpoints, padding and element sizes), not for a preview as wide as the window.
+
+- Status: Done (branch `fix/mockup-preview-device-viewport`)
+- Existing functionality reused: the session page's `Frame` before 0.11.1 (in the column, scaled to fit); the full-screen view is unchanged.
+- Files changed: `apps/web/src/components/design-mockups.tsx` (`screenViewport`, `Frame`); DESIGN.md (Mockups › Width, Frame); SPEC (session page Mockups section).
+- Checks run and results: format check, lint, typecheck and all tests pass.
+- Manual verification: scratch PIVOT through Playwright with emulated screens of 1512 × 982, 1728 × 1117, 1920 × 1080 and a 375px phone, and a 1100px window on the 1512 screen: the frame fills the column and no more, the page has no sideways scroll or console error, and every element of the mockup has the same position, size, padding, margin and type size as the same version opened alone at that viewport.
+- Remaining issues: a browser zoom other than 100% on PIVOT makes the estimated height a little off (the width stays right).
+- Next step: none.
+
 ## Tweaks on every mockup version by default (2026-12-17)
 
 No session had a version with tweaks: `pivot:design` §7 made them optional, and agents never declared any. The owner asked (2026-12-17) to make them the default in the skill.

@@ -1,9 +1,12 @@
 "use client";
 
+import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import GlassFolder, { hashString, type ArtPreset, type FolderMenuItem } from "@/components/ui/glass-folder-cards";
 
-// The folders keep the component's multi-colour art (owner's call, 2026-10-28): a spot of colour in the ember world.
+// The folders keep the component's multi-colour art (owner's call, 2026-10-28): a spot of colour in the slate world.
+// (`ember` here is the component's own art preset, not a PIVOT colour.)
 const ARTS: ArtPreset[] = ["aurora", "ember", "dusk", "glacier", "verdant"];
 
 export interface ShelfFolder {
@@ -22,8 +25,18 @@ export interface ShelfFolder {
  * A row of glass folders used as a visual index (section types, source categories, skill packs). Hovering a folder
  * opens it and fans its contents; clicking it goes to its page.
  */
+const noop = () => () => {};
+
 export function FolderShelf({ label, folders }: { label: string; folders: ShelfFolder[] }) {
   const router = useRouter();
+  // the folder object follows PIVOT's mode; dark on the server and during hydration, like the page's first paint
+  const { resolvedTheme } = useTheme();
+  const mounted = useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
+  const tone = mounted && resolvedTheme === "light" ? "light" : "dark";
   return (
     <div
       role="list"
@@ -37,7 +50,7 @@ export function FolderShelf({ label, folders }: { label: string; folders: ShelfF
           <div role="listitem" key={f.id} data-folder-id={f.id}>
             <GlassFolder
               width={300}
-              tone="dark"
+              tone={tone}
               label={f.label}
               meta={f.meta}
               art={ARTS[hash % ARTS.length]}

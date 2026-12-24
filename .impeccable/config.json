@@ -1,0 +1,38 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "geist mono variable",
+        "createdAt": "2026-12-17T07:31:41.389Z",
+        "reason": "Geist Mono Variable is the @fontsource name of Geist Mono, which DESIGN.md Typography declares as the mono font"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "geist variable",
+        "createdAt": "2026-12-17T07:31:41.408Z",
+        "reason": "agent: DESIGN.md declares Geist; 'Geist Variable' is the @fontsource-variable family name of the same font"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "createdAt": "2026-12-17T08:06:35.142Z",
+        "reason": "agent: Geist and Geist Mono are the project's own typefaces in DESIGN.md (Typography); the landing page keeps them"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-12-17T08:06:35.165Z",
+        "reason": "agent: Geist is the project's own typeface in DESIGN.md (Typography)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "iowan old style",
+        "createdAt": "2026-12-18T09:59:30.847Z",
+        "reason": "agent: DESIGN.md's landing section names the system serif (Iowan Old Style, New York, Georgia) for the Editorial look"
+      }
+    ]
+  }
+}

@@ -93,7 +93,7 @@ export async function createSharePackage(
   await fs.writeFile(
     path.join(root, "index.html"),
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
-<style>body{margin:0;padding:24px 16px;background:#0c0806;color:#fbf3ea;font:16px/1.5 system-ui,sans-serif}main{max-width:1100px;margin:auto}h1{font-weight:500}article{background:#18110d;border-radius:14px;padding:16px;margin:0 0 24px}h2{margin:0 0 4px;font-weight:500}.meta{color:#bcae9f;font-size:14px}a{color:#ff8c42}img{display:block;width:100%;margin-top:12px;border-radius:10px}</style>
+<style>body{margin:0;padding:24px 16px;background:#101416;color:#e2e8ea;font:16px/1.5 system-ui,sans-serif}main{max-width:1100px;margin:auto}h1{font-weight:500}article{background:#171c1f;border-radius:14px;padding:16px;margin:0 0 24px}h2{margin:0 0 4px;font-weight:500}.meta{color:#95a2a7;font-size:14px}a{color:#82dbc5}img{display:block;width:100%;margin-top:12px;border-radius:10px}</style>
 <main><h1>${esc(title)}</h1><p class="meta">${items.length} reference${items.length > 1 ? "s" : ""} from PIVOT, ${new Date().toLocaleDateString("en")}. Screenshots of other people's work: for reference, not reuse.</p>
 ${cards}</main></html>`,
   );

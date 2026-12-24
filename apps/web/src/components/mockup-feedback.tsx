@@ -1041,7 +1041,7 @@ export function PinLayer({
                 if (dragged.current) dragged.current = false;
                 else showNote(open === p.n ? null : p.n);
               }}
-              className="pointer-events-auto absolute -mt-3.5 -ml-3.5 grid size-7 touch-none place-items-center rounded-full bg-inverse font-mono text-[13px] font-medium text-on-inverse shadow-[0_0_0_2px_var(--canvas),0_24px_64px_rgb(0_0_0/0.6),0_2px_8px_rgb(0_0_0/0.35)] outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent-text focus-visible:outline-solid motion-safe:animate-[pin-in_150ms_cubic-bezier(0.23,1,0.32,1)]"
+              className="pointer-events-auto absolute -mt-3.5 -ml-3.5 grid size-7 touch-none place-items-center rounded-full bg-inverse font-mono text-[13px] font-medium text-on-inverse shadow-[0_0_0_2px_var(--canvas),var(--shadow-overlay)] outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent-text focus-visible:outline-solid motion-safe:animate-[pin-in_150ms_cubic-bezier(0.23,1,0.32,1)]"
               style={markerAt(p)}
             >
               {p.n}
