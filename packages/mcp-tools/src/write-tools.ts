@@ -383,7 +383,7 @@ const saveDesignMockups: PivotTool<typeof mockupsInput> = {
     const lines = [
       `${res.created ? "Saved" : "Already saved as"} round ${res.round} with ${versions.length} version${versions.length === 1 ? "" : "s"}.`,
       url ? `The user opens it at ${url}` : "",
-      "The user can approve a version there, with a note (get_design_session then shows that approval with source owner), or approve one in the chat: then record it with record_chat_approval.",
+      "The user can approve a version there, exactly as shown and without writing anything (a note only asks for a change; get_design_session then shows that approval with source owner), or approve one in the chat: then record it with record_chat_approval.",
       addressesFeedback?.length
         ? `Answers ${addressesFeedback.length} piece${addressesFeedback.length === 1 ? "" : "s"} of the user's feedback (now marked addressed).`
         : "",

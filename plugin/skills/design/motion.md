@@ -187,17 +187,21 @@ The user must be able to see each **essential** item before gate 2 (§6).
 
 There is no separate motion approval: the user approves the direction **and** its motion at gate 2.
 
-| Level    | Before gate 2 can approve                                                                                                                                                           | The line the user adds to their approval note in PIVOT                                                                                                                |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| None     | Static mockups.                                                                                                                                                                     | –                                                                                                                                                                     |
-| Standard | Each **essential** item visible in CSS motion in PIVOT or in the local viewer, and seen running by you; details may be described.                                                   | `Motion: standard — previewed (pivot-css \| local, digest <d>) — essentials: <list>`                                                                                  |
-| Advanced | **Every essential item in the interactive preview** (`preview.mjs`, or the local viewer as fallback), seen running by you. Screenshots, keyframes, recordings and text don't count. | `Motion: advanced — previewed (pivot-interactive \| local, digest <d>) — essentials: <list> — reduced motion: <emulated \| OS setting, by the user \| not previewed>` |
+| Level    | Before gate 2 can approve                                                                                                                                                           |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| None     | Static mockups.                                                                                                                                                                     |
+| Standard | Each **essential** item visible in CSS motion in PIVOT or in the local viewer, and seen running by you; details may be described.                                                   |
+| Advanced | **Every essential item in the interactive preview** (`preview.mjs`, or the local viewer as fallback), seen running by you. Screenshots, keyframes, recordings and text don't count. |
 
+- **The user writes nothing about motion.** Approving a version, in PIVOT or in the chat, approves it exactly as shown,
+  its motion included. PIVOT records the version, its digest and its brief, whose Motion block names each item. Never
+  hand the user a line to paste into a note.
+- **You record how it was previewed**, in the QA report (§9): interactive preview, CSS in PIVOT or the local viewer, and
+  whether reduced motion was emulated, set by the user in their system, or not previewed.
 - **Exception.** If an essential item can't be previewed, say which one, why, and what the user would approve
-  instead, in the gate-2 message itself (not as an extra step), and ask once. Only an explicit yes counts: the user
-  adds `Exception (owner): "<their words>" — essentials not previewed: <list>` to their approval note in PIVOT, or
-  you quote it in the `note` of `record_chat_approval` when they approve in the chat. Without a preview or that yes,
-  don't build:
+  instead, in the gate-2 message itself (not as an extra step), and ask once, in the chat. Only an explicit yes counts:
+  quote it in the `note` of `record_chat_approval` when they approve in the chat, or, when they approved in PIVOT,
+  record it with `record_design_decision` (`kind: "change"`) with their words. Without a preview or that yes, don't build:
   don't call `set_design_status` with `building`.
 - An approval made in PIVOT counts for motion only when the user could see the preview (the version itself, or the
   local preview of the version they approved) and the note doesn't reject the motion. A static version or its
@@ -206,8 +210,8 @@ There is no separate motion approval: the user approves the direction **and** it
   digest (its HTML and whether it runs scripts): an approval made in PIVOT does it from what the page showed, and a
   chat approval does it with `mockupId`, which PIVOT requires once the session has mockups. Only the newest approval
   since the session last went back to exploring counts (`currentApprovalId`); `get_design_session` says whether its
-  version still matches (`binding.status`), and `building` is refused if it doesn't. A local preview is named by its viewer digest in the
-  `Motion:` line; that prototype isn't stored in PIVOT, so keep its folder until the build is checked.
+  version still matches (`binding.status`), and `building` is refused if it doesn't. Name a local preview by its viewer digest in the
+  gate-2 message; that prototype isn't stored in PIVOT, so keep its folder until the build is checked.
 - A note or reply that changes an essential item is a major change: back to gate 2.
 
 ## 7. Technology
@@ -236,7 +240,7 @@ approval. The `gsap-*` skills are consulted only when GSAP is the chosen technol
 - Every motion has a reduced-motion path (gentler or none), exactly as briefed.
 - Interruptible: a second input retargets, doesn't queue or jump.
 - Clean up on unmount: listeners, observers, timelines, `requestAnimationFrame` loops.
-- Keep the approved timing and easing; a different feel is a deviation (`pivot:design` §10).
+- Keep the approved timing and easing; a different feel is a bug (`pivot:design` §9 and §10).
 - **With GSAP** (§7), consult the `gsap-*` skills for the API, reading only the ones the build uses (`specialists.md`
   §2): `gsap-core` always; `gsap-react` in React or Next.js, `gsap-frameworks` in Vue or Svelte; `gsap-scrolltrigger`,
   `gsap-timeline`, `gsap-plugins` or `gsap-utils` for the features used. Register every plugin, scope and revert

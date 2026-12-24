@@ -275,6 +275,7 @@ describe("an approval given in the chat (source chat, the owner's choice)", () =
     expect(d).toMatchObject({ kind: "approval", source: "chat", direction: "Version 2: V2 (round 1)" });
     expect(d.details).toContain('The user\'s words: "tôi duyệt version 2 rồi, build đi"');
     expect(d.details).toContain("keep the rail");
+    expect(d.summary).toContain("exactly as shown, its motion included");
     await design.setDesignSessionStatus(s.sessionId, "building");
     expect(await status(s.sessionId)).toBe("building");
   });

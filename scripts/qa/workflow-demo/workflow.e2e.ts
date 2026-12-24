@@ -435,7 +435,10 @@ describe("D · interactive preview and approval (gate 2)", () => {
     await page.screenshot({ path: shot("pivot-session-interactive.png") });
     // TEST-ONLY: this click stands in for the owner's.
     await page.getByRole("button", { name: /Approve this version/ }).click();
-    await page.getByLabel(/Note for the build/).fill("TEST-ONLY approval by the workflow demo, not by the owner.");
+    await page.getByRole("button", { name: "Ask for a change" }).click();
+    await page
+      .getByLabel("What should be different")
+      .fill("TEST-ONLY approval by the workflow demo, not by the owner.");
     await page.getByLabel("Owner passphrase").fill(PASS); // TEST-ONLY: the scratch instance's passphrase
     await page.getByRole("dialog").waitFor({ state: "visible" });
     // the dialog names the digest of the copy the page shows: the one the approval binds to

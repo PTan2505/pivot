@@ -39421,7 +39421,7 @@ var saveDesignMockups = {
     const lines2 = [
       `${res.created ? "Saved" : "Already saved as"} round ${res.round} with ${versions.length} version${versions.length === 1 ? "" : "s"}.`,
       url2 ? `The user opens it at ${url2}` : "",
-      "The user can approve a version there, with a note (get_design_session then shows that approval with source owner), or approve one in the chat: then record it with record_chat_approval.",
+      "The user can approve a version there, exactly as shown and without writing anything (a note only asks for a change; get_design_session then shows that approval with source owner), or approve one in the chat: then record it with record_chat_approval.",
       addressesFeedback?.length ? `Answers ${addressesFeedback.length} piece${addressesFeedback.length === 1 ? "" : "s"} of the user's feedback (now marked addressed).` : "",
       designSystemChange ? `Proposes a DESIGN.md change ("${designSystemChange.summary}"): write it into the project only after the user approves a version of this round, exactly as proposed.` : "",
       versions.some((v) => "interactive" in v) ? `Interactive versions: ${versions.flatMap((v, i) => "interactive" in v ? [i + 1] : []).join(", ")}. Their scripts don't run on PIVOT's page; open them for the user with the interactive preview (node <pivot:design skill>/scripts/preview.mjs ${sessionId}).` : "",

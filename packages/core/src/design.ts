@@ -860,6 +860,13 @@ async function lockRounds(tx: DB, sessionId: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`pivot:mockup-rounds:${sessionId}`}, 0))`);
 }
 
+/**
+ * What approving a version covers, written into the approval by PIVOT so nobody has to: all of it as shown, its motion
+ * included, and the brief whose Motion block names each item. The owner's note stays only what they typed.
+ */
+const approvedAsShown = (m: { interactive: boolean; snapshotId: string | null }) =>
+  `exactly as shown, its motion included (${m.interactive ? "interactive version" : "static version"}${m.snapshotId ? `, brief ${m.snapshotId}` : ""})`;
+
 /** One mockup's HTML, for the sandboxed route. */
 export async function getDesignMockupHtml(id: string) {
   const db = await getDb();
@@ -898,7 +905,7 @@ export async function approveDesignMockup(
   const id = await recordDesignDecision({
     sessionId: m.sessionId,
     kind: "approval",
-    summary: `The owner approved version ${m.n}, "${m.title}" (round ${m.round}), in PIVOT.`,
+    summary: `The owner approved version ${m.n}, "${m.title}" (round ${m.round}), in PIVOT, ${approvedAsShown(m)}.`,
     direction: `Version ${m.n}: ${m.title} (round ${m.round})`,
     details: note.trim(),
     source: "owner",
@@ -963,6 +970,7 @@ export async function approveInChat(input: {
   if (s.status !== "exploring")
     throw new DesignError(`The session is ${s.status}. A version can be approved while the session is exploring.`);
   let direction = "the direction in the latest brief";
+  let covers = "";
   if (input.mockupId) {
     const [m] = await db
       .select(MOCKUP_COLUMNS)
@@ -973,11 +981,12 @@ export async function approveInChat(input: {
       throw new DesignError("That version isn't one of this session's mockups.");
     if (!input.mockupDigest) throw new DesignError("Pass the version's digest (mockupDigest) the user approved.");
     direction = `Version ${m.n}: ${m.title} (round ${m.round})`;
+    covers = `, ${approvedAsShown(m)}`;
   }
   const id = await recordDesignDecision({
     sessionId: input.sessionId,
     kind: "approval",
-    summary: `The user approved ${input.mockupId ? direction.replace(/^Version/, "version") : direction} in the chat (recorded by the agent with their words).`,
+    summary: `The user approved ${input.mockupId ? direction.replace(/^Version/, "version") : direction} in the chat (recorded by the agent with their words)${covers}.`,
     direction,
     details: `The user's words: "${words}"${note ? `\n\n${note}` : ""}`,
     source: "chat",

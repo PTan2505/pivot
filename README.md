@@ -221,7 +221,7 @@ Claude usually picks the right skill. Start your request with `/pivot:design` or
    - **Motion:** standard motion is shown with CSS in the PIVOT mockups. Advanced motion also gets an executable preview of the top 1–2 directions in the local viewer. You preview reduced motion with your OS or DevTools setting; nothing fakes it.
    - The local **viewer** (`index.html` in the scratch folder) runs every version sandboxed: no network, no other files, no navigation or popups. Scripts run only in versions marked interactive. It is also the fallback when PIVOT can't store the mockups. Its **Choose this version** copies a reply for the chat.
 7. **Approval.** Claude stops and waits, in either place:
-   - **In PIVOT:** press **Approve this version**, optionally with a note ("keep the table of version 2"). Claude is waiting on it in the background and starts building straight away; you don't go back to the chat. A note that asks for a different structure makes Claude ask first.
+   - **In PIVOT:** press **Approve this version**. Claude builds it exactly as shown, its motion included; there is nothing to write unless you want something different (**Ask for a change**: "keep the table of version 2"). Claude is waiting on it in the background and starts building straight away; you don't go back to the chat. A note that asks for a different structure makes Claude ask first.
    - **In the chat:** your reply is recorded **word for word**, and instructions from anyone else are labelled separately.
    - "Pick A, keep the group labels" approves.
    - A mix or a change gets a revised proposal.
