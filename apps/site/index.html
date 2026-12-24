@@ -18,20 +18,21 @@
     <meta property="og:image" content="og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <style>
-      /* Inline so it holds from the first paint, before the stylesheet arrives: reduced motion shows end states. */
-      @media (prefers-reduced-motion: reduce) {
-        [data-rest] {
-          opacity: 1 !important;
-          transform: none !important;
-          filter: none !important;
-        }
-      }
-    </style>
     <script>
-      // Before first paint: scroll-linked parts start in their opening state instead of flashing the end state.
-      document.documentElement.classList.add("js");
-      // Light or dark Slate & Mint: the visitor's pick, else the system setting (ModeSwitch keeps it in sync).
+      // Before first paint: `gl` lays the page out for the 3D scene (src/components/stage.tsx). Without it the
+      // page shows still pictures, also when the scene hasn't started after 10 s.
+      if (
+        "WebGL2RenderingContext" in window &&
+        matchMedia("(prefers-reduced-motion: no-preference)").matches &&
+        matchMedia("(max-aspect-ratio: 9/10), (min-width: 768px) and (min-height: 560px)").matches
+      ) {
+        document.documentElement.classList.add("gl");
+        setTimeout(function () {
+          var c = document.documentElement.classList;
+          if (!c.contains("ready")) c.remove("gl");
+        }, 10000);
+      }
+      // Light or dark Slate & Mint: the visitor's pick, else the system setting (src/lib/mode.ts keeps it in sync).
       (function () {
         var m;
         try {
