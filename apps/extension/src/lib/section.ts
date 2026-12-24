@@ -25,10 +25,10 @@ export function sectionPicker(mode: "select" | "crop") {
   root.style.cssText = "position:fixed;inset:0;z-index:2147483647;cursor:crosshair;";
   const box = document.createElement("div");
   box.style.cssText =
-    "position:fixed;pointer-events:none;border:2px solid #ff6a13;background:rgba(255,106,19,.12);border-radius:4px;display:none;";
+    "position:fixed;pointer-events:none;border:2px solid #187b66;box-shadow:0 0 0 1px #fff;background:rgba(99,208,181,.14);border-radius:4px;display:none;";
   const tip = document.createElement("div");
   tip.style.cssText =
-    "position:fixed;left:50%;top:16px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:#18110d;color:#fbf3ea;font:500 13px system-ui,sans-serif;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.4);";
+    "position:fixed;left:50%;top:16px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:#171c1f;color:#e2e8ea;font:500 13px system-ui,sans-serif;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.4);";
   tip.textContent =
     mode === "select"
       ? "Click a section to save it · ↑ bigger · ↓ smaller · Enter to save · Esc to cancel"

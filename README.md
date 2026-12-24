@@ -261,6 +261,7 @@ apps/web            Next.js app (UI + API routes)
 apps/extension      Chrome extension (Manifest V3, Vite + React)
 apps/mcp            stdio MCP server for Claude Code
 apps/cli            the npm package pivot-studio: CLI, and the build that packs the app into it
+apps/site           the public landing page: a static site (Vite), not part of the app or the package
 packages/core       Database schema, migrations and all library logic
 packages/mcp-tools  MCP tool definitions, independent of the transport
 .claude-plugin      the marketplace that lists the plugin

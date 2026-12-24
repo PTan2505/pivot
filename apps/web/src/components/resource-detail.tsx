@@ -705,7 +705,7 @@ const HEADER_PILL = "max-sm:h-11 max-sm:flex-1";
 
 /**
  * The type's main actions as secondary pills, then one "More actions" menu with the rest: the other copies, the
- * original page, Export, Change type and, last after a separator, Move to trash. Nothing here is ember: the top
+ * original page, Export, Change type and, last after a separator, Move to trash. Nothing here is mint-filled: the top
  * bar's Add stays the screen's one primary.
  */
 function HeaderActions({

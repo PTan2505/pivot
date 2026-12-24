@@ -11,7 +11,7 @@ Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 - Files changed: `apps/mcp/src/http-source.ts` (`app_timeout`, upload timeouts by size), `packages/mcp-tools/src/source.ts` (the code), `packages/core/src/design.ts` and `design-feedback.ts` (a round is added in one transaction, one save at a time per session); `plugin/skills/design/SKILL.md` (what to do on `app_timeout`); `plugin/server/server.js`; SPEC §10 and §15, `apps/mcp/README.md`.
 - Checks run and results: `pnpm check` and `pnpm plugin:validate` pass. New tests: the timeout messages and upload timeouts (`packages/mcp-tools/test/http-timeout.test.ts`), overlapping saves on PGlite (`design.test.ts`) and on a real PostgreSQL server with several connections (`clock-skew.pg.test.ts`), and a save that fails halfway. The overlap tests and the halfway one fail on the code before this change.
 - Manual verification: scratch PIVOT with the rebuilt `plugin/server/server.js`: two MCP servers saving the same 9 versions of 2 MB at once both got round 1 with the same ids, one as created; with the app frozen (SIGSTOP), a write answered `app_timeout` after 20 seconds and a new server's first call after 5.
-- Remaining issues: agents see the new error once the plugin is updated to 0.12.1; the overlapping-save fix needs PIVOT 0.11.2. Not tried against the real Neon and R2.
+- Remaining issues: agents see the new error once the plugin is updated to 0.12.1; the overlapping-save fix needs PIVOT 0.12.0. Not tried against the real Neon and R2.
 - Next step: none.
 
 ## Tweaks on every mockup version by default (2026-12-17)

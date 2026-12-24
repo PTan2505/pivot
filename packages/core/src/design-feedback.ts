@@ -474,16 +474,16 @@ export async function mockupElements(
 const marker = (n: number, cx: number, cy: number, w: number, h: number) =>
   Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">` +
-      `<circle cx="${cx}" cy="${cy}" r="15" fill="#ff6a13" stroke="#0c0806" stroke-width="3"/>` +
-      `<text x="${cx}" y="${cy + 5}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#0c0806">${n}</text></svg>`,
+      `<circle cx="${cx}" cy="${cy}" r="15" fill="#63d0b5" stroke="#101416" stroke-width="3"/>` +
+      `<text x="${cx}" y="${cy + 5}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#101416">${n}</text></svg>`,
   );
 
 /** An outline around the selected element, drawn over the crop. */
 const outline = (x: number, y: number, bw: number, bh: number, w: number, h: number) =>
   Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">` +
-      `<rect x="${x - 2}" y="${y - 2}" width="${bw + 4}" height="${bh + 4}" fill="none" stroke="#0c0806" stroke-width="5"/>` +
-      `<rect x="${x - 2}" y="${y - 2}" width="${bw + 4}" height="${bh + 4}" fill="none" stroke="#ff6a13" stroke-width="3"/></svg>`,
+      `<rect x="${x - 2}" y="${y - 2}" width="${bw + 4}" height="${bh + 4}" fill="none" stroke="#101416" stroke-width="5"/>` +
+      `<rect x="${x - 2}" y="${y - 2}" width="${bw + 4}" height="${bh + 4}" fill="none" stroke="#63d0b5" stroke-width="3"/></svg>`,
   );
 
 export interface PinImage {

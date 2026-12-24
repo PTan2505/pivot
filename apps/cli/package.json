@@ -1,6 +1,6 @@
 {
   "name": "pivot-studio",
-  "version": "0.11.2",
+  "version": "0.12.0",
   "description": "PIVOT: your own library of UI references, and design sessions with Claude Code. Runs locally.",
   "license": "MIT",
   "repository": {

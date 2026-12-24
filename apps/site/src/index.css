@@ -1,0 +1,705 @@
+@import "tailwindcss";
+
+/* Geist and Geist Mono (DESIGN.md); Libre Caslon Text for the Paper version. The 3D letters are cut from the
+   same files (scripts/bake-glyphs.mjs), so the static cuts are used, not the variable fonts. */
+@import "@fontsource/geist/400.css";
+@import "@fontsource/geist/500.css";
+@import "@fontsource/geist-mono/400.css";
+@import "@fontsource/geist-mono/500.css";
+@import "@fontsource/libre-caslon-text/400.css";
+
+/* gl: the 3D scene runs. flat: it doesn't (no script, no WebGL, reduced motion), stills take its place.
+   tall and wide: the scene's portrait and landscape compositions (isPortrait in src/scene/math.ts). */
+@custom-variant gl (html.gl &);
+@custom-variant flat (html:not(.gl) &);
+@custom-variant approved (html[data-approved] &);
+@custom-variant tall {
+  @media (max-width: 767px), (max-aspect-ratio: 9/10) {
+    @slot;
+  }
+}
+@custom-variant wide {
+  @media (min-width: 768px) and (min-aspect-ratio: 9/10) {
+    @slot;
+  }
+}
+
+/* ---------------------------------------------------------------- tokens */
+
+/* What the visitor changes. The stage writes these on <html>; Start over takes them off. */
+:root {
+  --accent: #63d0b5; /* the accent on dark, and its counterpart on light */
+  --accent-light: #187b66;
+  --headline: 1; /* headline size on every step */
+  --button: 52px; /* height of the install button */
+  --turn: cubic-bezier(0.4, 0, 0.3, 1); /* the page takes on another look: no step in the middle */
+}
+
+/* The three versions. The page wears one on html[data-look]. Slate & Mint is PIVOT's own, dark and light;
+   Paper and Steel are the versions it is compared with. */
+:root {
+  --bg: #101416;
+  --surface: #171c1f;
+  --raised: #1f2629;
+  --ink: #e2e8ea;
+  --ink2: #c2cbce;
+  --muted: #95a2a7;
+  --acc: var(--accent);
+  --acc-text: color-mix(in srgb, var(--accent) 80%, #fff);
+  --on-acc: #0d1614;
+  --display: var(--font-sans);
+  --display-weight: 500;
+  --display-size: 1; /* evens out how large a typeface looks */
+  --rad: 16px;
+  --pill: 99px;
+  color-scheme: dark;
+}
+html[data-mode="light"] {
+  --bg: #ffffff;
+  --surface: #f3f6f7;
+  --raised: #e8edef;
+  --ink: #172024;
+  --ink2: #344247;
+  --muted: #53636a;
+  --acc: var(--accent-light);
+  --acc-text: color-mix(in srgb, var(--accent-light) 78%, #000);
+  --on-acc: #ffffff;
+  color-scheme: light;
+}
+html[data-look="edit"] {
+  --bg: #e6e7e2;
+  --surface: #dcded8;
+  --raised: #d1d4cd;
+  --ink: #1b1f1d;
+  --ink2: #343a37;
+  --muted: #555d58;
+  --acc: #1b1f1d;
+  --acc-text: #1b1f1d;
+  --on-acc: #f3f4f0;
+  --display: "Libre Caslon Text", Georgia, serif;
+  color-scheme: light;
+}
+html[data-look="brut"] {
+  --bg: #cfd5d8;
+  --surface: #c0c7cb;
+  --raised: #b3bbc0;
+  --ink: #080a0b;
+  --ink2: #1c2225;
+  --muted: #3b4448;
+  --acc: #080a0b;
+  --acc-text: #080a0b;
+  --on-acc: #eef2f3;
+  --display: var(--font-mono);
+  color-scheme: light;
+}
+html[data-corner="square"] {
+  --rad: 4px;
+  --pill: 4px;
+}
+html[data-type="caslon"] {
+  --own-display: "Libre Caslon Text", Georgia, serif;
+  --display-weight: 400;
+  --display-size: 0.92;
+}
+html[data-type="mono"] {
+  --own-display: var(--font-mono);
+  --display-size: 0.76;
+}
+html[data-type][data-look="slate"] {
+  --display: var(--own-display);
+}
+
+@theme static {
+  --font-sans: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+}
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-muted: var(--muted);
+  --color-acc: var(--acc);
+  --color-acc-text: var(--acc-text);
+  --color-on-acc: var(--on-acc);
+  --color-btn: var(--ink);
+  --color-on-btn: var(--bg);
+  --radius-card: var(--rad);
+  --radius-pill: var(--pill);
+}
+
+/* ---------------------------------------------------------------- base */
+
+@layer base {
+  html {
+    background: var(--bg);
+    transition: background-color 0.9s var(--turn);
+  }
+  body {
+    overflow-x: clip;
+    font-family: var(--font-sans);
+    font-size: 18px;
+    line-height: 1.55;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    @variant tall {
+      font-size: 17px;
+    }
+  }
+  button {
+    cursor: pointer;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--acc-text);
+    outline-offset: 4px;
+  }
+}
+
+@layer components {
+  .gutter {
+    padding-inline: max(20px, 4.6vw);
+  }
+  .display {
+    font-family: var(--display);
+    font-weight: var(--display-weight);
+    letter-spacing: -0.04em;
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+  .h2 {
+    font-size: calc(clamp(38px, 5vw, 76px) * var(--headline) * var(--display-size));
+    transition:
+      font-size 0.5s cubic-bezier(0.23, 1, 0.32, 1),
+      color 0.9s var(--turn);
+    @variant tall {
+      font-size: calc(40px * var(--headline) * var(--display-size));
+    }
+  }
+  html[data-look="edit"] .display {
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    line-height: 1.04;
+  }
+  html[data-look="brut"] .h2 {
+    letter-spacing: -0.05em;
+    text-transform: uppercase;
+  }
+  .lead {
+    font-size: clamp(17px, 1.4vw, 20px);
+    @variant tall {
+      font-size: 16px;
+      line-height: 1.45;
+    }
+  }
+  .main-button {
+    height: var(--button);
+    padding-inline: calc(var(--button) * 0.46);
+    justify-content: center;
+    font-size: calc(var(--button) * 0.308);
+  }
+}
+
+/* The mode switch shows the mode it switches to: a sun in dark mode, a moon in light mode. */
+.mode-moon,
+html[data-mode="light"] .mode-sun,
+.still-light,
+html[data-mode="light"] .still-dark {
+  display: none;
+}
+html[data-mode="light"] :is(.mode-moon, .still-light) {
+  display: block;
+}
+
+/* the shadows in the stills run out softly instead of ending at the picture's edge */
+[class*="still-"] {
+  mask-image:
+    linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(transparent, #000 7%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+
+/* ---------------------------------------------------------------- hero */
+
+.hero h1 {
+  font-size: calc(min(6.5vw, 12svh) * var(--headline) * var(--display-size));
+  line-height: 0.94;
+  letter-spacing: -0.05em;
+  @variant tall {
+    font-size: calc(min(13vw, 7svh) * var(--headline) * var(--display-size));
+  }
+}
+.hero h1 span {
+  @variant wide {
+    display: block;
+  }
+}
+.hero h1 i {
+  font-style: normal;
+  color: var(--acc);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* the words are there from the first paint; the object follows when it is ready */
+  .hero :is(h1, .lead, .lead + div) {
+    animation: rise 0.7s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+  .hero .lead {
+    animation-delay: 0.08s;
+  }
+  .hero .lead + div {
+    animation-delay: 0.14s;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* ---------------------------------------------------------------- the steps */
+
+/* With 3D a step is `--scene` tall and its words stay pinned. Neighbours overlap by a screen, half on each side:
+   while one step's words fade, the next step's are already in place. `marks` in stage.ts undoes the overlap. */
+@layer components {
+  html.gl main {
+    touch-action: pan-y pinch-zoom;
+  }
+  html.gl .scene {
+    height: calc(var(--scene) + 100svh);
+    margin-bottom: -100svh;
+    scroll-margin-top: -50svh;
+    pointer-events: none;
+    &[data-scene="ask"] {
+      height: calc(var(--scene) + 50svh);
+      scroll-margin-top: 0;
+    }
+    &[data-scene="build"] {
+      height: calc(var(--scene) + 50svh);
+      margin-bottom: 0;
+    }
+    :is([data-words], [data-hit], [data-tag]) {
+      pointer-events: auto;
+    }
+  }
+}
+
+/* A line, label or icon that was just replaced. */
+.fresh {
+  animation: fresh 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes fresh {
+  from {
+    opacity: 0;
+  }
+}
+/* A control that comes and goes. */
+.soft {
+  transition:
+    opacity 0.25s ease,
+    visibility 0.25s,
+    transform 0.15s ease-out;
+}
+
+/* Another version or typeface: the words change letters behind a short fade, the colours ease with the page. */
+html.gl {
+  &[data-look="edit"] .h2 {
+    animation: to-paper 0.55s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  &[data-look="brut"] .h2 {
+    animation: to-steel 0.55s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  &[data-look="slate"] .h2 {
+    animation: to-slate 0.55s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  &[data-look="slate"][data-type="caslon"] :is(h1, .h2) {
+    animation: to-caslon 0.55s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  &[data-look="slate"][data-type="mono"] :is(h1, .h2) {
+    animation: to-mono 0.55s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  [data-words] :is(p, li, button:not(.soft)),
+  [data-bar] :is(a, path, button) {
+    transition:
+      color 0.9s var(--turn),
+      fill 0.9s var(--turn),
+      background-color 0.9s var(--turn),
+      transform 0.15s ease-out;
+  }
+}
+@keyframes to-paper {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+  }
+}
+@keyframes to-steel {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+  }
+}
+@keyframes to-slate {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+  }
+}
+@keyframes to-caslon {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+  }
+}
+@keyframes to-mono {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+  }
+}
+
+/* ---------------------------------------------------------------- the stage */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+  @variant flat {
+    display: none;
+  }
+}
+.stage canvas {
+  width: 100%;
+  height: 100%;
+}
+.stage canvas + canvas {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+html.ready .stage {
+  opacity: 1;
+}
+
+/* The background: one soft gradient, nothing else. It leans towards the accent, so a new accent changes it. */
+@property --glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2c6e61;
+}
+@property --haze {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1d2a30;
+}
+html {
+  --glow: color-mix(in oklab, color-mix(in oklab, var(--acc) 72%, #6c93ff) 45%, var(--bg));
+  --haze: color-mix(in oklab, #6d8fb0 34%, var(--bg));
+  transition:
+    background-color 0.9s var(--turn),
+    --glow 1.2s var(--turn),
+    --haze 1.2s var(--turn);
+}
+html[data-mode="light"] {
+  --glow: color-mix(in oklab, var(--acc) 26%, #fff);
+  --haze: #e6edf3;
+}
+html[data-look="edit"] {
+  --glow: #fbfbf8;
+  --haze: #d6d8d1;
+}
+html[data-look="brut"] {
+  --glow: #f1f5f7;
+  --haze: #b4bec3;
+}
+.sky {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sky::before {
+  content: "";
+  position: absolute;
+  inset: -6vh -24vw;
+  background:
+    radial-gradient(
+      ellipse 58vmax 46vmax at 92vw 60% in oklab,
+      var(--glow) 0%,
+      color-mix(in oklab, var(--glow) 74%, transparent) 24%,
+      color-mix(in oklab, var(--glow) 34%, transparent) 52%,
+      color-mix(in oklab, var(--glow) 9%, transparent) 78%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 76vmax 54vmax at 30vw -6% in oklab,
+      var(--haze) 0%,
+      color-mix(in oklab, var(--haze) 46%, transparent) 48%,
+      transparent 100%
+    );
+  transition: transform 1.4s cubic-bezier(0.65, 0, 0.35, 1);
+  @variant tall {
+    background: radial-gradient(
+      ellipse 90vw 46svh at 56% 34% in oklab,
+      var(--glow) 0%,
+      color-mix(in oklab, var(--glow) 60%, transparent) 36%,
+      color-mix(in oklab, var(--glow) 18%, transparent) 70%,
+      transparent 100%
+    );
+  }
+}
+/* a little noise, so the gradient doesn't band */
+.sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("./assets/grain.png");
+}
+/* three objects stand side by side at Approve: the light moves behind them */
+html[data-step="app"] .sky::before {
+  @variant wide {
+    transform: translateX(-18vw);
+  }
+}
+
+/* Labels and buttons the stage lays over the objects. */
+.tag {
+  position: fixed;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  opacity: 0;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 1.45;
+  scale: 0.92;
+  transition:
+    opacity 0.32s ease,
+    scale 0.32s cubic-bezier(0.23, 1, 0.32, 1),
+    visibility 0.32s;
+  &[data-on] {
+    opacity: 1;
+    scale: 1;
+  }
+  @variant tall {
+    font-size: 13px;
+  }
+}
+p.tag {
+  pointer-events: none;
+}
+@utility hit {
+  position: fixed;
+  z-index: 6;
+  top: 0;
+  left: 0;
+  border-radius: 20px;
+  @variant flat {
+    display: none;
+  }
+}
+/* a button whose object is not on screen: only the Tab key finds it */
+[data-hit][data-off] {
+  pointer-events: none;
+  opacity: 0;
+}
+
+body[data-cursor="grab"] {
+  cursor: grab;
+}
+body[data-cursor="hold"] {
+  cursor: grabbing;
+  user-select: none;
+}
+body[data-cursor="press"] {
+  cursor: pointer;
+}
+body[data-cursor="pin"] {
+  cursor: crosshair;
+}
+body[data-cursor="seam"] {
+  cursor: ew-resize;
+}
+
+/* ---------------------------------------------------------------- the finished page */
+
+/* The model is measured from this layout, and it takes the model's place at the end of Build. */
+.finished {
+  --vh: 1svh;
+  --size: min(8.2vw, 15.2 * var(--vh));
+  --type: calc(var(--size) * var(--headline) * var(--display-size));
+  --side: max(20px, 4.6vw);
+  position: relative;
+  width: 100%;
+  height: calc(100 * var(--vh));
+  overflow: hidden;
+  background: var(--bg);
+  @variant flat {
+    --vh: max(1svh, 7.2px); /* a low window scrolls instead of cutting the page off */
+  }
+  @variant gl {
+    position: sticky;
+    top: 0;
+    margin-top: -100svh;
+    opacity: 0;
+    pointer-events: none;
+  }
+  @variant tall {
+    --size: min(14.36vw, 9 * var(--vh));
+  }
+}
+.phone-bar {
+  display: none;
+}
+.finished-headline {
+  position: absolute;
+  top: 112px;
+  left: var(--side);
+  font-family: var(--own-display, var(--font-sans));
+  font-size: var(--type);
+  font-weight: var(--display-weight);
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  text-wrap: nowrap;
+  color: var(--ink);
+  @variant tall {
+    top: 92px;
+  }
+}
+.finished-headline i {
+  font-style: normal;
+  color: var(--acc);
+}
+.finished-break {
+  @variant tall {
+    display: block;
+  }
+}
+.finished-copy {
+  position: absolute;
+  top: calc(112px + var(--type) * 2.88 + 44px);
+  left: var(--side);
+  width: 430px;
+  @variant tall {
+    top: calc(92px + var(--type) * 3.84 + 22px);
+    right: 20px;
+    width: auto;
+  }
+}
+.finished-copy p {
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink2);
+  @variant tall {
+    font-size: 16px;
+  }
+}
+.finished-copy button {
+  margin-top: 28px;
+  @variant tall {
+    margin-top: 18px;
+  }
+}
+.finished-tiles {
+  position: absolute;
+  right: var(--side);
+  bottom: 48px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  width: min(46vw, 720px, (70 * var(--vh) - 176px) * 1.6); /* on a low window they stay under the headline */
+  @variant tall {
+    right: auto;
+    bottom: 24px;
+    left: var(--side);
+    gap: 10px;
+    width: min(100vw - 40px, 58 * var(--vh));
+  }
+}
+.finished-tiles img {
+  width: 100%;
+  aspect-ratio: 16/10;
+  object-fit: cover;
+  border-radius: min(var(--pill), 14px);
+  @variant tall {
+    border-radius: min(var(--pill), 10px);
+  }
+}
+
+/* "Phone" at Options: the finished page is a phone page on a wide screen, with its own top bar. */
+html[data-first="phone"] {
+  @variant wide {
+    .finished {
+      --phone: min(430px, 47 * var(--vh));
+      --size: calc(var(--phone) * 0.144);
+      --side: 18px;
+      width: var(--phone);
+      margin-inline: auto;
+      border-radius: 28px;
+    }
+    .phone-bar {
+      position: absolute;
+      top: 84px;
+      inset-inline: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 48px;
+      padding: 0 6px 0 16px;
+      border-radius: var(--pill);
+      background: var(--surface);
+    }
+    .finished-headline {
+      top: 152px;
+    }
+    .finished-break {
+      display: block;
+    }
+    .finished-copy {
+      top: calc(152px + var(--type) * 3.84 + 16px);
+      right: 18px;
+      width: auto;
+    }
+    .finished-copy p {
+      font-size: 15px;
+      line-height: 1.4;
+    }
+    .finished-copy button {
+      margin-top: 14px;
+    }
+    .finished-tiles {
+      bottom: 22px;
+      left: 18px;
+      gap: 8px;
+      width: auto;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Windows high contrast draws no backgrounds: buttons get an edge, the pressed one the system's highlight. */
+@media (forced-colors: active) {
+  button,
+  a[data-filled] {
+    border: 1px solid ButtonText;
+  }
+  [aria-pressed="true"]:not(.hit) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

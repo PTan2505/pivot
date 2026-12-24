@@ -31,7 +31,7 @@ function errorText(err: unknown) {
 /** Updates the toolbar badge with the number of saves still on this computer. */
 export async function refreshBadge() {
   const count = await pendingStore.count().catch(() => 0);
-  await chrome.action.setBadgeBackgroundColor?.({ color: "#ff6a13" }).catch(() => {});
+  await chrome.action.setBadgeBackgroundColor?.({ color: "#187b66" }).catch(() => {});
   await chrome.action.setBadgeText({ text: count ? String(count) : "" }).catch(() => {});
   return count;
 }
