@@ -146,7 +146,10 @@ function Frame({ mockup, width, run }: { mockup: DesignMockupDTO; width: Width; 
   );
 }
 
-/** Approve one version with an optional note for the build. The dialog keeps a stray click from approving. */
+/**
+ * Approve one version, exactly as shown. A note is only for something the build should do differently, so its field
+ * stays closed until asked for. The dialog keeps a stray click from approving.
+ */
 export function ApproveDialog({
   mockup,
   sessionId,
@@ -175,6 +178,7 @@ export function ApproveDialog({
     setLastInitial(initialNote);
     setNote(initialNote);
   }
+  const [noting, setNoting] = useState(false);
   const [passphrase, setPassphrase] = useState("");
   const [saving, setSaving] = useState(false);
   // A single-use challenge for this version and digest, fetched fresh for every attempt: `null` while loading, `false`
@@ -207,6 +211,7 @@ export function ApproveDialog({
       await api(`/api/design/sessions/${sessionId}/preview`, { method: "DELETE" }).catch(() => {});
       onOpenChange(false);
       setNote("");
+      setNoting(false);
       setPassphrase("");
       toast.success(`Approved version ${mockup.n}`, {
         description: "A Claude Code session waiting on this starts building it.",
@@ -223,7 +228,10 @@ export function ApproveDialog({
       open={open}
       onOpenChange={(o) => {
         if (saving) return;
-        if (!o) setAttempt((a) => a + 1);
+        if (!o) {
+          setAttempt((a) => a + 1);
+          setNoting(false);
+        }
         onOpenChange(o);
       }}
     >
@@ -243,9 +251,8 @@ export function ApproveDialog({
             Approve version {mockup.n}, “{mockup.title}”?
           </DialogTitle>
           <DialogDescription>
-            Claude builds this version, exactly as shown (digest{" "}
-            <span className="font-mono">{mockup.digest.slice(0, 12)}</span>). Add what it should change or keep from the
-            others; the note is kept word for word.
+            Claude builds this version exactly as shown, its motion included (digest{" "}
+            <span className="font-mono">{mockup.digest.slice(0, 12)}</span>).
           </DialogDescription>
         </DialogHeader>
         {round?.designSystemChange && (
@@ -262,17 +269,27 @@ export function ApproveDialog({
             <DesignSystemDialog round={round} open={viewChange} onOpenChange={setViewChange} />
           </p>
         )}
-        <div className="space-y-1.5">
-          <Label htmlFor="approve-note">Note for the build (optional)</Label>
-          <Textarea
-            id="approve-note"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            maxLength={5000}
-            rows={4}
-            placeholder="Keep the table from version 2."
-          />
-        </div>
+        {noting || note ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="approve-note">What should be different</Label>
+            <Textarea
+              id="approve-note"
+              autoFocus={noting}
+              value={note}
+              onChange={(e) => {
+                setNoting(true); // clearing the text doesn't close the field under the cursor
+                setNote(e.target.value);
+              }}
+              maxLength={5000}
+              rows={4}
+              placeholder="Keep the table from version 2."
+            />
+          </div>
+        ) : (
+          <Button variant="ghost" size="sm" className="-ml-3 justify-self-start" onClick={() => setNoting(true)}>
+            Ask for a change
+          </Button>
+        )}
         {prepared.error ? (
           <p role="alert" className="text-[13px] text-danger">
             {prepared.error.message}

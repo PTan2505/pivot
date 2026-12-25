@@ -137,6 +137,10 @@ describe("design sessions", () => {
       source: "owner",
       direction: "Version 1: Raised card (round 1)",
       details: "Keep the table of version 2.",
+      // PIVOT says what the approval covers; the note stays only the owner's words
+      summary: expect.stringMatching(
+        /in PIVOT, exactly as shown, its motion included \((static|interactive) version, brief [0-9a-f-]{36}\)\.$/,
+      ),
     });
     // once approved, neither another approval nor a new round goes in without a major change
     await expect(design.approveDesignMockup(one.ids[1])).rejects.toThrow(/session is approved/);

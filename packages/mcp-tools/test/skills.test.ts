@@ -107,6 +107,14 @@ describe("mockups in PIVOT and the decision watcher", () => {
     expect(r).not.toContain("Minor with explicit up-front authorisation");
     expect(spec).toMatch(/approves? in the chat/i);
   });
+  it("approving asks for no text: the version is approved and built exactly as shown, its motion included", () => {
+    const motion = read("plugin/skills/design/motion.md");
+    expect(d).toContain("**Never ask the user to paste or write anything to approve:**");
+    expect(d).toContain("**The build looks and behaves exactly like the approved version.**");
+    expect(motion).toContain("**The user writes nothing about motion.**");
+    for (const t of [d, motion]) expect(t).not.toContain("Motion: …");
+    expect(motion).not.toContain("approval note");
+  });
   it("QA compares the build with the approved version's stored HTML, checks sideways scroll and accessibility", () => {
     expect(d).toContain("**Against the approved version itself, layout and accessibility:**");
     expect(d).toContain("No sideways scroll at 390, 768 and 1440 px.");
@@ -602,7 +610,7 @@ describe("motion is part of the design", () => {
     expect(motion.replace(/\s+/g, " ")).toContain(
       "A static version or its screenshot is never counted as the executable preview.",
     );
-    expect(motion).toContain("digest <d>");
+    expect(motion.replace(/\s+/g, " ")).toContain("Name a local preview by its viewer digest");
     expect(d).toContain("a static version, screenshot or recording never stands in for it");
     expect(motion).toContain("**What an approval is bound to:**");
     expect(d).toContain("bound to the version's content digest");
@@ -619,8 +627,8 @@ describe("motion is part of the design", () => {
     expect(motion).toContain("There is no separate motion approval");
     expect(d).toContain("**Motion is approved here too, not in a separate step**");
     expect(motion).toContain("**Every essential item in the interactive preview**");
-    expect(motion).toContain("previewed (pivot-interactive \\| local, digest <d>)");
-    expect(motion).toContain("`Exception (owner):");
+    expect(motion).toContain("**You record how it was previewed**");
+    expect(motion.replace(/\s+/g, " ")).toContain("Only an explicit yes counts: quote it");
     expect(motion).toContain("don't call `set_design_status` with `building`");
   });
   it("technology order and QA honesty", () => {

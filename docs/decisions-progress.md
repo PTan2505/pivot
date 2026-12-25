@@ -2,6 +2,14 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Approving needs no note (2026-12-25)
+
+The agent used to hand the owner a `Motion: …` line to paste into the approval note. The owner asked for approving in PIVOT to work like answering in the chat, for notes to be only feedback, and for the build to match the approved mockup exactly.
+
+- Status: Done (branch `feat/approve-as-shown`)
+- Files changed: `packages/core/src/design.ts` (the approval's summary says it covers the version exactly as shown, its motion included, with its brief), `design-mockups.tsx` (the note opens from **Ask for a change**), `wait-for-decision.mjs` (reports the version's id and digest), `pivot:design` §8 to §10 and `motion.md` §6, SPEC, DESIGN.md, README.
+- No migration: the version, its digest and its brief were already stored with the approval.
+
 ## Polling no longer keeps the database awake (2026-12-24)
 
 The owner's Neon project ran out of its monthly quota (HTTP 402 on every query, so PIVOT answered 500). The session page asks PIVOT for the session every 5 seconds and for its preview's state every 2, and the agent's watcher asks every 4 for up to 4 hours; each request read the database, and after an approval the approved version's HTML too. Neon never got the 5 idle minutes after which it suspends.
