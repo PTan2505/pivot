@@ -53,7 +53,7 @@ Then walk it as a user: press each control in your head. If you can't say what a
 - Each figure says what it counts, over which period, compared with what, and leads to the list behind it.
 - **A chart needs a question.** Change over time: a line. Comparing things: bars. Parts of a whole, five at most: a stacked bar. No question: a number, or nothing.
 - Label axes and units; put values on the chart when there are few. If someone must ask what a bar means, replace it with words and a number.
-- **What is drawn is true to the pixel.** Take two marks and check them against their numbers: a bar for "late" stops at now, not at the end of today; the same moment sits at the same place in the header, the bar and the line; what is over looks different from what is planned.
+- **What is drawn is true to the pixel.** Take two marks and check them against their numbers: a bar for "late" stops at now, not at the end of today; the same moment sits at the same place in the header, the bar and the line; a curve reaches its last value, so add the end point after sampling; what is over looks different from what is planned.
 - **Pieces that touch are one shape:** only the outer ends are round. The line for "now" lies above the bars.
 - Six cards of the same size mean nobody chose. Give the lead more room.
 
@@ -62,7 +62,7 @@ Then walk it as a user: press each control in your head. If you can't say what a
 - Labels above fields, always visible. A placeholder is an example, not a label.
 - **Design the list, not only the closed box.** A select that opens the system's own list breaks the look at the moment people look closest. Use one shared listbox: the same surface as the menus, the chosen item marked, arrow keys, typing to find, Escape. On phones the system's picker is the better one: keep it there.
 - One column, in the order people think; short related fields may share a row. A field is as wide as its answer.
-- Help and rules before the mistake, the error right under the field after leaving it, and what was typed is kept.
+- Help and rules before the mistake, the error right under the field after leaving it, and what was typed is kept: a choice that redraws the form leaves the words in their field, where people see them, not only in the data.
 - **Say how it saves:** at once with a confirmation in place, or with one Save that shows there are changes. Never both on one page.
 - Dangerous actions sit apart at the end, name what is lost, and prefer Undo to a question. Ask for typed confirmation only when nothing can bring it back.
 

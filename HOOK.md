@@ -6,7 +6,7 @@ Two layers keep the code formatted and lint-clean:
 | ----------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
 | **Claude Code** `PostToolUse` | Right after Claude edits or writes a file | Prettier on that file; ESLint `--fix` if it is under `apps/web`                                  | Reports unfixable lint errors back to Claude to fix |
 | **Git** `pre-commit`          | `git commit`                              | Branch guard, secrets guard, Prettier + ESLint `--fix` on **staged** files (fixes are re-staged) | Yes — commit stops on a failure                     |
-| **Git** `pre-push`            | `git push`                                | `pnpm typecheck`, `pnpm lint`, `pnpm test` in parallel                                           | Yes — push stops on a failure                       |
+| **Git** `pre-push`            | `git push`                                | `pnpm typecheck` and `pnpm lint` in parallel                                                     | Yes — push stops on a failure                       |
 
 Formatting: **Prettier** (`.prettierrc.json`, printWidth 120, Tailwind class sorting via `prettier-plugin-tailwindcss`). Linting: the Next.js ESLint config in `apps/web`. Files listed in `.prettierignore` (vendored shadcn components in `apps/web/src/components/ui`, DB migrations, build output, lockfile) are never reformatted.
 
@@ -29,7 +29,7 @@ pnpm exec lefthook install
 
 ### pre-push
 
-Runs the same checks CI would: `pnpm typecheck`, `pnpm lint` and `pnpm test` (core tests, including the R2 path against a local s3rver). About 5 seconds.
+Runs `pnpm typecheck` and `pnpm lint`, about 10 seconds. **No tests run here:** all of them run on GitHub for every pull request into `dev` or `main` ([tests.yml](.github/workflows/tests.yml)), and a pull request is merged when its `tests` check is green.
 
 ### Running or skipping them
 

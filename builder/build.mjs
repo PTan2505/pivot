@@ -34695,6 +34695,38 @@ function importedPackages(files) {
   return [...out];
 }
 
+// src/preview-centre.ts
+var MARK = "data-pivot-centre";
+var CSS = `#root{min-height:100vh;align-content:safe center}@layer base{#root>*{margin-inline:auto}}`;
+var SCRIPT2 = `(()=>{
+const css=(e)=>getComputedStyle(e),rect=(e)=>e.getBoundingClientRect();
+const shown=(e)=>[...e.children].filter((c)=>{const s=css(c),r=rect(c);return !/^(STYLE|SCRIPT)$/.test(c.tagName)&&!/absolute|fixed/.test(s.position)&&r.width>0&&r.height>0});
+const only=(e)=>{const k=shown(e);return k.length===1&&![...e.childNodes].some((n)=>n.nodeType===3&&n.data.trim())?k[0]:null};
+const block=(e)=>/^(block|flow-root|list-item)$/.test(css(e).display);
+const autoWidth=(e)=>!!e.computedStyleMap&&String(e.computedStyleMap().get("width"))==="auto";
+const plain=(e)=>{const s=css(e);return /^(transparent|rgba\\(0, 0, 0, 0\\))$/.test(s.backgroundColor)&&s.backgroundImage==="none"&&s.boxShadow==="none"&&!parseFloat(s.borderLeftWidth)&&!parseFloat(s.borderTopWidth)};
+const inner=(e)=>{const s=css(e),r=rect(e);return r.width-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth)};
+const middle=(e)=>{const d=css(e).display;if(d.startsWith("inline")){e.style.width=d==="inline"?"fit-content":rect(e).width+"px";e.style.display=d==="inline"?"block":d.slice(7)}e.style.marginInline="auto"};
+const run=()=>{
+const root=document.getElementById("root"),e=root&&only(root);
+if(!e)return;
+if(css(e).display.startsWith("inline")||rect(e).width<inner(root)-1)return middle(e);
+if(!block(e))return;
+if(rect(e).height>=innerHeight-1){const c=only(e);if(c&&rect(c).width<inner(e)-1){middle(c);e.style.alignContent="safe center"}return}
+if(!plain(e)||!autoWidth(e))return;
+const kids=shown(e),was=kids.map((k)=>rect(k).width);
+e.style.width="fit-content";
+if(!kids.length||kids.some((k,i)=>Math.abs(rect(k).width-was[i])>1))e.style.width="";
+};
+addEventListener("DOMContentLoaded",()=>{const root=document.getElementById("root");if(!root)return;run();new MutationObserver(run).observe(root,{childList:true});addEventListener("resize",run);addEventListener("load",run)});
+})()`.replace(/\n/g, "");
+var CENTRE = `<style ${MARK}>${CSS}</style><script ${MARK}>${SCRIPT2}</script>`;
+function withCentre(html3) {
+  const at = html3.indexOf("</head>");
+  if (at < 0 || html3.includes(`<style ${MARK}>`)) return html3;
+  return html3.slice(0, at) + CENTRE + html3.slice(at);
+}
+
 // src/preview-error.ts
 var PreviewError = class extends Error {
 };
@@ -34864,10 +34896,11 @@ async function bundlePage(dir, c, opts = {}) {
   const tokens = candidatesOf(files);
   const globals = files.find((f) => f.path === GLOBAL_CSS_PATH)?.code;
   const tw = globals ? await tailwindCss(tokens, globals).catch(() => tailwindCss(tokens)) : await tailwindCss(tokens);
-  return `<!doctype html><html lang="en" class="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Preview</title><style>${inlineSafe(
+  const page = `<!doctype html><html lang="en" class="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Preview</title><style>${inlineSafe(
     tw + "\n" + css2,
     "style"
   )}</style></head><body><div id="root"></div><script>${inlineSafe(js, "script")}</script></body></html>`;
+  return opts.centre ? withCentre(page) : page;
 }
 function inside(dir, rel) {
   const file2 = path.resolve(dir, rel);
@@ -35212,7 +35245,7 @@ async function recordPage(htmlFile, workDir, opts = {}) {
 var FIDELITY_LIMITS = { errors: 5, errorChars: 200, classes: 20, vars: 20, hosts: 10 };
 var DEFAULT_FRAME = { width: 1280, height: 800 };
 var EMPTY_SHARE = 0.05;
-var SCRIPT2 = /\.(?:tsx|ts|jsx|js|mjs|cjs)$/;
+var SCRIPT3 = /\.(?:tsx|ts|jsx|js|mjs|cjs)$/;
 var STRING = /"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g;
 var CLASSY = /^!?-?(?:[a-z@*]|\[|\()[^\s]*$/;
 var MARKERS = /* @__PURE__ */ new Set(["group", "peer", "dark", "light", "not-prose"]);
@@ -35261,7 +35294,7 @@ function unstyledClasses(files, html3) {
   const out = /* @__PURE__ */ new Set();
   const styled = (t) => MARKERS.has(t.split("/")[0]) || hasSelector(css2, classSelector(t));
   for (const f of files) {
-    if (!SCRIPT2.test(f.path)) continue;
+    if (!SCRIPT3.test(f.path)) continue;
     for (const m of f.code.matchAll(STRING)) {
       const text3 = (m[1] ?? m[2] ?? m[3] ?? "").replace(/\$\{[^}]*\}/g, " ");
       const words = [...new Set(text3.split(/\s+/).filter((t) => t && CLASSY.test(t) && !/[-:]$/.test(t)))];
