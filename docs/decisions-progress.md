@@ -10,9 +10,32 @@ Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 - Tests: `preview-centre.test.ts` measures it in Chromium (narrow, wrapped, full-width, page-like and oversized demos). The six previews in the owner's library were measured read-only at 1180 and 375px.
 - Cloud builds need `builder setup` run again for their pictures to be centred (`builder/build.mjs` changed). `pivot-studio` 0.12.3; SPEC §21 and DESIGN.md updated.
 
+## Tests run on GitHub, not on push (2026-12-27)
+
+- Status: In progress on `chore/tests-on-github`.
+- **Why:** pre-push ran every test, about ten minutes, and failed when the machine slept or was busy. GitHub's own workflow ran only the version check and, into `main`, the CLI's tests, so nothing else stood between a mistake and a release.
+- **Now:** `.github/workflows/tests.yml` runs the format check, types, lint and all tests on every pull request into `dev` or `main`, core in three parts; one `tests` job says whether everything passed. Pre-push keeps types and lint.
+- No behaviour of PIVOT changes, so SPEC stays as it is. npm: no release. Plugin: no change.
+
+## A second console from scratch, and what it taught the rules (2026-12-27)
+
+- Status: Built on `feat/craft-round-two`. Plugin 0.16.0.
+- **The owner's verdict on round 2:** no finish corrections (the criteria allowed three), but the look isn't to their taste. The run had no references and made one direction, so nothing in it could have known that taste: the rules cover finish, not preference.
+- **Trial:** a coffee roastery's console, five screens, two roles, thirteen criteria written down before the run, nothing touched by hand before judging. 40 minutes and about 162,000 tokens (the first console took 37 minutes and about 340,000). It took six check passes; the skill allows three.
+- **Held:** no open check error, every task done by hand, both roles right, 12 of 12 kinds of motion, stock figures and bars agree. None of the seven corrections the owner made on the first console came back.
+- **Failed three of thirteen** (accessibility, phone, drawings true to their numbers), with five faults:
+  - a note vanished from its field when a reason was picked, though it was saved: new error `typed-lost`;
+  - on a phone a warning ran into the next column: new error `text-touches`;
+  - a button's spoken name left out the name it shows: new error `name-differs`;
+  - a button 4px from its card's edge: new warning `crowds-edge`;
+  - a curve stopped 4px before its last value, because sampling skipped the end: a rule in `app.md`, not measured.
+- **False alarms, on 47 older mockups:** `text-touches` found 6 places; the ones looked at were real. `crowds-edge` was wrong for most of its first finds; after narrowing it still has 2 doubtful ones, so it only asks for a look. `name-differs` and `typed-lost` found none there (those mockups don't run).
+- `name-differs` also finds one on the first console, which had passed.
+- A second round of the console with the five fixed passes the criteria a machine can judge. Not judged closely: whether any part is drawn two ways.
+
 ## Cloud builds failed with the R2 keys set (2026-12-27)
 
-- Status: Fixed on `fix/cloud-build-r2-check`; not yet tried on a running PIVOT with the real R2 and builder.
+- Status: Released in 0.12.2. Two components that had failed then built through the real R2 and builder.
 - **Fault:** a component's preview build stopped with "add the R2 keys to .env" while PIVOT was using R2. The production build holds two copies of `storage.ts` that share one cached store, and the cloud build checked it with `instanceof R2Store`, which is false when the other copy made it. Which copy comes first depends on what is opened first, so it came and went.
 - **Fix:** the check reads the store's `kind`. A PIVOT that really keeps its files on this machine still gets the message.
 - Tests: a build through a store made by a second copy of the module (fails with the old check), and the message without R2 keys.

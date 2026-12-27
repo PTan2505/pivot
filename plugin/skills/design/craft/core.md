@@ -23,6 +23,8 @@ PIVOT's own rules for how an interface looks and reads. The user's words, the pr
 
 - **Few sizes, clear steps.** Three or four on a screen, each step obvious. A group heading is larger or bolder than the text under it.
 - **Long text:** 60–75 characters a line. Never centre more than two lines.
+- **Neighbours keep their distance at every width:** the words of two columns never run together, a long warning wraps inside its own column, and a button keeps the inset its card's text has.
+- A control's spoken name starts with the words it shows.
 - **Numbers that are compared line up:** tabular figures, right aligned in columns, one unit and one precision.
 - **Plan for real words.** Try the longest name, the longest translation, zero, one and thousands. Decide what wraps, what is cut with an ellipsis, and where the full text can then be read.
 

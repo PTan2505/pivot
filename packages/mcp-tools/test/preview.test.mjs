@@ -627,6 +627,7 @@ async function commentPreview(extra = {}) {
     ...extra,
   });
   const page = pv.page();
+  page.setDefaultTimeout(10_000); // under the tests' own limit, so a stuck step is named
   await page.waitForSelector("body[data-ready=true]");
   await loaded(page);
   return { pv, page, sent, events, versions };
@@ -845,7 +846,8 @@ describe("comment mode in the preview window", () => {
     await page.waitForSelector("#pop:not([hidden])");
     expect(await page.textContent("#pop-label")).toBe("Note for spot 2");
     await page.keyboard.type("Too much space here");
-    await page.click("#cshield", { position: { x: 900, y: 20 } }); // a click elsewhere closes the note
+    // a click elsewhere closes the note (away from the toolbar at the top, whose width follows the machine's fonts)
+    await page.click("#cshield", { position: { x: 200, y: 600 } });
     expect(await page.isHidden("#pop")).toBe(true);
     // a note closed without text is dropped, here and in the process
     await page.click("#centre");
