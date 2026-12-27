@@ -1,0 +1,579 @@
+// Runs INSIDE a mockup's page (mockup-check.mjs serialises it), so everything it uses is defined in it. It reads the
+// layout as drawn and returns findings: { rule, level, what, selector, box }. It never changes the page.
+//
+// What it skips: PIVOT's page bar (.pv-bar) and anything inside [data-mockup-note], which is not the design: captions
+// about the mockup, and the "before" side of a redesign.
+
+export function probe({ phone = false } = {}) {
+  const out = [];
+  const W = innerWidth;
+  const r1 = (n) => Math.round(n * 10) / 10;
+  const SKIP = ".pv-bar, [data-mockup-note], [data-mockup-note] *, .pv-bar *, svg *, script, style, noscript, template";
+
+  const selector = (el) => {
+    const parts = [];
+    for (let e = el; e && e !== document.body && parts.length < 4; e = e.parentElement) {
+      if (e.id) {
+        parts.unshift(`#${e.id}`);
+        break;
+      }
+      const cls = [...e.classList].slice(0, 2).join(".");
+      parts.unshift(e.tagName.toLowerCase() + (cls ? `.${cls}` : ""));
+    }
+    return parts.join(" > ");
+  };
+  const label = (el) =>
+    (el.getAttribute("aria-label") || el.innerText || el.value || el.getAttribute("placeholder") || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 40);
+  const box = (r) => ({ x: r1(r.left), y: r1(r.top + scrollY), w: r1(r.width), h: r1(r.height) });
+  const add = (rule, level, el, what) => {
+    const name = label(el);
+    out.push({
+      rule,
+      level,
+      what: name ? `"${name}": ${what}` : what,
+      selector: selector(el),
+      box: box(el.getBoundingClientRect()),
+    });
+  };
+
+  // ---- what is on the screen ------------------------------------------------------------------------------------
+  const css = new Map();
+  const cs = (el) => css.get(el) ?? (css.set(el, getComputedStyle(el)), css.get(el));
+  const seen = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return false;
+    if (r.width <= 2 && r.height <= 2) return false; // kept for screen readers only
+    if (r.right <= 0 || r.bottom + scrollY <= 0) return false; // a skip link waiting for focus
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    const c = cs(el);
+    return !(c.clip !== "auto" && c.position === "absolute") && c.clipPath !== "inset(50%)";
+  };
+  const all = [...document.body.querySelectorAll("*")].filter((el) => !el.matches(SKIP) && seen(el));
+  const visible = new Set(all);
+  // notes are for captions and a "before" picture, not for the design
+  const notes = [...document.querySelectorAll("[data-mockup-note] *")].filter(
+    (el) => !el.closest("svg") && seen(el),
+  ).length;
+  if (notes > all.length)
+    add(
+      "mostly-notes",
+      "error",
+      document.body,
+      `${notes} elements are marked as notes and only ${all.length} are checked: unmark the design itself`,
+    );
+  const kids = (el) => [...el.children].filter((k) => visible.has(k));
+  const px = (v) => parseFloat(v) || 0;
+  // any CSS colour (oklch, color(), names) as the browser paints it
+  const canvas = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", {
+    willReadFrequently: true,
+  });
+  const colours = new Map();
+  const rgba = (v) => {
+    if (!v) return null;
+    if (!colours.has(v)) {
+      canvas.clearRect(0, 0, 1, 1);
+      canvas.fillStyle = "#000";
+      canvas.fillStyle = v;
+      canvas.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data;
+      colours.set(v, { r, g, b, a: a / 255 });
+    }
+    return colours.get(v);
+  };
+  const edge = (el, side) => {
+    const c = cs(el);
+    const col = rgba(c[`border${side}Color`]);
+    return c[`border${side}Style`] !== "none" && px(c[`border${side}Width`]) > 0 && (!col || col.a > 0.03);
+  };
+  const bordered = (el) => ["Top", "Right", "Bottom", "Left"].every((s) => edge(el, s));
+  const under = (el) => {
+    for (let e = el.parentElement; e; e = e.parentElement) {
+      const c = rgba(cs(e).backgroundColor);
+      if (cs(e).backgroundImage !== "none") return null;
+      if (c?.a > 0.5) return c;
+    }
+    return { r: 255, g: 255, b: 255, a: 1 };
+  };
+  /** Its fill can be told from what is behind it. */
+  const filled = (el) => {
+    // an image that fills the element; a thin gradient (a drawn underline) is not a box
+    if (cs(el).backgroundImage !== "none") return /auto|cover|contain|100%/.test(cs(el).backgroundSize);
+    const c = rgba(cs(el).backgroundColor);
+    if (!c || c.a < 0.02) return false;
+    const u = under(el);
+    return !u || (Math.abs(c.r - u.r) + Math.abs(c.g - u.g) + Math.abs(c.b - u.b)) * c.a > 5;
+  };
+  const boxed = (el) => bordered(el) || filled(el) || cs(el).boxShadow !== "none";
+  const ownText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
+  /** The part of a rectangle its scrolling or cropping ancestors let through. */
+  const shown = (el, r) => {
+    let { left, top, right, bottom } = r;
+    for (let p = el; p && p !== document.body; p = p.parentElement) {
+      const c = cs(p);
+      if (c.overflowX === "visible" && c.overflowY === "visible") continue;
+      const q = p.getBoundingClientRect();
+      left = Math.max(left, q.left);
+      right = Math.min(right, q.right);
+      top = Math.max(top, q.top);
+      bottom = Math.min(bottom, q.bottom);
+    }
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  };
+  /** The rectangles of an element's own text lines, as far as they can be seen. */
+  const textRects = (el) => {
+    const rects = [];
+    for (const n of el.childNodes) {
+      if (n.nodeType !== 3 || !n.data.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      rects.push(...[...range.getClientRects()].map((r) => shown(el, r)).filter((r) => r.width > 1 && r.height > 1));
+    }
+    return rects;
+  };
+  /** What the eye takes as the element's edges: its box when it has one, else what it holds. */
+  const ink = (el) => {
+    const r = el.getBoundingClientRect();
+    if (boxed(el) || el.matches("img, svg, video, canvas, input, select, textarea")) return r;
+    const parts = [...textRects(el), ...kids(el).map(ink)].filter((q) => q.width && q.height);
+    if (!parts.length) return r;
+    const left = Math.min(...parts.map((q) => q.left));
+    const top = Math.min(...parts.map((q) => q.top));
+    const right = Math.max(...parts.map((q) => q.right));
+    const bottom = Math.max(...parts.map((q) => q.bottom));
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  };
+  const inFlow = (el) => !["absolute", "fixed"].includes(cs(el).position) && cs(el).float === "none";
+  const sig = (el) => `${el.tagName}.${[...el.classList].filter((c) => !/^(on|active|sel|is-|cur)/.test(c)).join(".")}`;
+  const CONTROL =
+    "button, select, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]), [role=button], [role=combobox], a.btn, .btn, .button";
+  const controls = all.filter((el) => el.matches(CONTROL));
+  const isField = (el) => el.matches("input, select, textarea, [role=combobox]");
+  const iconOnly = (el) => {
+    const text = el.innerText?.trim() ?? "";
+    return !isField(el) && (!text || (text.length <= 1 && el.getBoundingClientRect().width <= 44));
+  };
+
+  // ---- fit --------------------------------------------------------------------------------------------------------
+  const doc = document.documentElement;
+  if (doc.scrollWidth > W + 1) {
+    const wide = all
+      .filter(
+        (el) =>
+          el.getBoundingClientRect().right > W + 1 && !kids(el).some((k) => k.getBoundingClientRect().right > W + 1),
+      )
+      .sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right)[0];
+    add("sideways-scroll", "error", wide ?? document.body, `the page is ${doc.scrollWidth}px wide on a ${W}px screen`);
+  }
+  for (const el of all) {
+    const c = cs(el);
+    if (
+      ownText(el) &&
+      ["hidden", "clip"].includes(c.overflowX) &&
+      c.textOverflow !== "ellipsis" &&
+      el.scrollWidth > el.clientWidth + 2
+    )
+      add("clipped-text", "error", el, `its text is cut off (${el.scrollWidth}px of text in ${el.clientWidth}px)`);
+  }
+  for (const el of all) {
+    if (!el.matches("button, [role=button], [role=tab], th, .btn, .badge, .pill, .tag, .chip")) continue;
+    const tops = new Set(textRects(el).map((r) => Math.round(r.top / 4)));
+    if (tops.size > 1) add("label-wraps", "warning", el, "its label breaks onto a second line");
+  }
+  // text drawn over other text, both in the normal flow
+  const lines = all.filter((el) => ownText(el) && inFlow(el)).flatMap((el) => textRects(el).map((r) => ({ el, r })));
+  const over = new Set();
+  lines.sort((a, b) => a.r.top - b.r.top);
+  for (let i = 0; i < lines.length; i++)
+    for (let j = i + 1; j < lines.length && lines[j].r.top < lines[i].r.bottom - 4; j++) {
+      const [a, b] = [lines[i], lines[j]];
+      if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el) || over.has(b.el)) continue;
+      const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+      const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      if (w < 4 || h < Math.min(a.r.height, b.r.height) * 0.4) continue;
+      const positioned = (el) => {
+        for (let e = el; e && e !== document.body; e = e.parentElement)
+          if (!["static", "relative"].includes(cs(e).position)) return true;
+        return false;
+      };
+      if (positioned(a.el) || positioned(b.el)) continue;
+      over.add(b.el);
+      add("text-overlap", "error", b.el, `drawn over "${label(a.el)}"`);
+    }
+
+  // ---- alignment and spacing ----------------------------------------------------------------------------------------
+  const near = (d) => d >= 1 && d <= 4;
+  for (const parent of all.concat(document.body)) {
+    const c = cs(parent);
+    const items = kids(parent).filter((k) => inFlow(k) && cs(k).transform === "none");
+    if (items.length < 2 || parent.closest("table") !== null || c.display.startsWith("inline") === true) continue;
+    const flex = c.display.endsWith("flex");
+    const row = flex && c.flexDirection.startsWith("row") && c.flexWrap === "nowrap";
+    const rects = items.map(ink);
+    if (row && c.alignItems !== "baseline") {
+      // boxes of a like height in one row sit on one centre line
+      const boxes = items
+        .map((el, i) => ({ el, r: rects[i] }))
+        .filter(({ el }) => boxed(el) || el.matches("input, select, img"));
+      for (let i = 1; i < boxes.length; i++) {
+        const [a, b] = [boxes[i - 1], boxes[i]];
+        if (Math.abs(a.r.height - b.r.height) > 12) continue;
+        const off = Math.abs(a.r.top + a.r.height / 2 - (b.r.top + b.r.height / 2));
+        if (near(off))
+          add(
+            "off-line",
+            "error",
+            b.el,
+            `sits ${r1(off)}px off the line of "${label(a.el) || selector(a.el)}" beside it`,
+          );
+      }
+    }
+    const stacked = !row && rects.every((r, i) => i === 0 || r.top >= rects[i - 1].bottom - 1);
+    if (stacked && c.textAlign !== "center" && c.alignItems !== "center" && c.textAlign !== "right") {
+      // only things of one kind: a label or a logo set a few pixels in from the list under it is a common, wanted inset
+      const kinds = new Map();
+      items.forEach((el, i) => kinds.set(sig(el), [...(kinds.get(sig(el)) ?? []), { el, r: rects[i] }]));
+      for (const like of kinds.values()) {
+        if (like.length < 3 || !like.every(({ el }) => boxed(el) === boxed(like[0].el))) continue;
+        const common = {};
+        for (const { r } of like) common[Math.round(r.left)] = (common[Math.round(r.left)] ?? 0) + 1;
+        const [lead, n] = Object.entries(common).sort((a, b) => b[1] - a[1])[0];
+        const mid = (r) => (r.left + r.right) / 2;
+        if (n < 2 || like.every((o) => Math.abs(mid(o.r) - mid(like[0].r)) < 1)) continue;
+        for (const { el, r } of like) {
+          const off = Math.abs(r.left - Number(lead));
+          // text and icons start where their glyph does: up to 2px is the letter's own side bearing
+          if (off >= (boxed(el) ? 1.5 : 2.5) && off <= 6 && cs(el).textAlign !== "center")
+            add("off-edge", "error", el, `starts ${r1(off)}px off the left edge the others share`);
+        }
+      }
+    }
+    // three or more of the same thing, in a line: the same gap between each
+    const same = items.length >= 3 && items.every((el) => sig(el) === sig(items[0]) && cs(el).display !== "inline");
+    if (same) {
+      const b = items.map((el) => el.getBoundingClientRect());
+      const across = b.every((r, i) => i === 0 || r.left >= b[i - 1].right - 1);
+      const down = b.every((r, i) => i === 0 || r.top >= b[i - 1].bottom - 1);
+      if (across !== down) {
+        const gaps = b.slice(1).map((r, i) => (across ? r.left - b[i].right : r.top - b[i].bottom));
+        const spread = Math.max(...gaps) - Math.min(...gaps);
+        if (spread > 1.5 && spread <= 24 && c.justifyContent !== "space-between")
+          add(
+            "uneven-gaps",
+            "error",
+            parent,
+            `gaps between its ${items.length} equal items run from ${r1(Math.min(...gaps))} to ${r1(Math.max(...gaps))}px`,
+          );
+      }
+    }
+    // separate cards or rows need air between them
+    const cards = items.filter(
+      (el) => bordered(el) && el.getBoundingClientRect().height >= 40 && el.getBoundingClientRect().width >= 160,
+    );
+    if (cards.length >= 2 && cards.length === items.length) {
+      const b = cards.map((el) => el.getBoundingClientRect());
+      const gap = Math.min(
+        ...b
+          .slice(1)
+          .map((r, i) => (r.top >= b[i].bottom - 1 ? r.top - b[i].bottom : r.left - b[i].right))
+          .filter((g) => g > 0),
+      );
+      if (gap > 0 && gap < 12) add("tight-cards", "warning", parent, `its bordered cards are only ${r1(gap)}px apart`);
+    }
+  }
+  // a narrower column of content that hugs one side of its area
+  for (const el of all) {
+    if (!inFlow(el) || el.closest("aside, nav, table, header, dialog, [role=dialog]")) continue;
+    const p = el.parentElement;
+    const r = el.getBoundingClientRect();
+    const q = p?.getBoundingClientRect();
+    if (
+      !q ||
+      q.width < 700 ||
+      r.width < 480 ||
+      kids(p)
+        .filter(inFlow)
+        .some((k) => {
+          const o = k.getBoundingClientRect();
+          return k !== el && o.width > r.width + 2 && o.height > 80;
+        })
+    )
+      continue;
+    if (cs(p).display.endsWith("flex") && cs(p).flexDirection.startsWith("row") && kids(p).length > 1) continue;
+    if (cs(el).maxWidth === "none") continue;
+    const left = r.left - q.left - px(cs(p).paddingLeft);
+    const right = q.right - r.right - px(cs(p).paddingRight);
+    if (right > -2 && left > -2 && Math.abs(left - right) > 48)
+      add("not-centred", "warning", el, `${r1(left)}px free on its left, ${r1(right)}px on its right`);
+  }
+  // text or an icon against the edge of its box
+  for (const el of all) {
+    if (
+      !boxed(el) ||
+      el.matches("img, video, canvas, table, tr, td, th, body, html, mark, code, input, textarea, i, b")
+    )
+      continue;
+    if (cs(el).display === "inline") continue; // a highlight in running text
+    const r = el.getBoundingClientRect();
+    if (r.width < 24 || r.height < 16 || r.width >= W - 2) continue;
+    for (const t of [el, ...kids(el)]) {
+      if (t !== el && (boxed(t) || !inFlow(t))) continue;
+      const rects = textRects(t);
+      if (!rects.length) continue;
+      const left = Math.min(...rects.map((q) => q.left)) - r.left;
+      const right = r.right - Math.max(...rects.map((q) => q.right));
+      if (left < 3 || (right < 3 && right > -40)) {
+        add(
+          "touches-edge",
+          "error",
+          el,
+          `its text is ${r1(Math.max(0, Math.min(left, right)))}px from the edge of its box`,
+        );
+        break;
+      }
+    }
+  }
+  for (const el of all) {
+    if (el.tagName !== "SELECT" || el.multiple || el.size > 1) continue;
+    const c = cs(el);
+    // Chromium draws its own arrow at the border, whatever the padding
+    const custom = bordered(el) && (px(c.borderTopLeftRadius) >= 4 || filled(el));
+    if (custom && c.appearance !== "none")
+      add(
+        "select-arrow",
+        "error",
+        el,
+        "the browser's own arrow sits against the border: draw one with room on its right",
+      );
+  }
+
+  const pen = document.createElement("canvas").getContext("2d");
+  for (const el of all) {
+    if (el.tagName !== "SELECT" || el.multiple || !el.selectedOptions[0]) continue;
+    const c = cs(el);
+    pen.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+    const text = pen.measureText(el.selectedOptions[0].text.trim()).width;
+    const spare = el.clientWidth - px(c.paddingLeft) - px(c.paddingRight) - text;
+    if (spare > 56 && el.closest("td, th, header, [role=toolbar], .toolbar, .filters, .bar"))
+      add("loose-select", "warning", el, `${r1(spare)}px of empty room after its text: size it to the choice it shows`);
+  }
+
+  // ---- consistency --------------------------------------------------------------------------------------------------
+  const rowsOf = new Map();
+  for (const el of controls) {
+    // the closest ancestor that holds more than one control is their toolbar, form row or card
+    let p = el.parentElement;
+    while (p && p !== document.body && controls.filter((k) => p.contains(k)).length < 2) p = p.parentElement;
+    if (p) rowsOf.set(p, [...(rowsOf.get(p) ?? []), el]);
+  }
+  for (const [, group] of rowsOf) {
+    const mid = (el) => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
+    for (const el of group) {
+      const beside = group.filter((k) => k !== el && Math.abs(mid(k) - mid(el)) < 6 && boxed(k) && !iconOnly(k));
+      if (!boxed(el) || iconOnly(el) || !beside.length) continue;
+      const h = el.getBoundingClientRect().height;
+      const rad = (e) => Math.min(px(cs(e).borderTopLeftRadius), e.getBoundingClientRect().height / 2);
+      // a pill button beside squarer fields is a style; two fields, or two buttons, that differ are a slip
+      const other = beside.find((k) => isField(k) === isField(el) && Math.abs(rad(k) - rad(el)) > 1.5);
+      if (other && group.indexOf(el) > group.indexOf(other))
+        add(
+          "mixed-radius",
+          "error",
+          el,
+          `${r1(rad(el))}px corners beside ${r1(rad(other))}px on "${label(other) || selector(other)}"`,
+        );
+      const tall = beside.find((k) => {
+        const d = Math.abs(k.getBoundingClientRect().height - h);
+        return d >= 1 && d <= 8;
+      });
+      if (tall && group.indexOf(el) > group.indexOf(tall))
+        add(
+          "mixed-height",
+          "error",
+          el,
+          `${r1(h)}px tall beside ${r1(tall.getBoundingClientRect().height)}px on "${label(tall) || selector(tall)}"`,
+        );
+    }
+  }
+  // one navigation with icons, another without
+  const navs = all.filter((el) => el.matches("nav, aside, [role=navigation]") && !el.querySelector("nav, aside"));
+  const items = (nav) =>
+    [...nav.querySelectorAll("a, button, [role=link], [role=menuitem], li")].filter((el) => {
+      const r = el.getBoundingClientRect();
+      const round = px(cs(el).borderTopLeftRadius) >= r.width / 2 - 1 && r.width <= 48; // an avatar
+      return visible.has(el) && !el.querySelector("a, button, li") && r.height >= 24 && r.height <= 60 && !round;
+    });
+  const hasIcon = (el) => !!el.querySelector("svg, img, i");
+  const share = navs
+    .map((nav) => ({ nav, list: items(nav) }))
+    .filter(({ nav, list }) => {
+      const b = list.map((el) => el.getBoundingClientRect());
+      const n = nav.getBoundingClientRect();
+      return list.length >= 3 && n.height > n.width * 0.6 && b.every((r, i) => !i || r.top > b[i - 1].top);
+    })
+    .map(({ nav, list }) => ({ nav, list, icons: list.filter(hasIcon).length / list.length }));
+  for (const { nav, list, icons } of share) {
+    const bare = list.find((el) => !hasIcon(el));
+    if (icons >= 0.5 && icons < 1)
+      add(
+        "nav-icons",
+        "warning",
+        bare,
+        `has no icon while ${Math.round(icons * list.length)} of ${list.length} items beside it do`,
+      );
+    else if (icons < 0.5 && share.some((o) => o.nav !== nav && o.icons >= 0.8))
+      add("nav-icons", "warning", nav, "most of its items have no icon while the navigation beside it has one on each");
+  }
+
+  // ---- borders ------------------------------------------------------------------------------------------------------
+  for (const el of all) {
+    if (bordered(el)) {
+      let p = el.parentElement;
+      while (p && p !== document.body && !bordered(p)) p = p.parentElement;
+      const left = (e) => e.getBoundingClientRect().left;
+      const icon = el.matches(`${CONTROL}, span, i`) && iconOnly(el) && el.getBoundingClientRect().width <= 48;
+      if (icon && p && p !== document.body)
+        add("boxed-icon", "warning", el, "an icon in its own border, inside a bordered box: one line too many");
+      else if (icon && all.filter((k) => sig(k) === sig(el) && left(k) === left(el)).length >= 3)
+        add("boxed-icon", "warning", el, "an icon in its own border, repeated down a list");
+    }
+    for (const side of ["Top", "Right", "Bottom", "Left"]) {
+      if (
+        !edge(el, side) ||
+        el.matches(CONTROL) ||
+        el.matches("[role=tab], a") ||
+        px(cs(el)[`border${side}Width`]) >= 2
+      )
+        continue;
+      const k = side.toLowerCase();
+      const at = el.getBoundingClientRect()[k];
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const q = p.getBoundingClientRect();
+        const long =
+          side === "Top" || side === "Bottom"
+            ? el.getBoundingClientRect().width / q.width
+            : el.getBoundingClientRect().height / q.height;
+        if (
+          edge(p, side) &&
+          Math.abs(q[k] - at) <= 2.5 &&
+          Math.abs(q[k] - at) > 0 &&
+          long > 0.6 &&
+          !el.matches("td, th, tr")
+        ) {
+          add("double-line", "error", el, `its ${k} border runs along its container's`);
+          break;
+        }
+      }
+    }
+    // a vertical rule at the very end of a row divides nothing
+    const p = el.parentElement;
+    if (
+      edge(el, "Right") &&
+      !edge(el, "Left") &&
+      p &&
+      cs(p).display.endsWith("flex") &&
+      kids(p).at(-1) === el &&
+      !el.matches("aside, nav")
+    )
+      add("stray-line", "warning", el, "a line on its right with nothing after it");
+  }
+
+  // ---- hierarchy ----------------------------------------------------------------------------------------------------
+  const crumbs = all.filter((el) =>
+    el.matches("[aria-label*=readcrumb], .breadcrumb, .breadcrumbs, .crumb, .crumbs, [class*=breadcrumb]"),
+  );
+  for (const h of all.filter((el) => el.matches("h1"))) {
+    const t = h.innerText.trim().toLowerCase();
+    const c = crumbs.find(
+      (b) =>
+        b.innerText
+          .trim()
+          .toLowerCase()
+          .split(/[\n/›>]+/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .at(-1) === t,
+    );
+    if (c && Math.abs(c.getBoundingClientRect().bottom - h.getBoundingClientRect().top) < 160)
+      add("title-twice", "warning", h, "the title repeats the breadcrumb right above it");
+  }
+  for (const h of all.filter((el) => el.matches("h2, h3, h4, h5"))) {
+    const holder =
+      h.nextElementSibling && kids(h.parentElement).length <= 3 && h.getBoundingClientRect().height < 40
+        ? [h.nextElementSibling, h.parentElement.nextElementSibling]
+        : [h.nextElementSibling];
+    const next = holder.filter((el) => el && visible.has(el)).at(-1);
+    const body =
+      next &&
+      [next, ...next.querySelectorAll("*")].find(
+        (el) =>
+          visible.has(el) &&
+          ownText(el) &&
+          el.innerText.trim().length > 8 &&
+          !el.closest("h1, h2, h3, h4, h5, th, button"),
+      );
+    if (!body) continue;
+    const [a, b] = [cs(h), cs(body)];
+    if (a.color === b.color && Number(a.fontWeight) <= Number(b.fontWeight) && px(a.fontSize) <= px(b.fontSize))
+      add(
+        "weak-heading",
+        "warning",
+        h,
+        `no larger or bolder than the text under it (${a.fontSize} ${a.fontWeight}, ${b.fontSize} ${b.fontWeight})`,
+      );
+  }
+
+  // ---- reading ------------------------------------------------------------------------------------------------------
+  const lum = ({ r, g, b }) => {
+    const f = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const mix = (top, under) => ({
+    r: top.r * top.a + under.r * (1 - top.a),
+    g: top.g * top.a + under.g * (1 - top.a),
+    b: top.b * top.a + under.b * (1 - top.a),
+    a: 1,
+  });
+  const ground = (el) => {
+    const layers = [];
+    for (let e = el; e; e = e.parentElement) {
+      const c = cs(e);
+      if (c.backgroundImage !== "none" || Number(c.opacity) < 1 || c.mixBlendMode !== "normal") return null; // judged by eye
+      const b = rgba(c.backgroundColor);
+      if (b?.a) layers.push(b);
+      if (b?.a === 1) break;
+      if (["absolute", "fixed"].includes(c.position) && b?.a !== 1) return null;
+    }
+    return layers.reverse().reduce((under, top) => mix(top, under), { r: 255, g: 255, b: 255, a: 1 });
+  };
+  for (const el of all) {
+    if (!ownText(el) || el.closest("[disabled], [aria-disabled=true]")) continue;
+    if (!/[\p{L}\p{N}]/u.test([...el.childNodes].map((n) => (n.nodeType === 3 ? n.data : "")).join(""))) continue; // a separator or an arrow
+    const c = cs(el);
+    const fg = rgba(c.color);
+    const bg = fg && ground(el);
+    if (!bg) continue;
+    const [a, b] = [lum(mix(fg, bg)), lum(bg)];
+    const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const large = px(c.fontSize) >= 24 || (px(c.fontSize) >= 18.66 && Number(c.fontWeight) >= 700);
+    if (ratio < 1.1) {
+      // the same colour as its ground: a tick in an empty box or a loading shape, or a slip
+      if (el.innerText.trim().length > 1)
+        add("invisible-text", "warning", el, "its text has the colour of what is behind it");
+    } else if (ratio < (large ? 3 : 4.5) - 0.005)
+      add("contrast", "error", el, `text contrast ${ratio.toFixed(2)}:1, needs ${large ? 3 : 4.5}:1`);
+  }
+  if (phone)
+    for (const el of all.filter((e) => e.matches("button, select, input, [role=button], [role=tab], a.btn, nav a"))) {
+      // a bare input is tapped through its label or the box around it
+      const target = el.matches("input") && !boxed(el) ? (el.closest("label") ?? el.parentElement) : el;
+      const r = target.getBoundingClientRect();
+      const small = Math.min(r.width, r.height);
+      if (small < 24) add("touch-target", "error", el, `${r1(r.width)}×${r1(r.height)}px to tap, needs at least 24`);
+      else if (small < 44)
+        add("touch-target", "warning", el, `${r1(r.width)}×${r1(r.height)}px to tap, 44 is comfortable`);
+    }
+  return out;
+}
