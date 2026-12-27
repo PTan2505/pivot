@@ -42,9 +42,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: core 1/3, run: "pnpm --filter @pivot/core test --shard=1/3" }
-          - { name: core 2/3, run: "pnpm --filter @pivot/core test --shard=2/3" }
-          - { name: core 3/3, run: "pnpm --filter @pivot/core test --shard=3/3" }
+          # The slow files that drive a browser have their own jobs; the last one takes every other file, new ones too.
+          - { name: "core, capture flow", run: "pnpm --filter @pivot/core exec vitest run test/capture-flow" }
+          - {
+              name: "core, recordings",
+              run: "pnpm --filter @pivot/core exec vitest run test/motion-track test/record-page test/capture-scroll test/capture.test",
+            }
+          - {
+              name: "core, the rest",
+              run: "pnpm --filter @pivot/core exec vitest run --exclude test/capture-flow.test.ts --exclude test/motion-track.test.ts --exclude test/record-page.test.ts --exclude test/capture-scroll.test.ts --exclude test/capture.test.ts",
+            }
           - {
               name: "plugin, extension, cli",
               run: "pnpm --filter @pivot/mcp-tools --filter extension --filter pivot-studio test",

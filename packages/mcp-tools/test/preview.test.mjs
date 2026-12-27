@@ -627,6 +627,7 @@ async function commentPreview(extra = {}) {
     ...extra,
   });
   const page = pv.page();
+  page.setDefaultTimeout(10_000); // under the tests' own limit, so a stuck step is named
   await page.waitForSelector("body[data-ready=true]");
   await loaded(page);
   return { pv, page, sent, events, versions };
