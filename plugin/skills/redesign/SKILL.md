@@ -17,7 +17,9 @@ A redesign changes how something **that already exists** looks and is laid out. 
 - `motion`, when the change is about motion;
 - `copy`, when the redesign changes the words on a surface that carries copy (`pivot:design`'s table).
 
-You run them yourself, through the `pivot:specialist` agent (`specialists.md` §1); the user doesn't invoke them. A specialist never replaces this skill's approval, design-system or impact rules.
+**App screens use `pivot:console`** for `ux`, `motion` and `qa`, and need no other skill: read [the console skill](../console/SKILL.md) and apply it, with [craft/core.md](../design/craft/core.md), [craft/app.md](../design/craft/app.md) and [craft/motion.md](../design/craft/motion.md) before the audit or the brief, count missing motion among today's problems, write the screen contract of each screen (for a redesign: what it does today, then what changes), and run the `pivot:reviewer` agent on every round and on the build, as `pivot:design` §7 and §10 say. A Minor change skips the reviewer.
+
+For other surfaces, you run them yourself, through the `pivot:specialist` agent (`specialists.md` §1); the user doesn't invoke them. A specialist never replaces this skill's approval, design-system or impact rules.
 
 **Specialist checkpoint.** Right after the classification line (§0), show the user one line in the chat, and again at §6 for QA:
 
@@ -159,6 +161,7 @@ If the write tools fail or the connection is read-only, say so in one line and s
 
 ## 5. Design system and build
 
+- **Shared components, always** ([craft/components.md](../design/craft/components.md)): reuse the project's, extend before copying, and make a shared one when the same thing is used in two places or more. Say what was reused, extended and created.
 - **References guide the direction; the implementation uses the project's tokens and components.** Never hard-code a value to imitate a reference when a token exists, and never restyle a shared component to look like a reference.
 - **When the direction needs something the design system lacks** (a new token, variant, component or a changed global value): stop and propose it as a separate design-system change, with what else it would affect. It needs its own explicit approval (Major): a separate proposal, or a `designSystemChange` on a round, which the user approves with a version of that round ([feedback.md](../design/feedback.md) §5–§6).
 - Change only what the approval covers. Keep everything on the keep list, every state (empty, loading, error, disabled, long content, focus, reduced motion), and the scope from §1.

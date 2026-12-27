@@ -61,7 +61,7 @@ Files inside the plugin, read by `pivot:design` and `pivot:redesign`:
 
 | File               | Holds                                                                                                                             | Size, at most |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `craft/core.md`    | hierarchy, spacing, type, colour, states, words: what holds for every surface                                                     | 900 words     |
+| `craft/core.md`    | hierarchy, spacing, type, colour, states, words: what holds for every surface                                                     | 1,050 words   |
 | `craft/app.md`     | shells and navigation, tables, filters, forms, dialogs and drawers, dashboards and charts, empty, loading and error states, roles | 1,500 words   |
 | `craft/landing.md` | later, after app screens are proven                                                                                               | 1,500 words   |
 | `craft/story.md`   | later: scroll-driven and 3D pages                                                                                                 | 1,500 words   |
@@ -86,6 +86,41 @@ Rules are chosen, reconciled and written in PIVOT's words, not pasted. Licences 
 A `plugin/THIRD_PARTY_NOTICES.md` names each source with its licence text, commit and what was adapted, and marks changed files as Apache 2.0 asks. Anything whose licence isn't clear is left out.
 
 **Proof first.** Three or four past console briefs are designed again twice, with today's skills and with PIVOT's, in a scratch PIVOT. The owner compares them without being told which is which. PIVOT's rules become the default only if they win or tie on most, with fewer corrections. The briefs and results stay in PIVOT, not in this public repository.
+
+## Phase 2b: one skill per job, and skills that combine them
+
+Decided with the owner on 2026-12-27. Instead of one hidden set of rules, each job becomes a skill the owner can call, and the skills for a kind of site put them together. A rule is written once, in a shared file; skills point to it.
+
+### The pieces
+
+| Layer        | What                                                                           | Which                                                                                       |
+| ------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| **Rules**    | shared files, one subject each, never called directly                          | `craft/core.md`, `motion.md`, `app.md`, later `landing.md`, `shop.md`                       |
+| **By job**   | small skills for a screen that exists, in code or as a mockup                  | `pivot:review`, `pivot:animate`, `pivot:polish`, `pivot:flow`                               |
+| **By kind**  | what a kind of site needs; runs the whole design workflow with the right rules | `pivot:console`, `pivot:landing`, `pivot:shop`, `pivot:app` (a small app for its end users) |
+| **Styles**   | how it looks and feels; combine with a kind                                    | story scroll, minimal product, colourful gradients, editorial, playful 3D                   |
+| **Workflow** | references, brief, mockups, approval, build, QA: written once                  | `pivot:design`, `pivot:redesign`                                                            |
+
+**Story scroll is a style, not a kind of site** (the owner's point): a landing page or a shop can both use it.
+
+### How they behave
+
+- **A job skill reports, then asks.** It looks at the screen, lists at most ten findings by weight, each with its fix, and asks: fix all, some, or none. Then it fixes the code, checks again and shows before and after. No design session for small work. A finding that needs another layout or flow is handed to `pivot:redesign`, with its approval.
+- **On a running app it only looks.** It may hover and focus, never press a control that could change data. Screens behind a sign-in are measured in the browser the user is signed in to.
+- **`pivot:review` is the wide one;** the others go deep on one subject. It says which of them would help most.
+- **A kind can be called, or found.** `/pivot:landing` names it; `pivot:design` recognises the kind and uses the same skill.
+- **A style per mockup.** For a landing page or a shop, the first round has two or three versions, each in a different style that suits the product, unless the owner names one. A console doesn't take a style: it follows the project's DESIGN.md.
+- **Claude may start a job skill from plain words** ("the motion feels stiff"). Descriptions are loaded in every session, so each stays under 60 words and says when not to use it.
+
+### Waves
+
+Each wave ends with a comparison like Phase 2's and its own release.
+
+1. `review`, `animate`, `polish`, `flow` and `console`. The rules for these exist; this wave turns them into skills, and teaches the check to measure a running page as well as a file.
+2. `landing` with the five styles, story scroll first.
+3. `shop` and `app`.
+
+Shortening `SKILL.md` and measuring tokens come after wave 1, once its quality is proven.
 
 ## Phase 3: corrections become project rules
 

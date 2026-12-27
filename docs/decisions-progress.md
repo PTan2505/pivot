@@ -2,6 +2,47 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Skills by job, and the console skill: Phase 2b, wave 1 (2026-12-27)
+
+The owner asked for separate skills by job that can be called alone and combined by kind of site, and pointed out that console sessions had no motion.
+
+- Status: Built on `feat/pivot-craft-rules`, together with step 1 below; the trial of a whole console is still open.
+- **Motion was off by PIVOT's own rule:** app screens defaulted to none, and 28 of 45 app sessions had none. They now default to the everyday set (`craft/motion.md`), with no motion skill needed; the check has two new errors, `no-motion` and `no-reduced-motion`.
+- **New skills:** `pivot:review`, `pivot:animate`, `pivot:polish`, `pivot:flow` (334 to 421 words each, one shared method in `craft/jobs.md`) and `pivot:console`. Descriptions stay under 60 words, since every session loads them.
+- **The check measures running pages** on this machine, looking only. Tried on four pages of a scratch PIVOT.
+- **Hover findings were wrong when the box around a control reacts** (a pill around a link). Fixed; checked with a real pointer on 47 older mockups: 186 of 191 right.
+- **Trial 1, a whole console from scratch** (a rental business, five screens, two roles; criteria written down before the run): one interactive version in 37 minutes. No open check error, every task done by hand, both roles right, 12 of 12 kinds of motion running, reduced motion respected, no sideways scroll at 390px. Failed: one serious axe finding (a malformed list).
+- **Trial 2, the job skills on faults planted in a copy of it** (5 of finish, 5 of flow, 5 of motion; the agents weren't told): `flow` 5 of 5, `animate` 5 of 5, `polish` 5 of 5, `review` 15 of 15 in its ten findings. `animate` and `polish` also fixed theirs, confirmed by measuring the files again. 4 to 12 minutes each. The faults were clear ones: this shows the skills look where they should, not that they find everything.
+- **What the job skills found that trial 1's judging missed,** all confirmed on the original: at 1280px a detail panel left 9px for the customer's name; a click beside a half-filled drawer dropped the note; a double press recorded a return twice. So:
+  - the check has a 1280px width, walks interactive versions there, measures each screen as it opens, and has a `cut-short` rule;
+  - `app.md` covers panels beside lists, typed words and double presses; `pivot:console` has the agent break its own prototype before the user sees it.
+- A second round with these fixed passed every criterion a machine can judge.
+- **The owner's corrections on it: three, the most the criteria allowed.** The focus ring drew a second line around fields; closing the detail panel left the list waiting and then jumping from 719 to 1167px in one frame; selects opened the system's own list. The rules said nothing about any of them. Now `core.md`, `app.md` and `motion.md` do, and the check finds all three on the version the owner saw (`double-focus`, `layout-jump`, `system-list`), plus `stretched`, after a mistake made while fixing them. A third round has them fixed.
+- **Two more corrections on the third round:** a bar with a notch where two pieces met, running past "today" for something that is late until now; and coloured stripes down the left of selected items, a tell of generated work. New checks `rounded-join` and `side-stripe`; `core.md` lists what gives a generated page away; `app.md` and the reviewer check drawings against their numbers, which no script can. On 47 older mockups the stripe rule finds five real ones. Counted over all rounds the owner sent back seven things, above the three the criteria allow: the rules, not the first result, are what this trial bought.
+- **A sixth, made by the third round's own fix:** after the panel closed, the table was drawn again and its last columns blinked. Opening and closing now touch the panel and one row. New check `flash`, which finds it on that version and on none of three others; `motion.md` says that what didn't change isn't drawn again.
+- **A seventh:** the page's main button lost its colour whenever a detail panel opened, to keep to "one primary action per screen". The owner chose to keep it filled. The rule now lets a panel have its own main button, and says that a button never changes its look because something else opened. New check `button-recolours`.
+- **Slips made while fixing by hand** (a dropdown stretched across the page, an explanation in the colour of an error): seen in the screenshots, not by the check at first. The first is now a rule (`stretched`).
+- **Asked for by the owner:** a design-system skill (`pivot:design-system`), and the rule that a part used twice is a shared component (`craft/components.md`).
+- Checks run and results: mcp-tools 446 tests pass; typecheck, lint, Prettier and `pnpm plugin:validate` pass. Core, CLI and extension code is unchanged.
+- Next step: the owner's corrections on the console, then a release, then tokens and time.
+
+## PIVOT's craft rules, Phase 2, step 1 (2026-12-27)
+
+[pivot-skills-plan.md](pivot-skills-plan.md), Phase 2.
+
+- Status: Written, wired in and compared on `feat/pivot-craft-rules`. PIVOT's rules won one pair and tied the other, so they become the recommended choice for app screens.
+- What it adds: `craft/core.md` (every surface) and `craft/app.md` (app screens), the screen contract in the brief, the `pivot:reviewer` agent, and `pivot:craft` as the recommended choice for app screens.
+- Order changed from the plan: shortening `SKILL.md` and `specialists.md` waits until after the comparison. Doing both at once wouldn't show which one made a round better or worse.
+- Sources: UI UX Pro Max and Emil Kowalski's skills (MIT), Impeccable (Apache 2.0), rewritten in PIVOT's words; `plugin/THIRD_PARTY_NOTICES.md`. Taste is not used here: its measuring idea was considered for Phase 1, whose script is PIVOT's own code.
+- Files changed: `plugin/skills/design/craft/`, `plugin/agents/reviewer.md`, `plugin/THIRD_PARTY_NOTICES.md`, `plugin/licenses/`, both skills and `specialists.md`, tests, SPEC #53. Plugin 0.15.0; npm: no release.
+- Checks run and results: mcp-tools 435 tests pass (6 new); typecheck, lint, Prettier and `pnpm plugin:validate` pass. Core, CLI and extension code is unchanged.
+- **Blind comparison (2026-12-27):** two past app-screen briefs whose feedback hadn't shaped the rules, each designed once with plugin 0.14.0's rules and once with these: same request, references, project code (from before the original redesign) and instructions, and the mockup check on both sides. The order was shuffled by a script and shown to the owner after they judged.
+  - An existing queue page, redesigned: **tie**. A new list page: **PIVOT's rules preferred**. No loss.
+  - Limits: two briefs, one version each. The preferred version was the only interactive one (the new rules ask for one when there is a flow), and its badge could be seen, so it may owe part of its win to that. The owner named one correction, on a page both versions share, so the plan's "fewer corrections" is not shown yet.
+  - **What the owner sent back:** a page whose content hugged the left (32px free on one side, 104px on the other). The check had said so on both sides, as something to look at, and both agents kept it as the app's own width limit. It is now an error for the frame that holds the page (`page-off-centre`), so keeping it needs a reason the owner reads; `core.md` says an inherited limit is no excuse on a new screen. A date cut off in its field on phones, seen in the same screenshots, is an error now too. On the 47 older mockups the first rule adds 6 errors.
+  - Cost of the new rules: 1.36 times the output tokens, 1.38 times the new input and 1.59 times the cached input; 11 and 25 minutes against 10 and 8. Both reviewers found 8 things to fix, all fixed before the round was ready.
+- Next step: count corrections on the next real app sessions, then shorten `SKILL.md` and `specialists.md`.
+
 ## Mockup check, Phase 1 of PIVOT's own design skills (2026-12-27)
 
 [pivot-skills-plan.md](pivot-skills-plan.md), approved by the owner on 2026-12-27.

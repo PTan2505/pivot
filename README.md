@@ -135,10 +135,13 @@ The token is what lets the extension write to PIVOT; regenerate it in Settings i
 The `pivot` Claude Code plugin (in [`plugin/`](plugin)) contains:
 
 - **The `pivot` MCP server:** the tools Claude uses to search and look at your library, and to keep a design session's brief and decisions in PIVOT.
-- **Two skills:**
+- **Two workflow skills:**
   - `/pivot:design` for new screens and components;
   - `/pivot:redesign` for UI that already exists.
-- **The `pivot:specialist` agent:** read-only; the skills use it to run specialist skills.
+- **A skill for consoles:** `/pivot:console`, for dashboards, admin panels and internal tools. The two above use it by themselves for app screens.
+- **A skill for the design system:** `/pivot:design-system` creates, documents, checks or extends a project's colours, type and shared components.
+- **Four short skills for a screen you already have:** `/pivot:review`, `/pivot:polish`, `/pivot:flow` and `/pivot:animate`. They report, ask what to fix, then fix it.
+- **Two read-only agents:** `pivot:reviewer` looks at app-screen mockups before you do; `pivot:specialist` runs specialist skills.
 - **A session-start check** that tells you when PIVOT isn't running.
 
 If PIVOT runs on another port, set the plugin's **PIVOT address** option (`/plugin`). Claude Code shows the plugin's tools as `mcp__plugin_pivot_pivot__*`.
@@ -178,13 +181,18 @@ The design skills get a second opinion from other Claude Code skills you have in
 
 ### Which skill
 
-| You want to…                   | Skill                | Example request                                                       |
-| ------------------------------ | -------------------- | --------------------------------------------------------------------- |
-| Design something new           | `/pivot:design`      | "Design the onboarding screen for this app using my PIVOT references" |
-| Rework something that exists   | `/pivot:redesign`    | "The pricing cards feel flat and hard to compare. Rework the layout"  |
-| Make one explicit small change | either (no workflow) | "The Sign in button sits 2px low. Align it"                           |
+| You want to…                      | Skill                | Example request                                                       |
+| --------------------------------- | -------------------- | --------------------------------------------------------------------- |
+| Design something new              | `/pivot:design`      | "Design the onboarding screen for this app using my PIVOT references" |
+| Rework something that exists      | `/pivot:redesign`    | "The pricing cards feel flat and hard to compare. Rework the layout"  |
+| Design a dashboard or admin       | `/pivot:console`     | "Design the back office for our rental business"                      |
+| Know what is wrong with a screen  | `/pivot:review`      | "Does the Settings page look finished?"                               |
+| Fix spacing, alignment, colour    | `/pivot:polish`      | "Clean up the spacing on Members"                                     |
+| Find dead ends and missing states | `/pivot:flow`        | "What happens on this page when there is no data?"                    |
+| Add or calm motion                | `/pivot:animate`     | "The menus feel stiff"                                                |
+| Make one explicit small change    | either (no workflow) | "The Sign in button sits 2px low. Align it"                           |
 
-Claude usually picks the right skill. Start your request with `/pivot:design` or `/pivot:redesign` to be sure.
+Claude usually picks the right skill. Start your request with the skill's name to be sure.
 
 ### The flow
 

@@ -176,6 +176,29 @@ export function probe({ phone = false } = {}) {
       el.scrollWidth > el.clientWidth + 2
     )
       add("clipped-text", "error", el, `its text is cut off (${el.scrollWidth}px of text in ${el.clientWidth}px)`);
+    // an ellipsis is fine while the words can still be told apart
+    if (
+      ownText(el) &&
+      c.textOverflow === "ellipsis" &&
+      c.overflowX !== "visible" &&
+      el.scrollWidth > el.clientWidth + 2 &&
+      el.clientWidth < 48 &&
+      el.textContent.trim().length > 6
+    )
+      add(
+        "cut-short",
+        "error",
+        el,
+        `only ${el.clientWidth}px of its ${el.scrollWidth}px show: nobody can tell what it says`,
+      );
+    // what is typed in a short field (a date, a number) has to be readable whole
+    if (el.matches("input") && el.value && el.value.length <= 20 && el.scrollWidth > el.clientWidth + 1)
+      add(
+        "clipped-text",
+        "error",
+        el,
+        `"${el.value}" doesn't fit its field (${el.scrollWidth}px in ${el.clientWidth}px)`,
+      );
   }
   for (const el of all) {
     if (!el.matches("button, [role=button], [role=tab], th, .btn, .badge, .pill, .tag, .chip")) continue;
@@ -242,6 +265,9 @@ export function probe({ phone = false } = {}) {
         const [lead, n] = Object.entries(common).sort((a, b) => b[1] - a[1])[0];
         const mid = (r) => (r.left + r.right) / 2;
         if (n < 2 || like.every((o) => Math.abs(mid(o.r) - mid(like[0].r)) < 1)) continue;
+        // boxes that start together, with a centred number or a narrow letter first: the content differs, not the edge
+        const starts = like.map(({ el }) => el.getBoundingClientRect().left);
+        if (!boxed(like[0].el) && Math.max(...starts) - Math.min(...starts) < 1) continue;
         for (const { el, r } of like) {
           const off = Math.abs(r.left - Number(lead));
           // text and icons start where their glyph does: up to 2px is the letter's own side bearing
@@ -305,8 +331,13 @@ export function probe({ phone = false } = {}) {
     if (cs(el).maxWidth === "none") continue;
     const left = r.left - q.left - px(cs(p).paddingLeft);
     const right = q.right - r.right - px(cs(p).paddingRight);
-    if (right > -2 && left > -2 && Math.abs(left - right) > 48)
-      add("not-centred", "warning", el, `${r1(left)}px free on its left, ${r1(right)}px on its right`);
+    if (right > -2 && left > -2 && Math.abs(left - right) > 48) {
+      // the frame that holds the page's title or fills most of its height; anything smaller may be a column on purpose
+      const frame = !!el.querySelector("h1") || r.height > innerHeight * 0.6;
+      const what = `${r1(left)}px free on its left, ${r1(right)}px on its right`;
+      if (frame) add("page-off-centre", "error", el, `the page's content hugs one side: ${what}`);
+      else add("not-centred", "warning", el, what);
+    }
   }
   // text or an icon against the edge of its box
   for (const el of all) {
@@ -348,6 +379,27 @@ export function probe({ phone = false } = {}) {
         "the browser's own arrow sits against the border: draw one with room on its right",
       );
   }
+
+  // a short choice or button pulled across the page: a width that was lost, usually
+  if (!phone)
+    for (const el of all) {
+      if (!el.matches("button, select, [role=button], [role=combobox]") || !boxed(el) || iconOnly(el)) continue;
+      const r = el.getBoundingClientRect();
+      const text = Math.max(0, ...textRects(el).map((q) => q.width));
+      if (r.width > 520 && r.height < 60 && text < r.width * 0.3 && kids(el).length < 2)
+        add(
+          "stretched",
+          "error",
+          el,
+          `${Math.round(r.width)}px wide for ${Math.round(text)}px of text: give it its own width`,
+        );
+    }
+
+  // the closed box is drawn and the open list isn't: phones have a good picker of their own, desktops don't
+  if (!phone)
+    for (const el of all)
+      if (el.tagName === "SELECT" && !el.multiple && el.size <= 1 && cs(el).appearance !== "base-select")
+        add("system-list", "error", el, "opens the system's own list: draw the list too, with the shared menu's look");
 
   const pen = document.createElement("canvas").getContext("2d");
   for (const el of all) {
@@ -478,6 +530,71 @@ export function probe({ phone = false } = {}) {
       !el.matches("aside, nav")
     )
       add("stray-line", "warning", el, "a line on its right with nothing after it");
+  }
+
+  // a coloured stripe down one side of a box, to say "selected" or "look here": the commonest tell of a generated page
+  const vivid = (c) => c && c.a > 0.3 && Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) > 40;
+  for (const el of all) {
+    const c = cs(el);
+    const r = el.getBoundingClientRect();
+    if (r.height < 20 || r.width < 40) continue;
+    let how = null;
+    for (const [side, other] of [
+      ["Left", "Right"],
+      ["Right", "Left"],
+    ]) {
+      const w = px(c[`border${side}Width`]);
+      if (
+        w >= 2 &&
+        w <= 8 &&
+        edge(el, side) &&
+        vivid(rgba(c[`border${side}Color`])) &&
+        px(c[`border${other}Width`]) < w
+      )
+        how = `a ${w}px coloured border on its ${side.toLowerCase()}`;
+    }
+    const inset = /(rgba?\([^)]+\)|#\w+)\s+(-?[\d.]+)px\s+0px\s+0px\s+0px\s+inset/.exec(c.boxShadow);
+    if (inset && Math.abs(px(inset[2])) >= 2 && Math.abs(px(inset[2])) <= 8 && vivid(rgba(inset[1])))
+      how = `a ${Math.abs(px(inset[2]))}px coloured shadow down one side`;
+    for (const pseudo of ["::before", "::after"]) {
+      const q = getComputedStyle(el, pseudo);
+      const [w, h] = [px(q.width), px(q.height)];
+      if (q.content === "none" || q.position !== "absolute" || w < 2 || w > 8 || h < 12 || h < r.height * 0.4) continue;
+      const atEdge = Math.min(Math.abs(px(q.left)), Math.abs(px(q.right))) <= 8;
+      if (atEdge && vivid(rgba(q.backgroundColor)) && !/matrix\(1, 0, 0, 0,/.test(q.transform) && q.opacity !== "0")
+        how = `a ${w}px coloured bar at its edge`;
+    }
+    if (how) add("side-stripe", "error", el, `${how}: say it with the ground, the weight or an icon`);
+  }
+  // two filled pieces that touch are one shape: only its outer ends are round
+  for (const parent of all) {
+    const parts = kids(parent)
+      .filter((k) => filled(k) && !k.textContent.trim() && k.getBoundingClientRect().height <= 48)
+      .map((el) => {
+        // where its colour really is: a clear border may be the gap to the next piece
+        const [q, c] = [el.getBoundingClientRect(), cs(el)];
+        const inner = c.backgroundClip !== "border-box";
+        const left = q.left + (inner ? px(c.borderLeftWidth) : 0);
+        const right = q.right - (inner ? px(c.borderRightWidth) : 0);
+        return { el, r: { left, right, top: q.top, height: q.height } };
+      })
+      .sort((a, b) => a.r.left - b.r.left);
+    for (let i = 1; i < parts.length; i++) {
+      const [a, b] = [parts[i - 1], parts[i]];
+      if (
+        Math.abs(b.r.left - a.r.right) > 1 ||
+        Math.abs(a.r.top - b.r.top) > 1 ||
+        Math.abs(a.r.height - b.r.height) > 1
+      )
+        continue;
+      if (px(cs(a.el).borderTopRightRadius) > 0.5 || px(cs(b.el).borderTopLeftRadius) > 0.5)
+        add(
+          "rounded-join",
+          "error",
+          b.el,
+          "it touches the piece before it, and a round corner leaves a notch between them",
+        );
+    }
   }
 
   // ---- hierarchy ----------------------------------------------------------------------------------------------------
