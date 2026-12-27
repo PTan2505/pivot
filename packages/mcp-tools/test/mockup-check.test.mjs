@@ -3,6 +3,7 @@
 import { execFile } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -21,8 +22,10 @@ afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 const BASE = `*{box-sizing:border-box}body{margin:0;font:14px/20px sans-serif;color:#111;background:#fff}
 button,select,input{font:inherit;height:36px;border:1px solid #888;border-radius:8px;background:#fff;color:#111;padding:0 12px}
 button:hover,a:hover,select:hover{background:#eee}button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #06c}`;
+const PILL =
+  ".pill{display:inline-block;padding:8px 12px;border-radius:18px;transition:background 120ms}.pill:hover{background:#eee}.pill a:hover{background:none}";
 const page = (body, css = "") =>
-  `<!doctype html><html><head><style>${BASE}${css}</style></head><body>${body}</body></html>`;
+  `<!doctype html><html><head><style>${BASE}${PILL}${css}</style></head><body>${body}</body></html>`;
 const write = (name, html) => {
   const file = path.join(dir, name);
   fs.writeFileSync(file, html);
@@ -33,7 +36,9 @@ const rules = (r, level) =>
 
 const CLEAN = page(
   `<main style="padding:24px"><h1>Members</h1><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input aria-label="Search" placeholder="Search"><button>Invite</button></div>
-   <ul style="list-style:none;padding:0;display:grid;gap:16px"><li>Ann Lee</li><li>Bo Chan</li><li>Cy Diaz</li></ul></main>`,
+   <ul style="list-style:none;padding:0;display:grid;gap:16px"><li>Ann Lee</li><li>Bo Chan</li><li>Cy Diaz</li></ul>
+   <span class="pill"><a href="#m" style="background:none">Members</a></span>
+   <ol style="list-style:none;padding:0">${["1", "10", "2"].map((n) => `<li class="line" style="display:flex;padding:8px 0"><span style="width:20px;text-align:center">${n}</span>Tablets</li>`).join("")}</ol></main>`,
 );
 
 describe("mockup-check", () => {
@@ -43,6 +48,14 @@ describe("mockup-check", () => {
       "mixed-radius": `<div style="display:flex;gap:8px;align-items:center"><input aria-label="a"><input aria-label="b" style="border-radius:18px"></div>`,
       "mixed-height": `<div style="display:flex;gap:8px;align-items:center"><button>One</button><button style="height:32px">Two</button></div>`,
       "uneven-gaps": `<div style="display:flex"><p class="c">One</p><p class="c" style="margin-left:8px">Two</p><p class="c" style="margin-left:14px">Three</p></div>`,
+      "off-edge": `${[0, 0, 3].map((x) => `<p class="same" style="margin:0 0 8px ${x}px">Member</p>`).join("")}`,
+      "page-off-centre": `<div style="max-width:700px"><h1>Members</h1><p>Everyone in the workspace.</p></div>`,
+      "side-stripe": `<div style="border-left:4px solid #06c;padding:12px;width:300px">A note that shouts</div>`,
+      "rounded-join": `<div style="display:flex"><i style="width:80px;height:10px;background:#25a;border-radius:3px"></i><i style="width:40px;height:10px;background:#a22"></i></div>`,
+      "system-list": `<select aria-label="Status" style="appearance:none"><option>All</option></select>`,
+      "double-focus": `<input aria-label="Name" class="gap"><style>.gap:focus-visible{outline:2px solid #06c;outline-offset:2px}</style>`,
+      stretched: `<button style="width:900px">Save</button>`,
+      "cut-short": `<p style="width:30px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Greve Bridges</p>`,
       "touches-edge": `<div style="background:#ddd;width:200px">Text at the very edge</div>`,
       "select-arrow": `<select aria-label="Status"><option>All projects</option></select>`,
       "double-line": `<div style="border:1px solid #888;width:300px"><div style="border-top:1px solid #888;height:60px"></div></div>`,
@@ -66,13 +79,41 @@ describe("mockup-check", () => {
     });
   });
 
+  it("asks for motion: controls that ease, and a calmer version for people who ask", { timeout: 60_000 }, async () => {
+    const body = `<main style="padding:24px"><button>One</button> <button>Two</button> <button>Three</button></main>`;
+    const ease = "button{transition:background 120ms,transform 120ms}";
+    const calm = "@media (prefers-reduced-motion:reduce){button{transition:none}}";
+    await check.withBrowser(async (browser) => {
+      const [dead, moving, both] = await Promise.all(
+        [
+          ["", "dead"],
+          [ease, "moving"],
+          [ease + calm, "both"],
+        ].map(([css, name]) => check.checkFile(browser, write(`motion-${name}.html`, page(body, css)))),
+      );
+      expect(rules(dead, "error")).toEqual(["no-motion"]);
+      expect(rules(moving, "error")).toEqual(["no-reduced-motion"]);
+      expect(rules(both, "error")).toEqual([]);
+    });
+  });
+
+  it("sees a value that doesn't fit its field", { timeout: 60_000 }, async () => {
+    const html = page(
+      `<main style="padding:24px"><input aria-label="Date" value="27/12/2026" style="width:70px"></main>`,
+    );
+    await check.withBrowser(async (browser) => {
+      const r = await check.checkFile(browser, write("field.html", html));
+      expect(r.findings.find((f) => f.rule === "clipped-text")?.what).toContain("27/12/2026");
+    });
+  });
+
   it(
-    "points out what needs a look: a title said twice, a boxed icon in a list, content that hugs one side",
+    "points out what needs a look: a title said twice, a boxed icon in a list, a block that hugs one side",
     { timeout: 60_000 },
     async () => {
       const row = `<div class="row" style="display:flex;justify-content:space-between;width:400px;padding:12px 0">Name<button class="ic" aria-label="More" style="width:32px;padding:0"><svg width="16" height="16"></svg></button></div>`;
       const html = page(
-        `<nav aria-label="Breadcrumb" style="padding:12px">Home / Plugins</nav><main><section style="max-width:900px;padding:24px"><h1>Plugins</h1>${row.repeat(3)}</section></main>`,
+        `<nav aria-label="Breadcrumb" style="padding:12px">Home / Plugins</nav><main><h1 style="padding:0 24px">Plugins</h1><section style="max-width:900px;padding:24px">${row.repeat(3)}</section></main>`,
       );
       await check.withBrowser(async (browser) => {
         const r = await check.checkFile(browser, write("look.html", html));
@@ -123,6 +164,95 @@ describe("mockup-check", () => {
       });
     },
   );
+
+  it(
+    "sees a list that jumps when the panel beside it closes, and not one that moves with it",
+    { timeout: 60_000 },
+    async () => {
+      const split = (css, wait) =>
+        page(
+          `<main class="s open"><div id="list" style="height:400px;background:#eee">List</div><aside id="p" style="height:400px"><button id="x">Close</button></aside></main>
+         <script>x.onclick = () => { ${wait ? "p.style.opacity = 0;" : 's.classList.remove("open");'} setTimeout(() => { p.style.display = "none"; s.classList.remove("open"); }, ${wait ? 180 : 320}); }; const s = document.querySelector(".s");</script>`,
+          `.s{display:grid;grid-template-columns:1fr 0px;overflow:clip}.s.open{grid-template-columns:1fr 400px}aside{width:400px}${css}`,
+        );
+      await check.withBrowser(async (browser) => {
+        const [jumps, moves] = await Promise.all([
+          check.checkFile(browser, write("jumps.html", split("", true)), { interactive: true }),
+          check.checkFile(
+            browser,
+            write("moves.html", split(".s{transition:grid-template-columns 260ms ease-out}", false)),
+            { interactive: true },
+          ),
+        ]);
+        expect(jumps.findings.find((f) => f.rule === "layout-jump")?.what).toContain('"Close"');
+        expect(rules(moves)).not.toContain("layout-jump");
+      });
+    },
+  );
+
+  it("sees a button that changes colour because something else closed", { timeout: 60_000 }, async () => {
+    const html = page(
+      `<main style="padding:24px"><button id="n">New rental</button> <button id="x">Close panel</button><aside id="p" style="height:300px;width:300px">Panel</aside></main>
+       <script>x.onclick = () => { p.remove(); n.style.background = "#fc3"; };</script>`,
+    );
+    await check.withBrowser(async (browser) => {
+      const r = await check.checkFile(browser, write("recolours.html", html), { interactive: true });
+      expect(r.findings.find((f) => f.rule === "button-recolours")?.what).toContain('"New rental" changes colour');
+    });
+  });
+
+  it("sees a list that is drawn again and blinks", { timeout: 60_000 }, async () => {
+    const list = (again) =>
+      page(
+        `<main style="padding:24px"><button id="x">Close panel</button><ul id="l"></ul><aside id="p" style="height:300px;width:300px">Panel</aside></main>
+         <script>const draw = () => (l.innerHTML = ["Ann","Bo","Cy","Di"].map((n) => "<li>" + n + " Lee</li>").join("")); draw();
+         x.onclick = () => { p.remove(); ${again ? "setTimeout(draw, 150);" : ""} };</script>`,
+        "li{animation:in 200ms}@keyframes in{from{opacity:0}}@media (prefers-reduced-motion:reduce){li{animation:none}}",
+      );
+    await check.withBrowser(async (browser) => {
+      const [blinks, stays] = await Promise.all([
+        check.checkFile(browser, write("blinks.html", list(true)), { interactive: true }),
+        check.checkFile(browser, write("stays.html", list(false)), { interactive: true }),
+      ]);
+      expect(blinks.findings.find((f) => f.rule === "flash")?.what).toContain("Ann Lee");
+      expect(rules(stays)).not.toContain("flash");
+    });
+  });
+
+  it("looks at a running page without changing anything there", { timeout: 60_000 }, async () => {
+    const hits = [];
+    const server = http.createServer((req, res) => {
+      hits.push(`${req.method} ${req.url}`);
+      res.setHeader("content-type", "text/html");
+      res.setHeader("content-security-policy", "style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src *");
+      res.end(
+        page(
+          `<main style="padding:24px"><p id="p"></p><button onclick="fetch('/pressed')">Delete everything</button></main>
+           <script>p.textContent = "Drawn by script"; p.style.color = "#aaa"; fetch("/save", { method: "POST" }).catch(() => {});</script>`,
+        ),
+      );
+    });
+    await new Promise((r) => server.listen(0, "127.0.0.1", r));
+    const url = `http://127.0.0.1:${server.address().port}/settings`;
+    const cli = (...args) =>
+      run(process.execPath, [script, ...args]).then(
+        (r) => ({ code: 0, ...r }),
+        (e) => e,
+      );
+    try {
+      const r = await cli(url, "--out", dir);
+      expect(r.code).toBe(1);
+      expect(r.stdout).toContain('contrast: "Drawn by script"');
+      expect(fs.readdirSync(dir).some((f) => /settings\.check\.json$/.test(f))).toBe(true);
+      expect(hits.length).toBeGreaterThan(0);
+      expect(hits.filter((h) => /POST|pressed/.test(h))).toEqual([]);
+      expect((await cli(url)).code).toBe(3); // nowhere to write
+      expect((await cli(url, "--out", dir, "--interactive")).stderr).toContain("only looked at");
+      expect((await cli("https://example.com/", "--out", dir)).stderr).toContain("isn't on this machine");
+    } finally {
+      server.close();
+    }
+  });
 
   it("writes a report beside the file, with its sha256; a reason closes an error", { timeout: 60_000 }, async () => {
     const file = write("cli.html", page(`<p style="color:#aaa;padding:24px">Too pale to read</p>`));

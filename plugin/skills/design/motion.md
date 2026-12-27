@@ -21,7 +21,11 @@ At `pivot:design` §1 (or `pivot:redesign` §0), write one line:
 - **The user's words decide** when they say anything about motion ("no animation", "subtle transitions", "scroll
   storytelling like X"), and so does their answer at `pivot:design`'s §1 options checkpoint: mark it `set by you`.
 - **Otherwise classify from the surface and the request** (`auto`):
-  - **none** by default, and for forms, settings, data-dense app screens, docs and fixes that don't mention motion;
+  - **standard, with the everyday set of [craft/motion.md](craft/motion.md), for every app screen** (console, dashboard,
+    admin, settings, forms and tables in them): hover, press, menus, dialogs, rows that open, loading. `pivot:console`
+    decides it, so no motion skill is needed. **none** there only when the user says so, never because the screen is
+    full of data or an earlier session had none;
+  - **none** by default elsewhere, and for docs and fixes that don't mention motion;
   - **standard** when the request or the brief's directions involve interaction feedback or transitions (a toggle,
     tabs, a menu, a modal, a carousel, entrance of a hero), or the project's design system defines motion tokens the
     surface should use;
