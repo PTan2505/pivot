@@ -266,13 +266,13 @@ describe.skipIf(!chromium.installed)("motion track of a recording", () => {
       }),
     ]);
     // run by a script on mouseenter: Chrome hands the event over on one of its real frames, so the start can fall
-    // between two measured frames and the duration is within about two frames
+    // between two measured frames and the duration is within about two frames, plus 5 ms: it is reported to the nearest 10
     const grow = find(track, "button#grow").find((i) => i.source === "measured");
     expect(grow, table).toMatchObject({
       trigger: { kind: "hover" },
       changes: [{ property: "scale", values: ["1", "1.1"] }],
     });
-    expect(Math.abs(grow!.durationMs! - 300)).toBeLessThanOrEqual(2 * FRAME_MS);
+    expect(Math.abs(grow!.durationMs! - 300)).toBeLessThanOrEqual(2 * FRAME_MS + 5);
     expect(["easeOutCubic / power2.out", "power1.out", "expo.out", "cubic-bezier(.23,1,.32,1)"]).toContain(
       grow!.easing,
     );
