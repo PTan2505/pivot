@@ -724,7 +724,16 @@ describe("pivot:design: discovery and gate 1 (L1, text only)", () => {
     expect(d).toMatch(/\*\*end your turn\*\*/);
     expect(d).toMatch(/never call `select_references` with numbers they didn't give/);
   });
-  it("searches the web for real pages only, never guessing URLs or sending private words", () => {
+  it("searches only the library, for the right kind of screen, and says when it has none (2026-12-27)", () => {
+    expect(d).toContain(
+      "**The library is the only place you search.** No web search, no component catalogs, no 21st.dev search",
+    );
+    expect(d).toContain("learns its layout only from **app screens**");
+    expect(d).toContain('"The library has no <kind> yet"');
+    expect(d).toContain("**They ask you to look outside,** in their own words, in this session");
+    expect(d).not.toMatch(/land-book|lapa\.ninja|fill the list from the catalogs/);
+    expect(r).toContain("the library is the only place you search, and only for the right kind of screen");
+    expect(read("plugin/skills/console/SKILL.md")).toContain("**App screens only:**");
     expect(d).toMatch(/never build or guess a URL/);
     expect(d).toMatch(/never a client name or private copy/);
     expect(d).toMatch(/Nothing external is saved to the library/);
@@ -764,7 +773,7 @@ describe("pivot:design: options checkpoint after step 1 (L1, text only)", () => 
     expect(ordered(d, ["### Options checkpoint", "Then **open the design session**", "## 2. Search"])).toBe(true);
     expect(d).toMatch(/`AskUserQuestion` tool/);
     expect(d).toMatch(/end your turn/);
-    for (const o of ["Motion level", "Directions", "Screen priority", "Reference sources", "Pages", "Specialists"])
+    for (const o of ["Motion level", "Directions", "Screen priority", "Pages", "Specialists"])
       expect(d, o).toMatch(new RegExp(`\\| ${o}\\s+\\|`));
   });
   it("skips what the request already says, records the answers and doesn't ask again on resume", () => {
@@ -775,7 +784,7 @@ describe("pivot:design: options checkpoint after step 1 (L1, text only)", () => 
     expect(d).toMatch(/Small fixes skip this/);
   });
   it("wires each answer into the steps that use it", () => {
-    expect(d).toMatch(/"My library only" means no catalog or web search/);
+    expect(d).not.toContain("Reference sources");
     expect(d).toMatch(/including their answer at the §1 options checkpoint/);
     expect(d).toMatch(/One still needs the approval/);
     expect(motionMd).toMatch(/§1 options checkpoint: mark it `set by you`/);
@@ -859,7 +868,8 @@ describe("components saved with their code (component store, phase 2)", () => {
     expect(build).toMatch(/Never the component as you adapted it/);
   });
   it("§2 proposes saved components first, and the rules keep components from being collected", () => {
-    expect(d).toMatch(/\*\*Components already saved in PIVOT come first\.\*\*/);
+    expect(d).toContain("**Components saved in PIVOT** (type `component` in `search_references`)");
+    expect(d).toContain("Never search 21st.dev or fetch code to compare");
     expect(d).toMatch(/\*\*Every 21st component the user picks is kept, and only those\.\*\*/);
     expect(d).toMatch(/So is a component's code, saved or fetched/);
     expect(r).toMatch(/`get_saved_component` first, 21st's original saved when PIVOT lacks it, the code review/);
@@ -895,12 +905,14 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
   const core = read("plugin/skills/design/craft/core.md");
   const app = read("plugin/skills/design/craft/app.md");
   const motionCraft = read("plugin/skills/design/craft/motion.md");
+  const look = read("plugin/skills/design/craft/look.md");
   const reviewer = read("plugin/agents/reviewer.md");
   const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
 
   it("stay short: rules nobody reads don't help", () => {
     expect(words(core)).toBeLessThanOrEqual(1050);
-    expect(words(app)).toBeLessThanOrEqual(1500);
+    expect(words(app)).toBeLessThanOrEqual(1700);
+    expect(words(look)).toBeLessThanOrEqual(600);
     expect(words(motionCraft)).toBeLessThanOrEqual(900);
   });
 
@@ -912,6 +924,23 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
       expect(d).toContain(`[craft/${f}.md](craft/${f}.md)`);
       expect(r).toContain(`(../design/craft/${f}.md)`);
     }
+  });
+
+  it("a product with no design system chooses its look first, in a round that isn't an approval to build", () => {
+    const consoleSkill = read("plugin/skills/console/SKILL.md");
+    expect(consoleSkill).toContain("(../design/craft/look.md)");
+    expect(consoleSkill.indexOf("**Choose the look**")).toBeLessThan(consoleSkill.indexOf("**Design the shell"));
+    expect(d).toContain("(craft/look.md)");
+    expect(look).toContain("not a go-ahead to build: save a `major_change` brief");
+    expect(look).toContain("`designSystemChange`");
+    expect(look).toContain("A project that has a system skips this file.");
+  });
+
+  it("the shell folds, the spare width is shared and a date opens a calendar", () => {
+    expect(app).toContain("**A sidebar folds:**");
+    expect(app).toContain("**Widths follow the content, and the spare room is shared.**");
+    expect(app).toContain("**A date opens a calendar.**");
+    expect(reviewer).toContain("can the sidebar fold?");
   });
 
   it("app screens move by default: only the user's words turn it off", () => {

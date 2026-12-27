@@ -33,6 +33,8 @@ craft rules (`core.md`, `app.md`, `motion.md`), the project's design-system note
    - sense: a column that means two things, a figure nobody could explain, a control whose result isn't clear;
    - belonging: does it look like the same product as the screens beside it? Is the same part drawn two ways, or a
      list, menu or date picker left to the system's own look?
+   - the look: does it seem chosen for this client, or could it be any template? Is the shell drawn with the same care as
+     the page, and can the sidebar fold? Is the spare width shared between a table's columns? Can a date be picked?
    - words: jargon, repeats, labels that don't say what happens;
    - motion: a still picture can't show it, so search the file: does each thing in the everyday set that this screen
      has (menus, dialogs, rows that open, tabs, press, loading) really have a transition, with sensible times, and a

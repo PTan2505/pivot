@@ -491,6 +491,101 @@ export function probe({ phone = false } = {}) {
     for (const el of all)
       if (el.tagName === "SELECT" && !el.multiple && el.size <= 1 && cs(el).appearance !== "base-select")
         add("system-list", "error", el, "opens the system's own list: draw the list too, with the shared menu's look");
+      else if (el.matches("input[type=date], input[type=datetime-local], input[type=month], input[type=week]"))
+        add(
+          "system-list",
+          "error",
+          el,
+          "opens the browser's own calendar: draw the calendar too, with the shared look",
+        );
+
+  // a day you can only step through: fine for tomorrow, no way to reach the 3rd of next month
+  const STEP = /^(previous|prev|next|earlier|later)\b.*\b(day|week|month|date)|^(ngày|tuần|tháng) (trước|sau|kế)/i;
+  const OPENS =
+    /calendar|date picker|(choose|pick|select|change|go to|jump to)\b.*\b(day|date|week|month)|chọn (ngày|tuần|tháng)|lịch/i;
+  const DATED = /\b\d{1,2}\b.*\b[a-zà-ỹ]{3,}|\b[a-zà-ỹ]{3,}\b.*\b\d{1,2}\b|\d{1,2}[/.-]\d{1,2}/i;
+  const steppers = controls.filter((el) => STEP.test(label(el)));
+  for (const el of steppers.length > 1 ? steppers.slice(0, 1) : []) {
+    let group = el.parentElement;
+    while (group.parentElement && group.parentElement !== document.body && !steppers.every((s) => group.contains(s)))
+      group = group.parentElement;
+    group = group.parentElement ?? group;
+    const picker = controls.some(
+      (c) =>
+        group.contains(c) &&
+        !steppers.includes(c) &&
+        (OPENS.test(label(c)) || (c.hasAttribute("aria-haspopup") && DATED.test(label(c)))),
+    );
+    if (!picker)
+      add(
+        "no-date-picker",
+        /month|tháng/i.test(label(el)) ? "warning" : "error",
+        el,
+        "the date only moves one step at a time: let it open a calendar to pick from",
+      );
+  }
+
+  // ---- the shell --------------------------------------------------------------------------------------------------
+  // a sidebar as tall as the screen takes its width from the work all day, so people can fold it
+  if (!phone && W >= 1200)
+    for (const el of all) {
+      const r = el.getBoundingClientRect();
+      if (!el.matches("aside, nav, [class*=sidebar], [class*=side-nav]")) continue;
+      if (r.left > 8 || r.width < 160 || r.width > 340 || r.height < innerHeight * 0.75) continue;
+      const items = all.filter((k) => el.contains(k) && k.matches("nav a, nav button, nav [role=link], nav label"));
+      if (!items.length && !el.matches("nav")) continue;
+      const folds = [...document.querySelectorAll("button, [role=button], label, summary")].some(
+        (c) =>
+          visible.has(c) &&
+          (/\b(collapse|expand|fold|sidebar|side bar)\b|thu gọn|mở rộng|thanh bên/i.test(
+            `${label(c)} ${c.title ?? ""}`,
+          ) ||
+            (el.id && c.getAttribute("aria-controls") === el.id)),
+      );
+      if (!folds)
+        add("sidebar-fixed", "warning", el, `the ${Math.round(r.width)}px sidebar can't be folded to its icons`);
+      break;
+    }
+
+  // ---- tables -----------------------------------------------------------------------------------------------------
+  // the room left over goes to every column, not to one: a hole in the middle breaks the row the eye follows
+  if (!phone)
+    for (const table of all) {
+      if (table.tagName !== "TABLE" || !visible.has(table)) continue;
+      const heads = [...(table.tHead?.rows[0]?.cells ?? [])];
+      const rows = [...table.querySelectorAll("tbody tr")]
+        .filter((r) => r.cells.length === heads.length && visible.has(r))
+        .slice(0, 40);
+      if (heads.length < 4 || rows.length < 3) continue;
+      const cols = heads.map((h, c) => {
+        const inks = [h, ...rows.map((r) => r.cells[c])]
+          .filter((cell) => cell.innerText.trim() || cell.querySelector("svg, img, input"))
+          .map((cell) => {
+            // the content, not the cell's own ground
+            const parts = [...textRects(cell), ...kids(cell).map(ink)].filter((q) => q.width > 0);
+            return parts.length
+              ? { left: Math.min(...parts.map((q) => q.left)), right: Math.max(...parts.map((q) => q.right)) }
+              : null;
+          })
+          .filter(Boolean);
+        return inks.length
+          ? { h, left: Math.min(...inks.map((q) => q.left)), right: Math.max(...inks.map((q) => q.right)) }
+          : null;
+      });
+      const drawn = cols.filter(Boolean);
+      const gaps = drawn.slice(1).map((c, i) => ({ after: drawn[i], px: c.left - drawn[i].right }));
+      if (gaps.length < 3) continue;
+      const sorted = gaps.map((g) => g.px).sort((x, y) => x - y);
+      const widest = gaps.reduce((x, y) => (y.px > x.px ? y : x));
+      const usual = Math.max(sorted[Math.floor((sorted.length - 1) / 2)], 12);
+      if (widest.px > 140 && widest.px > usual * 4)
+        add(
+          "uneven-columns",
+          "error",
+          widest.after.h,
+          `${Math.round(widest.px)}px of nothing after this column, about ${Math.round(usual)}px after the others: share the spare width between the columns`,
+        );
+    }
 
   const pen = document.createElement("canvas").getContext("2d");
   for (const el of all) {

@@ -42,6 +42,47 @@ const CLEAN = page(
 );
 
 describe("mockup-check", () => {
+  it("finds a hole in a table, a date nobody can pick and a sidebar that can't fold", { timeout: 60_000 }, async () => {
+    const names = ["Ann Lee", "Bo Chan", "Cy Diaz", "Di Evans"];
+    const table = (cols) =>
+      `<table style="width:100%;table-layout:fixed;border-collapse:collapse"><colgroup>${cols.map((w) => `<col style="width:${w}">`).join("")}</colgroup>
+       <thead><tr><th>Time</th><th>Van</th><th>Customer</th><th>Phone</th><th>State</th></tr></thead>
+       <tbody>${names.map((n) => `<tr><td>11:00</td><td>YE24 DHS</td><td>${n}</td><td>07700 900</td><td>Booked</td></tr>`).join("")}</tbody></table>`;
+    const day = (date) =>
+      `<div style="display:flex;gap:8px;align-items:center"><button aria-label="Previous day">&lt;</button>${date}<button aria-label="Next day">&gt;</button></div>`;
+    const shell = (fold) =>
+      `<aside id="side" style="position:fixed;left:0;top:0;width:220px;height:100vh;background:#f2f2f2;padding:16px">${fold}<nav><a href="#a" class="pill" style="color:#111">Bookings</a></nav></aside>`;
+    const css =
+      "th,td{text-align:left;padding:8px 12px}main{margin-left:220px;padding:24px}@media (max-width:900px){#side{display:none}main{margin:0}}";
+    const bad = write(
+      "console-bad.html",
+      page(
+        `${shell("")}<main><h1>Bookings</h1>${day("<strong>Friday 8 January</strong>")}${table(["90px", "110px", "auto", "110px", "90px"])}</main>`,
+        css,
+      ),
+    );
+    const good = write(
+      "console-good.html",
+      page(
+        `${shell('<button aria-label="Collapse sidebar">&lt;</button>')}<main><h1>Bookings</h1>${day('<button aria-haspopup="dialog">Friday 8 January</button>')}${table(["18%", "20%", "24%", "20%", "18%"])}</main>`,
+        css,
+      ),
+    );
+    const native = write(
+      "console-native.html",
+      page(`<main><h1>Bookings</h1><input type="date" aria-label="Day"></main>`),
+    );
+    const NEW = ["no-date-picker", "sidebar-fixed", "system-list", "uneven-columns"];
+    const [b, g, n] = await check.withBrowser((browser) =>
+      Promise.all([bad, good, native].map((f) => check.checkFile(browser, f))),
+    );
+    const found = (r) => rules(r).filter((x) => NEW.includes(x));
+    expect(found(b)).toEqual(["no-date-picker", "sidebar-fixed", "uneven-columns"]);
+    expect(b.findings.find((f) => f.rule === "uneven-columns").what).toMatch(/^"Customer": \d+px of nothing after/);
+    expect(found(g)).toEqual([]);
+    expect(found(n)).toEqual(["system-list"]);
+  });
+
   it("finds each slip in a static version, and nothing wrong on a clean one", { timeout: 60_000 }, async () => {
     const slips = {
       "sideways-scroll": `<div style="width:2000px;height:20px;background:#ddd"></div>`,

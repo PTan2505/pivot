@@ -96,9 +96,7 @@ A screenshot can't show motion. For every reference that informs motion, say wha
   to scroll; responsive behaviour; reduced-motion behaviour; the source link.
 - Mark each of those as **observed** or **inferred**. Never describe an animation as seen when you only had a still or
   text; "probably fades in" is inferred.
-- For animation components outside the library, `search_external` with generic words ("animated tabs", "scroll
-  reveal"); their results are metadata only unless you open them. `category: "motion"` lists motion sites to browse
-  (search links only, not references).
+- The library is the only place to look for animated components too ([SKILL.md](SKILL.md) §2).
 
 ## 4. Motion block in the brief
 
