@@ -32,6 +32,7 @@ import { cssVarsInput, undefinedCssVars } from "@pivot/core/css-vars";
 import { sessionStackLines } from "./stack-tools";
 import { tweakLine } from "@pivot/core/mockup-tweaks";
 import { missingDependencies, missingFilesLine, missingLocalFiles } from "@pivot/core/imports";
+import { checkLines, readCheck, type CheckedMockup } from "./mockup-report";
 import { inlineMockup, MockupRejected } from "./mockups";
 import { previewCheckData, previewCheckLines } from "./preview-check";
 import {
@@ -245,6 +246,27 @@ export function watchLine(source: { appUrl?: string; decisionWatcher?: string },
 
 // ---- save_design_mockups ----------------------------------------------------------------------------------------
 
+/** Every version's check report, or one error naming all that is missing and the command that fixes it. */
+async function requireChecks(
+  script: string,
+  mockups: { path?: string; html?: string; interactive?: boolean }[],
+): Promise<CheckedMockup[]> {
+  const checks: CheckedMockup[] = [];
+  const problems: string[] = [];
+  for (const [i, m] of mockups.entries()) {
+    const r = m.path
+      ? await readCheck(m.path, m.interactive === true)
+      : { problem: "save it as an .html file and give its path, so it can be checked" };
+    if ("problem" in r) problems.push(`Version ${i + 1}: ${r.problem}.`);
+    else checks.push(r);
+  }
+  if (!problems.length) return checks;
+  throw new ToolError(
+    "invalid_input",
+    `Nothing was saved: the user sees a round only after it passed the mockup check (pivot:design §7).\n${problems.join("\n")}\nRun \`node "${script}" <file.html …> --out <scratch folder>\` (interactive versions in their own run, with --interactive), fix the errors it lists, look at its screenshots, and save again. An error that is meant to stay needs its reason: --accept "<rule>: <why>".`,
+  );
+}
+
 const MOCKUP_BYTES = 2 * 1024 * 1024;
 
 const mockupsInput = {
@@ -327,7 +349,7 @@ const mockupsInput = {
 const saveDesignMockups: PivotTool<typeof mockupsInput> = {
   name: "save_design_mockups",
   title: "Save mockups to a design session",
-  description: `Stores a round of mockup versions in the design session, where the user compares them as tabs at desktop, tablet and phone width and can approve one with a note. Local stylesheets, images and fonts from the mockup's own folder are inlined (2 MB in all); a reference outside that folder fails the save and nothing is stored; scripts and remote files are removed (they don't load in PIVOT). A version marked interactive keeps its scripts: PIVOT's page shows it without them, and the user tries it in the interactive preview (scripts/preview.mjs), a separate browser locked to the stored, digest-checked versions. Each call is a new round; the same set again returns the same round. Only while the session is exploring. Returns the page's link. ${NOT_IN_REPO}`,
+  description: `Stores a round of mockup versions in the design session, where the user compares them as tabs at desktop, tablet and phone width and can approve one with a note. Local stylesheets, images and fonts from the mockup's own folder are inlined (2 MB in all); a reference outside that folder fails the save and nothing is stored; scripts and remote files are removed (they don't load in PIVOT). A version marked interactive keeps its scripts: PIVOT's page shows it without them, and the user tries it in the interactive preview (scripts/preview.mjs), a separate browser locked to the stored, digest-checked versions. Each file must have passed the design skill's mockup-check.mjs first (its report sits beside the file); otherwise nothing is saved and the error says what to run. Each call is a new round; the same set again returns the same round. Only while the session is exploring. Returns the page's link. ${NOT_IN_REPO}`,
   inputSchema: mockupsInput,
   async run(source, { sessionId, snapshotId, mockups, addressesFeedback, designSystemChange }) {
     const w = writer(source);
@@ -336,9 +358,11 @@ const saveDesignMockups: PivotTool<typeof mockupsInput> = {
     const skipped = new Set<string>();
     const unread = new Set<string>();
     const versions = [];
-    for (const [i, m] of mockups.entries()) {
+    for (const [i, m] of mockups.entries())
       if ((m.path == null) === (m.html == null))
         throw new ToolError("invalid_input", `Version ${i + 1}: give either path or html.`);
+    const checks = w.mockupCheck ? await requireChecks(w.mockupCheck, mockups) : [];
+    for (const [i, m] of mockups.entries()) {
       let html = m.html ?? "";
       if (m.path != null) {
         if (!m.path.startsWith("/") && !/^[a-z]:[\\/]/i.test(m.path))
@@ -405,6 +429,7 @@ const saveDesignMockups: PivotTool<typeof mockupsInput> = {
       unread.size
         ? `Tweaks the page never reads with var(), so moving them changes nothing: ${[...unread].join(", ")}. Declare them on :root and use them in the CSS.`
         : "",
+      ...checkLines(checks),
       watchLine(w, sessionId),
     ];
     return {
@@ -413,6 +438,7 @@ const saveDesignMockups: PivotTool<typeof mockupsInput> = {
         ...res,
         sessionId,
         url,
+        ...(checks.length ? { checks } : {}),
         dropped: [...dropped],
         missing: [...missing],
         skipped: [...skipped],
