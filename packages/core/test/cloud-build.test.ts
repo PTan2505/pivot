@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import S3rver from "s3rver";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 let tmp: string;
 let s3: S3rver;
@@ -393,6 +393,37 @@ describe("the cloud builder's settings", () => {
       ref: "main",
     });
     expect(() => cloud.cloudBuildConfig({ PIVOT_BUILD_REPO: "https://github.com/me/builds" })).toThrow(/owner\/name/);
+  });
+
+  // The built app holds storage.ts more than once (one copy per bundle) and the copies share one cached store, so the
+  // store a cloud build gets may come from another copy's R2Store class.
+  it("take the R2 store another copy of the storage module made", async () => {
+    const cache = globalThis as unknown as { __pivotStores: { r2?: unknown } };
+    const own = cache.__pivotStores.r2;
+    // a second copy beside the first: the modules this file already loaded keep theirs
+    const other = (await vi.importActual("../src/storage?copy")) as typeof storage;
+    expect(other.R2Store).not.toBe(storage.R2Store);
+    delete cache.__pivotStores.r2;
+    try {
+      expect(other.writeStore()).not.toBeInstanceOf(storage.R2Store);
+      const r = await save();
+      await build.startComponentPreviewBuild(r.id);
+      await waitIdle(r.id);
+      expect(await previewOf(r.id)).toMatchObject({ status: "ready", runner: "cloud" });
+    } finally {
+      cache.__pivotStores.r2 = own;
+    }
+  });
+
+  it("still say so when PIVOT keeps its files on this machine", async () => {
+    const bucket = process.env.R2_BUCKET;
+    delete process.env.R2_BUCKET;
+    try {
+      const job = { files: [] } as unknown as Parameters<typeof cloud.startCloudBuild>[0];
+      await expect(cloud.startCloudBuild(job, cloud.cloudBuildConfig()!)).rejects.toThrow(/add the R2 keys to \.env/);
+    } finally {
+      process.env.R2_BUCKET = bucket;
+    }
   });
 
   it("the builder refuses a job version it doesn't read", async () => {
