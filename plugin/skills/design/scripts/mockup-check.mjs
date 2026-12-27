@@ -482,6 +482,78 @@ async function readStates(page, controls, known, at) {
   return findings;
 }
 
+/** A text field in an open dialog or form, and the choices beside it that shouldn't empty it. Marks them. In the page. */
+function markTyping() {
+  const seen = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  for (const scope of document.querySelectorAll("dialog[open], [role=dialog], form")) {
+    if (!seen(scope) || scope.closest(".pv-bar, [data-mockup-note]")) continue;
+    const field = [...scope.querySelectorAll("textarea, input:not([type]), input[type=text]")].find(
+      (f) => seen(f) && !f.disabled && !f.readOnly && !f.value && !/numeric|decimal/.test(f.inputMode),
+    );
+    if (!field) continue;
+    const kinds = new Set();
+    const choices = [...scope.querySelectorAll("button, [role=radio], [role=checkbox], [role=switch], label")].filter(
+      (b) => {
+        const name = (b.getAttribute("aria-label") || b.innerText || "").trim();
+        if (!seen(b) || b.contains(field) || b.htmlFor === field.id || b.closest("footer, [disabled]")) return false;
+        if (b.type === "submit" && b.form && b.closest("form") === scope && !b.dataset.act) return false;
+        if (/close|cancel|clear|reset|remove|delete|discard|save|send|submit|back|undo|done/i.test(name) || !name)
+          return false;
+        if (
+          b.matches("[aria-haspopup], [aria-expanded]") ||
+          (b.tagName === "LABEL" && !b.control?.matches("[type=radio], [type=checkbox]"))
+        )
+          return false;
+        const kind = `${b.tagName}.${[...b.classList].join(".")}.${(b.dataset.act ?? "").split(":")[0]}`;
+        return !kinds.has(kind) && kinds.add(kind);
+      },
+    );
+    if (!choices.length) continue;
+    field.setAttribute("data-check-typing", "field");
+    choices.slice(0, 3).forEach((b, i) => b.setAttribute("data-check-typing", String(i)));
+    const r = field.getBoundingClientRect();
+    return {
+      choices: Math.min(choices.length, 3),
+      id: field.id,
+      key: `${field.id}|${field.name}|${field.className}`,
+      name: field.getAttribute("aria-label") || field.labels?.[0]?.innerText.trim() || field.placeholder || "",
+      selector: field.tagName.toLowerCase() + (field.id ? `#${field.id}` : ""),
+      box: { x: Math.round(r.left), y: Math.round(r.top + scrollY), w: Math.round(r.width), h: Math.round(r.height) },
+    };
+  }
+  return null;
+}
+
+/** Types in a form that just opened, then makes a choice in it: the words must still be in their field. */
+async function readTyping(page, done, at) {
+  const f = await page.evaluate(markTyping);
+  if (!f || done.has(f.key) || done.size >= 8) return [];
+  done.add(f.key);
+  // held by themselves: a screen that is drawn again drops the marks
+  const field = await page.$('[data-check-typing="field"]');
+  const choices = await Promise.all(Array.from({ length: f.choices }, (_, i) => page.$(`[data-check-typing="${i}"]`)));
+  const value = () =>
+    field.evaluate((e, id) => {
+      const now = e.isConnected ? e : id && document.getElementById(id);
+      return now && now.checkVisibility() ? now.value : null;
+    }, f.id);
+  await field.type("words", { timeout: 1500 });
+  const got = await value();
+  if (got !== null && got !== "words")
+    return [finding(f, "typed-lost", "error", `five letters typed into it leave "${got}"`, at)];
+  for (const choice of choices) {
+    const name = await choice?.evaluate((e) => e.isConnected && e.innerText.replace(/\s+/g, " ").trim().slice(0, 30));
+    if (!name) continue;
+    await choice.click({ timeout: 800 });
+    await page.waitForTimeout(80);
+    const left = await value();
+    if (left === null) break; // its form closed, or the choice took the field away
+    if (left === "")
+      return [finding(f, "typed-lost", "error", `what was typed in it is gone after choosing "${name}" beside it`, at)];
+  }
+  return [];
+}
+
 /**
  * Walks an interactive version: presses each distinct control once and measures every new screen, menu and dialog that
  * opens, and the controls found there in turn. `open` brings the version back to its first screen.
@@ -492,6 +564,7 @@ async function walk(page, open, at, { clicks: most, ms }) {
   const known = new Set();
   const pressed = new Map(); // kind → names already pressed
   const scenes = new Set();
+  const typed = new Set(); // fields already typed in
   const until = Date.now() + ms;
   let clicks = 0;
   const press = async (step) => {
@@ -558,6 +631,7 @@ async function walk(page, open, at, { clicks: most, ms }) {
             );
           }
         }
+        findings.push(...(await readTyping(page, typed, opened).catch(() => []))); // last: it changes the screen
       }
       if (!(await replay(steps))) break;
       before = await page.evaluate(scene);
