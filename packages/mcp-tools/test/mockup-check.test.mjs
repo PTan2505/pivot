@@ -190,6 +190,44 @@ describe("mockup-check", () => {
     },
   );
 
+  it("sees typed words that a choice wipes from their field", { timeout: 60_000 }, async () => {
+    const form = (wipes) =>
+      page(
+        `<main style="padding:24px"><button id="o">Reject batch</button><dialog id="d"><form method="dialog"><div role="group"><button type="button" class="r">Scorched</button><button type="button" class="r">Stalled</button></div><label for="n">Note</label><textarea id="n"></textarea><footer><button>Save</button></footer></form></dialog></main>
+         <script>o.onclick = () => d.showModal(); document.querySelectorAll(".r").forEach((b) => (b.onclick = () => { b.style.fontWeight = 700; ${wipes ? 'n.value = "";' : ""} }));</script>`,
+      );
+    await check.withBrowser(async (browser) => {
+      const [wiped, kept] = await Promise.all([
+        check.checkFile(browser, write("wiped.html", form(true)), { interactive: true }),
+        check.checkFile(browser, write("kept.html", form(false)), { interactive: true }),
+      ]);
+      expect(wiped.findings.find((f) => f.rule === "typed-lost")?.what).toContain('gone after choosing "Scorched"');
+      expect(rules(kept)).not.toContain("typed-lost");
+    });
+  });
+
+  it(
+    "sees columns that run into each other, a name that differs and a button at its card's edge",
+    { timeout: 60_000 },
+    async () => {
+      const html = page(
+        `<main style="padding:24px">
+        <div style="display:flex"><div>lot has 8.6</div><div>Brygga</div></div>
+        <button aria-label="Who is at the screen"><b>Ingrid</b></button> <button aria-label="Mia, change person"><b>Mia</b></button>
+        <section style="width:400px;height:160px;border:1px solid #888;border-radius:12px;padding:4px 24px"><div style="display:flex;justify-content:space-between"><p style="margin:20px 0">Some words</p><button style="height:40px;border:1px solid #333">Reject</button></div></section>
+      </main>`,
+      );
+      await check.withBrowser(async (browser) => {
+        const { findings } = await check.checkFile(browser, write("edges.html", html));
+        const of = (rule) => findings.filter((f) => f.rule === rule).map((f) => f.what);
+        expect(of("text-touches").join()).toContain("beside it");
+        expect(of("name-differs")).toHaveLength(1);
+        expect(of("name-differs")[0]).toContain("ingrid");
+        expect(of("crowds-edge").join()).toContain('"Reject"');
+      });
+    },
+  );
+
   it("sees a button that changes colour because something else closed", { timeout: 60_000 }, async () => {
     const html = page(
       `<main style="padding:24px"><button id="n">New rental</button> <button id="x">Close panel</button><aside id="p" style="height:300px;width:300px">Panel</aside></main>
