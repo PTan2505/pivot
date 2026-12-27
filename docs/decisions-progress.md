@@ -2,6 +2,14 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Cloud builds failed with the R2 keys set (2026-12-27)
+
+- Status: Fixed on `fix/cloud-build-r2-check`; not yet tried on a running PIVOT with the real R2 and builder.
+- **Fault:** a component's preview build stopped with "add the R2 keys to .env" while PIVOT was using R2. The production build holds two copies of `storage.ts` that share one cached store, and the cloud build checked it with `instanceof R2Store`, which is false when the other copy made it. Which copy comes first depends on what is opened first, so it came and went.
+- **Fix:** the check reads the store's `kind`. A PIVOT that really keeps its files on this machine still gets the message.
+- Tests: a build through a store made by a second copy of the module (fails with the old check), and the message without R2 keys.
+- No behaviour changed, so SPEC stays as it is. `pivot-studio` 0.12.2.
+
 ## Skills by job, and the console skill: Phase 2b, wave 1 (2026-12-27)
 
 The owner asked for separate skills by job that can be called alone and combined by kind of site, and pointed out that console sessions had no motion.
