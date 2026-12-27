@@ -1,0 +1,90 @@
+# Craft: app screens
+
+For consoles, dashboards, admin panels, settings and internal tools: places people come back to every day to get something done. Read [core.md](core.md) first, and [motion.md](motion.md) for how things move: an app screen without it feels dead.
+
+**Familiar beats original.** People should know where everything is before they notice the design. Character comes from type, colour, density and one memorable detail, never from a new way to navigate.
+
+## Start from the job
+
+1. **Who opens this screen, how often, and to decide what?** The answer picks the first thing they see and the density: a queue worked all day is dense and quick; a yearly setting explains itself.
+2. **Read what exists.** The project's shell, components and neighbouring screens, and what the API really returns. A screen beside a list built last month looks and works like that list.
+3. **Design what the product does.** Anything it can't do yet is marked **new, needs backend**, in the brief and on the mockup's note, never shown as if it worked. Leave out what isn't this product's job.
+
+## The screen contract
+
+The brief carries one per screen, and the mockup keeps it. This is where flows get lost: write it before you draw.
+
+```md
+**<Screen>** · <who uses it, how often> · leads with <the one thing>
+
+- **Roles:** <what each role sees and can do; what is hidden, what is shown but locked, and why>
+- **Controls:** <each control → what happens: opens a menu (its items) / opens a drawer, dialog or page (which) / changes what, where>
+- **States:** <first use · loading · no results · one item · many · long names · error · no permission: what each shows and its next step>
+- **Way in and out:** <from where; Back goes where; what is kept: filters, scroll, what was typed>
+- **Data:** <each figure and column → the field it comes from; new, needs backend>
+```
+
+Then walk it as a user: press each control in your head. If you can't say what appears, the contract isn't finished.
+
+## Shell and navigation
+
+- The place for navigation, title, search and the main action is the same on every page.
+- The current place shows in the navigation. Each item has an icon and a word, or none has an icon.
+- **Breadcrumb or title, not both** saying the same thing. A deep page has a way back at the top left.
+- **Levels stay apart:** where you are (workspace, project), what you look at (section), how you look at it (tabs, filters). A section with many pages of its own swaps the sidebar and offers Back, rather than nesting a third level.
+- Account, theme and other rare choices fold into one menu.
+- Tabs switch views of the same thing. They look the same everywhere, and switching one never moves the frame around them.
+
+## Tables and lists
+
+- **One column, one meaning.** Split "status" from "action", "who" from "when".
+- The name comes first and is the link. Numbers go right. Actions go last, in a column wide enough for them.
+- **Columns keep their place** when a filter, tab or page changes: set widths, don't let content choose them.
+- **A row has one click:** its detail. Everything else sits in a menu at the end of the row; the most used one or two may be buttons. Say which part of the row does what, and show it on hover.
+- Status is a badge with a word, one style in the whole product.
+- Search, filters and the count sit together above the list. Active filters can be seen and cleared one by one and all at once. The count doesn't push them around.
+- Selecting rows shows what can be done with them, and how many are selected.
+- Adding lives where the new thing will appear: a button above the list, or a last row that says "Add …".
+- On a phone a wide table becomes rows with the two or three facts that matter, not a sideways scroll.
+
+## Dashboards and charts
+
+- **What needs a decision comes first,** then what changed, then totals. Setup guides fold away, and leave when done.
+- Each figure says what it counts, over which period, compared with what, and leads to the list behind it.
+- **A chart needs a question.** Change over time: a line. Comparing things: bars. Parts of a whole, five at most: a stacked bar. No question: a number, or nothing.
+- Label axes and units; put values on the chart when there are few. If someone must ask what a bar means, replace it with words and a number.
+- **What is drawn is true to the pixel.** Take two marks and check them against their numbers: a bar for "late" stops at now, not at the end of today; the same moment sits at the same place in the header, the bar and the line; what is over looks different from what is planned.
+- **Pieces that touch are one shape:** only the outer ends are round. The line for "now" lies above the bars.
+- Six cards of the same size mean nobody chose. Give the lead more room.
+
+## Forms and settings
+
+- Labels above fields, always visible. A placeholder is an example, not a label.
+- **Design the list, not only the closed box.** A select that opens the system's own list breaks the look at the moment people look closest. Use one shared listbox: the same surface as the menus, the chosen item marked, arrow keys, typing to find, Escape. On phones the system's picker is the better one: keep it there.
+- One column, in the order people think; short related fields may share a row. A field is as wide as its answer.
+- Help and rules before the mistake, the error right under the field after leaving it, and what was typed is kept.
+- **Say how it saves:** at once with a confirmation in place, or with one Save that shows there are changes. Never both on one page.
+- Dangerous actions sit apart at the end, name what is lost, and prefer Undo to a question. Ask for typed confirmation only when nothing can bring it back.
+
+## Dialogs, drawers and pages
+
+- **A dialog** for one short question or a small form. **A drawer** to look at or edit one item while the list stays in view. **A page** for anything with its own sections, or worth a link.
+- A drawer has room to read, few words and sections that can be told apart. If it scrolls for long, it is a page.
+- **A panel beside a list** leaves the names readable at 1280px, the laptop most people have. When it can't, it slides over the list instead. Opening and closing, the list gives and takes back its room in one movement with the panel ([motion.md](motion.md)).
+- **Typed words are never lost.** A click outside, Escape or Back keeps them, or asks first. Pressing the last button twice does the work once.
+- The button repeats the title's verb: "Remove Ann?" → "Remove member". Cancel is always there.
+- Never a dialog on top of a dialog.
+
+## States
+
+- **First use** says what will be here, why it helps, and has the one button to start. **No results** repeats what was searched and offers to clear it. They are different screens.
+- **Loading** keeps the shape of what is coming. **An error** keeps what still works, and has Try again.
+- **No permission** says who can give it, and how to ask. Hide what someone will never have; show and explain what they could.
+- **Waiting on someone else** (pending, requested, syncing) says on whom, and since when.
+- Show the current status and what to do about it, not a list of steps the user has already passed.
+
+## Draw it so it can be judged
+
+- Show the screen inside its real shell, at its real size, with a believable day's data: a long name, an old item, something wrong.
+- For a flow, make an interactive version: every control in the contract works, or is marked as not wired in a note.
+- Draw the states on a States page, each labelled with what brings it up.

@@ -6,7 +6,7 @@ Personal UI/UX resource library: pnpm monorepo with `apps/web` (Next.js 16 app +
 
 The reference-first plan ([docs/reference-first-plan.md](docs/reference-first-plan.md)) is done. Work now follows [docs/decisions-plan.md](docs/decisions-plan.md), which implements the approved decisions in [docs/PIVOT_DECISIONS.md](docs/PIVOT_DECISIONS.md): Part A (the `pivot:design` skill, MCP and the design workflow) and Part B (capture, the extension and the library).
 
-- In scope: references, sources, collections, search and filters, capture, the extension, MCP, the Claude Code plugin (`plugin/`) and its `pivot:design` and `pivot:redesign` skills. Skill packs, prompts, snippets, rules and checklists are frozen: keep them working, don't extend them.
+- In scope: references, sources, collections, search and filters, capture, the extension, MCP, the Claude Code plugin (`plugin/`) and its `pivot:*` skills. Skill packs, prompts, snippets, rules and checklists are frozen: keep them working, don't extend them.
 - Go phase by phase: audit → gaps → implement → test → report. Tick a decision as it is verified, not when it's written.
 - Also approved (2026-11-20): [docs/mockup-feedback-plan.md](docs/mockup-feedback-plan.md), feedback and pins on mockups in PIVOT, and a DESIGN.md drafted for projects that have none. Its phases are logged in that file.
 - Also approved (2026-12-13): [docs/design-quality-plan.md](docs/design-quality-plan.md): type, copy and icon rules, a reference's style read at capture, Canvas UI in `search_external`, a `copy` role in the skill stack, earlier project decisions in a new session, and tweaks on mockups. Its phases are logged in that file.
