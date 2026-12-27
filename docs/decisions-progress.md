@@ -2,6 +2,17 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## The look first, and a shell worth using every day (2026-12-27)
+
+- Status: Built on `feat/console-look-and-shell`. Plugin 0.17.0.
+- **Trial:** a console from an empty project, with the released plugin (0.16.0) and the owner's real PIVOT, from one plain sentence that named no skill. It chose `pivot:console` by itself, asked six questions in two dialogs, proposed nine references, wrote screen contracts, passed its own check, sent the reviewer and saved two directions: 39 minutes, about 165,000 output tokens.
+- **The owner's verdict:** motion and functions fine, the first direction clearer. Five faults: table columns too wide or too tight, no step for the design system and a look that isn't beautiful, a sidebar and top bar without care (no folding, little motion), no date picker.
+- **Why they got through:** the rules said "set widths" and nothing about the spare room; told the agent to propose "one calm direction", so the look was a text draft that came last; said where navigation goes and nothing about its quality; and never mentioned dates.
+- **Now:** `craft/look.md`, a look round before the screens; rules for folding, column widths and dates in `craft/app.md`; the reviewer asks about each. Three measurements: `uneven-columns` and `no-date-picker` are errors, `sidebar-fixed` a warning: it also spoke in 16 past sessions, and a redesign inside an existing shell rarely gets to change it. On 133 past mockups `uneven-columns` spoke in three sessions.
+- **References, the owner's rule:** the trial proposed three marketing pages among five layouts for a console, and found them on the web, since real app screens sit behind a login. The skills now search only the library, keep only the right kind of screen, propose at most six and say when there is none. `propose_references` refuses a marketing page for an app screen unless the user named it. The Reference sources question is gone. The catalogs, the 21st.dev hook and `search_external` still work; the skills no longer start them.
+- Not proven yet: no agent has run the look round, or a design with no references.
+- npm: no release. SPEC #54 updated.
+
 ## Component previews sit in the middle of the view (2026-12-27)
 
 - Status: Built on `fix/component-preview-centred`.
