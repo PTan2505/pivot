@@ -561,6 +561,40 @@ describe("where the QA browser may connect", () => {
     }
   });
 
+  it("a browser that resets its connection to the gate doesn't end the script", () => {
+    // In a process of its own, as the script runs: an error nobody listens for would end it with exit code 1.
+    const code = `
+      import net from "node:net";
+      const qa = await import(${JSON.stringify(pathToFileURL(scriptPath).href)});
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const refuse = { ok: false, reason: "refused" };
+      const cases = [
+        ["after the refusal", async () => refuse, (c) => c.once("data", () => c.resetAndDestroy())],
+        ["while the gate decides", () => wait(100).then(() => refuse), (c) => setTimeout(() => c.resetAndDestroy(), 20)],
+        ["while an allowed one is decided", () => wait(100).then(() => ({ ok: true, host: "127.0.0.1" })), (c) => setTimeout(() => c.resetAndDestroy(), 20)],
+      ];
+      for (const [name, decide, reset] of cases) {
+        const gate = await qa.startGate({ decide, blocked: new Set(), blockedWrites: new Set() });
+        const client = net.connect(Number(new URL(gate.server).port), "127.0.0.1");
+        client.on("error", () => {});
+        client.write("CONNECT host.example:443 HTTP/1.1\\r\\nHost: host.example:443\\r\\n\\r\\n");
+        reset(client);
+        await new Promise((r) => client.on("close", r));
+        await wait(200);
+        await gate.close();
+        console.log(name);
+      }`;
+    const out = execFileSync(process.execPath, ["--input-type=module", "-e", code], {
+      encoding: "utf8",
+      stdio: "pipe",
+    });
+    expect(out.trim().split("\n")).toEqual([
+      "after the refusal",
+      "while the gate decides",
+      "while an allowed one is decided",
+    ]);
+  }, 30_000);
+
   it("an unrelated service on this machine gets nothing: other ports, other names, redirects and WebSockets; the preview's own reload socket works", async () => {
     const other = [];
     const own = [];
@@ -902,13 +936,21 @@ document.getElementById("go").addEventListener("click", () => {
           "sandboxed srcdoc frame": `<iframe sandbox="allow-scripts" srcdoc="${attr(`<script>${connect("window")}</script>`)}"></iframe>`,
           "sandboxed frame": `<iframe sandbox="allow-scripts" src="/child"></iframe>`,
           "nested sandboxed frame": `<iframe sandbox="allow-scripts" srcdoc="${attr(`<iframe sandbox="allow-scripts" src="/child"></iframe>`)}"></iframe>`,
+          "sandboxed frame nested in one with a URL": `<iframe sandbox="allow-scripts" src="/nest"></iframe>`,
           "constructor from a loaded same-origin frame": `<iframe id="f" src="/empty"></iframe><script>document.getElementById("f").onload = () => { ${connect('document.getElementById("f").contentWindow')} };</script>`,
         };
         const names = Object.keys(vectors);
+        // Where the init script alone can't be relied on. Full Chromium doesn't pause an out-of-process srcdoc frame for
+        // Playwright (waitingForDebugger: false), so the script misses that frame and races with a frame inside it: under
+        // load the inner one often runs first. The nested vector with a URL is paused, and keeps the script tested on
+        // nested frames. The switches, and both guards together, are still held to zero on every vector.
+        const initCantGuarantee = channel ? ["sandboxed srcdoc frame", "nested sandboxed frame"] : [];
         const page = (body) => `<!doctype html><title>rtc</title><div id="box">x</div>${body}`;
         const site = http.createServer((req, res) => {
           res.setHeader("content-type", "text/html");
           if (req.url === "/child") return res.end(`<!doctype html><script>${connect("window")}</script>`);
+          if (req.url === "/nest")
+            return res.end(`<!doctype html><iframe sandbox="allow-scripts" src="/child"></iframe>`);
           if (req.url === "/empty") return res.end("<!doctype html><title>empty</title>");
           const i = /^\/v\/(\d+)$/.exec(req.url)?.[1];
           res.end(page(i != null ? vectors[names[i]] : Object.values(vectors).join("\n")));
@@ -955,9 +997,7 @@ document.getElementById("go").addEventListener("click", () => {
           for (const name of names) expect(switches[name], `the switches alone, ${name}`).toBe(0);
           const init = await measure(gateOnly, qa.guardContext);
           for (const name of names)
-            // Measured on full Chromium 156: the init script doesn't reach sandboxed srcdoc frames there.
-            if (!(channel && name === "sandboxed srcdoc frame"))
-              expect(init[name], `the init script alone, ${name}`).toBe(0);
+            if (!initCantGuarantee.includes(name)) expect(init[name], `the init script alone, ${name}`).toBe(0);
           const both = await measure(qa.launchOptions(gate.server), qa.guardContext);
           for (const name of names) expect(both[name], `both guards, ${name}`).toBe(0);
 
