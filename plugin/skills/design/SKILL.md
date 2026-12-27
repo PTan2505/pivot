@@ -42,6 +42,8 @@ The flow is **understand (the user answers the options) → search → inspect �
 
 **Nothing is built before the user approves a direction.** "Just build it" or "skip mockups" doesn't remove the approval: it means one mockup, or a one-paragraph direction, instead of several, and you still stop and wait for a yes.
 
+**A screen that exists and only needs a better finish, motion or flow** has its own short skills, with no session: `pivot:review` (what's wrong), `pivot:polish`, `pivot:animate`, `pivot:flow`. A project's whole design system is `pivot:design-system`'s.
+
 **Small, explicit fixes skip the flow.** When the request already says what to change and there is nothing to explore (fix a misaligned icon, raise a contrast, rename a label, tighten one gap, match a button to its neighbours), don't search the library, write a brief or open a design session: make the fix in the project's design system and verify it. Use the full flow when the request leaves the design open: a new screen or component, a restyle, a layout or hierarchy change, "make this better", or when the user asks for references. If it's unclear which one a request is, ask.
 
 **Design documents live in PIVOT, never in the target project.** Briefs, decisions and session notes are not written into the project's repository, not even as a fallback. Only the implementation (source code and the files the project itself needs) goes there. If PIVOT can't store them yet (see §6), say so. The project's own `DESIGN.md` is one of the files the project needs, not a session document: when it has none, you draft one and write it only on the user's yes ([design-md.md](design-md.md)).
@@ -57,6 +59,8 @@ The flow is **understand (the user answers the options) → search → inspect �
 | `copy`   | the words: copy rules for the brief, and a review of the built page's text               |
 
 **No skill is a default.** For each design session you choose, from the skills installed in your session, the one that best fits each role for this kind of interface (a public landing page, a story-scrolling page, an app screen or dashboard, a mobile screen, a component…), plus an extra skill for a job the roles don't cover when one fits (a skill built for scroll-driven sites, a 3D tool). You recommend that stack and one or two alternatives at the §1 options checkpoint, and the user picks: `specialists.md` §0 says how. Library references (`gsap-*`, `find-animation-opportunities`…) are not roles: [motion.md](motion.md) and `specialists.md` §2 say when to consult them.
+
+**App screens use PIVOT's own rules, and need no other skill.** For a console, dashboard, admin panel, settings page, internal tool or a component inside one, read [the console skill](../console/SKILL.md) now and apply it, whether or not the user called `/pivot:console`: it says which rule files to read before the brief ([craft/core.md](craft/core.md), [craft/app.md](craft/app.md), [craft/motion.md](craft/motion.md)) and what a console decides differently. `pivot:console` then fills the `ux`, `motion` and `qa` roles, and the `pivot:reviewer` agent looks at each round before the user does (§7) and at the build (§10). Recommend it first at the options checkpoint; the user may still pick an installed skill for a role, or add one. Report it as `Specialists: pivot:console — brief, mockups, QA — app-screen rules and a fresh look`. Other surfaces choose installed skills as below; read `core.md` there too.
 
 You don't ask the user to invoke them: you run them for real through the `pivot:specialist` agent (`specialists.md` §1), for the roles below. The user's requirements, the project's design system and this workflow's gates always win over their advice.
 
@@ -121,7 +125,7 @@ Right after pinning down the request, and before opening the session, ask the us
 
 | Option            | Choices, your recommendation first                                                                                                                                            | Ask                                                                                                                           |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Motion level      | none / standard / advanced, recommended as motion.md §2 classifies                                                                                                            | always                                                                                                                        |
+| Motion level      | none / standard / advanced, recommended as motion.md §2 classifies (an app screen: standard, the everyday set)                                                                | always                                                                                                                        |
 | Motion technology | the default by level (motion.md §7: GSAP for advanced, CSS for standard) / GSAP / CSS only, no new library / the project's existing library (Other: which)                    | when the level is standard or advanced: in the second dialog once the level is known, or in the first when the request set it |
 | Directions        | 2–3 / 1 / 4–5 (§7)                                                                                                                                                            | always                                                                                                                        |
 | Screen priority   | desktop first / mobile first / both equal, recommended from the surface (an admin dashboard: desktop; a consumer app, sign-up or checkout: mobile)                            | always                                                                                                                        |
@@ -224,6 +228,7 @@ Write this before any mockup and show it to the user in this shape, table includ
 **Goal:** <the surface's single job, for whom>
 **Constraints:** <design system, stack, breakpoints, required content>
 **Pages:** <several pages or screens only: each one, in order; every direction shows all of them>
+**Screens:** <app screens only: the screen contract of craft/app.md for each one: who uses it, what leads, roles, controls, states, way in and out, data>
 **Component API:** <a component only: props, variants and states; which existing component or primitive it extends, or why it is new>
 **Project decisions:** <what this design keeps from earlier approved sessions of this project, each with its session id; any departure, and why>
 **Type:** <the typefaces for headings, body and UI, and where each comes from: the project's DESIGN.md, a reference's style (its values), or a font the user named; the licence of any new one>
@@ -246,7 +251,9 @@ Write this before any mockup and show it to the user in this shape, table includ
 **Open questions:** <only what blocks the mockups>
 ```
 
-Leave out the **Component API** line for a page, the **Pages** line when the surface is a single page or component, the **Project decisions** line when §1 found none, and a references table with nothing in it. When the motion level isn't none, add the **Motion** block from motion.md §4 (each item tagged essential or detail) and mark each reference's motion evidence in its Inspected cell (motion.md §3).
+**Screens is not optional for app screens.** A mockup with a missing state, a control that opens nothing or no way back is the most common reason a round comes back. Write the contracts from the project's code and API, ask the user only what those can't answer and only when it changes the design, and mark what the product can't do yet as new. A component inside an app gets one contract, for itself.
+
+Leave out the **Component API** line for a page, the **Screens** block for a surface that isn't an app screen, the **Pages** line when the surface is a single page or component, the **Project decisions** line when §1 found none, and a references table with nothing in it. When the motion level isn't none, add the **Motion** block from motion.md §4 (each item tagged essential or detail) and mark each reference's motion evidence in its Inspected cell (motion.md §3).
 
 **Type, copy and icons** are where generated work shows first, so the brief decides them instead of leaving them to defaults:
 
@@ -279,7 +286,7 @@ Mockups are **temporary design prototypes**, not the implementation.
   - Go to 4–5 only when the task gains from broader exploration (a new public page whose look is wide open, or the user wants many options), and say why.
   - Make fewer rather than padding the count; say why.
   - "Just build it" or "skip mockups" means one.
-- **What they're made of:** the target project's tokens, type and components, with real content from the project, not lorem ipsum.
+- **What they're made of:** one part drawn once and used everywhere (craft/components.md), from the target project's tokens, type and components, with real content from the project, not lorem ipsum.
 - **Keep them out of production code:** one standalone HTML file per direction, named `mockup-<n>-<slug>.html`, in a scratch folder. Don't add them to the project's routes, components or styles, and don't commit them.
   - Give each file a short `<title>` naming the direction ("Raised Pro card").
   - Label each on the page with the references that shaped it.
@@ -287,7 +294,7 @@ Mockups are **temporary design prototypes**, not the implementation.
   - **In context:** place it at its real size in the page or container it will live in, with that page's real content around it. The width switch then shows how it behaves inside the layout.
   - **Its states on the same page:** the ones it has, side by side and drawn statically (scripts don't run in PIVOT; CSS motion does, motion.md §5): default, hover and keyboard focus, active or selected, disabled, loading, empty, error, long content.
   - **How many:** versions differ in structure or behaviour, not colour. A small component often has only 2–3 that really differ: make those and say so rather than padding the count.
-  - **Reuse first:** check whether the project already has this component, or a primitive to extend (its UI kit), before designing a new one. The brief's **Component API** line says which.
+  - **Reuse first:** (as [craft/components.md](craft/components.md) says) check whether the project already has this component, or a primitive to extend (its UI kit), before designing a new one. The brief's **Component API** line says which.
 - **Motion** (level standard or advanced): show each essential item as motion.md §5 says: CSS motion in the PIVOT mockups, and for Advanced (or interactions CSS can't show) the top 1–2 directions as interactive versions (`interactive: true`) opened in the interactive preview (`scripts/preview.mjs`); the local viewer (`--interactive`) is the fallback. Never fake reduced motion; the user previews it with their real browser setting or the preview's emulation.
 - **Tweaks, on every version by default:** declare 3–6 values the user can try live in PIVOT's full-screen view, chosen from what the direction leaves open: a radius, a section gap or density, a headline or hero size, an accent colour, a column width. Pick the ones that change how the direction feels, not every token, and give each a range that stays inside the design (a radius 0–32, not 0–200).
   - **Shape:** `tweaks: [{ name: "--card-radius", label: "Card radius", kind: "length", min: 0, max: 32, default: 14 }, { name: "--accent", label: "Accent", kind: "color", default: "#ff6a13" }]` (kinds `length` with a `unit`, px by default, `number`, `color` as hex; up to 12).
@@ -295,13 +302,14 @@ Mockups are **temporary design prototypes**, not the implementation.
   - **Leave them out** only when the user said they don't want tweaks (quote them), or for a version with truly nothing left open (a one-line copy fix): say why in one line.
   - The user sends the values they chose as feedback (§8, [feedback.md](feedback.md)); tell them in the gate-2 message that each version has tweaks in full screen.
 - **Check every version before the user sees it, and fix what you find.** The user shouldn't have to point out a crooked edge. Every round, feedback rounds included:
-  1. **Run** `node "${CLAUDE_SKILL_DIR}/scripts/mockup-check.mjs" <file.html …> --out <scratch folder>`; interactive versions in their own run, with `--interactive` (up to a minute each: it presses every control and measures every screen that opens). It measures alignment, gaps, borders, radius, fit, contrast, hover and focus at 1800, 1440, 834 and 390px, on every page.
+  1. **Run** `node "${CLAUDE_SKILL_DIR}/scripts/mockup-check.mjs" <file.html …> --out <scratch folder>`; interactive versions in their own run, with `--interactive` (up to a minute each: it presses every control and measures every screen that opens). It measures alignment, gaps, borders, radius, fit, contrast, hover and focus at 1800, 1440, 1280, 834 and 390px, on every page.
   2. **Fix every `ERROR`,** in the design, not by hiding it. Read each `look` line and fix the ones that are right: they are often what the user would have sent back.
   3. **Look at the screenshots** in `--out`, every width and page, as the user will: does the main thing lead, is anything cramped or lost, does it hold what the brief and the feedback asked for? Fix that too.
-  4. **Run it again,** at most three passes in all. An error that must stay (the project's own token, the user's words) gets its reason: `--accept "contrast .muted: the project's own grey"`. Never accept one to save time.
+  4. **App screens: send the reviewer.** Start the `pivot:reviewer` agent once per round, after the errors are fixed, with a handoff folder in your scratchpad and absolute paths only: the screenshots, the brief (with its screen contracts), `${CLAUDE_SKILL_DIR}/craft/core.md`, `craft/app.md` and `craft/motion.md`, the project's design-system notes, the mockup files and their `.check.json`, and the user's feedback this round answers. Give it no opinion of yours and don't tell it what you fixed. Do every `must`; do each `should`, or say in one line why not. When the agent isn't in this session, go through its questions yourself (`agents/reviewer.md` in this plugin) and say it was you who looked.
+  5. **Run the check again,** at most three passes in all. An error that must stay (the project's own token, the user's words) gets its reason: `--accept "contrast .muted: the project's own grey"`. Never accept one to save time.
   - `save_design_mockups` refuses a round with a version that has no current report, or an open error. When the browser can't run, the report says so and the version is saved as not checked: tell the user.
   - Put `data-mockup-note` on what isn't the design (your captions, the "before" side of a comparison), so it isn't measured. Never on the design itself.
-  - In the gate-2 message, one line per version: "Checked: no errors", or each error left and why.
+  - In the gate-2 message, one line per version: "Checked: no errors", or each error left and why. For app screens, add what the reviewer found and you didn't do.
 - **Describe each version by what it shows, state by state,** wherever you describe it: in the chat, on its page labels, and in the gate-2 message. The user judges the mockup against your words, so a word that doesn't match what they see reads as a broken mockup.
   - **Start from the rest state:** how it looks on first paint at the top of the page, with the measures that matter (width, height, position: "a floating capsule 1240px wide, 100px in from each side at 1440").
   - **Then each change:** its trigger, the end state, and the same measures ("past 120px of scroll it narrows to about 850px; search folds to a ⌘K key"). A verb alone ("narrows on scroll", "condenses") is not a description: always say from what and to what.
@@ -354,6 +362,7 @@ Mockups are **temporary design prototypes**, not the implementation.
 
 - **Before the first edit,** call `set_design_status` with `status: "building"`. It only succeeds on an approved session; if it refuses, follow its message instead of building.
 - **An approved DESIGN.md change is the first edit:** apply the round's diff exactly (`git apply --check`, then `git apply`), stop if it doesn't apply, and never commit it for the user ([feedback.md](feedback.md) §6). Then build against the new DESIGN.md.
+- **Shared components, always** ([craft/components.md](craft/components.md)): use the project's component when one exists; make a shared one when the same thing is used in two places or more, never a copy. The summary lists what was reused, extended and created, with paths.
 - Implement the approved direction in the project's stack and conventions; follow its repo rules (branches, specs, checks). Rebuild it properly rather than pasting the mockup in.
 - **The build looks and behaves exactly like the approved version.** The user approved what they saw, not an interpretation of it. Take the layout, sizes, spacing, colours, type, copy, images, 3D scenes, states and motion values from the approved version's stored HTML (`<PIVOT_URL>/api/design/mockups/<mockupId>`), not from memory or the brief's prose; reuse its assets, shaders and scripts where the stack allows. Change something visible only when:
   - the user's note asks for it;
@@ -417,6 +426,7 @@ Mockups are **temporary design prototypes**, not the implementation.
      - everything given the same weight, so nothing leads.
   3. **Critique, for new designs and Major redesigns:** read `impeccable`'s `reference/critique.md`. Judge the after screenshots against its criteria, as text only: never its `critique-storage write`.
   - Findings from all three follow the classes above: fix a bug, and report a refinement, a departure or a pre-existing issue as such.
+- **App screens (`pivot:console`):** the QA audit is the `pivot:reviewer` agent on the build: screenshots of every screen and state at desktop and phone widths, the approved brief and version, the craft rules. For step 3 of the slop check, judge against `craft/core.md` and `craft/app.md` when `impeccable` isn't installed. In the QA report, list `pivot:console` for the brief phase and `pivot:reviewer` for the qa phase, both `consulted`, with what they found; `unavailable` when the agent couldn't run.
 - **The QA specialist checkpoint (see top).** For a new design or a Major redesign, run the session's `qa` skill's audit through `pivot:specialist` after the slop check: its handoff folder holds the changed files' paths, the after screenshots and the detector's output (`specialists.md` §1). Further audits are optional and only add to these checks (`specialists.md` §3–§4).
   - Report functional defects and aesthetic findings separately.
   - Propose anything outside the approved scope; don't build it.

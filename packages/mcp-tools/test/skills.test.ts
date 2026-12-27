@@ -898,3 +898,111 @@ describe("type, copy, icons and earlier project decisions (design-quality-plan.m
     expect(r).toMatch(/type, copy and icons, when the redesign touches them, decided as `pivot:design` §5 says/);
   });
 });
+
+describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
+  const core = read("plugin/skills/design/craft/core.md");
+  const app = read("plugin/skills/design/craft/app.md");
+  const motionCraft = read("plugin/skills/design/craft/motion.md");
+  const reviewer = read("plugin/agents/reviewer.md");
+  const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
+
+  it("stay short: rules nobody reads don't help", () => {
+    expect(words(core)).toBeLessThanOrEqual(1050);
+    expect(words(app)).toBeLessThanOrEqual(1500);
+    expect(words(motionCraft)).toBeLessThanOrEqual(900);
+  });
+
+  it("are what app screens use, in both skills, with no third-party skill needed", () => {
+    for (const t of [d, r, specialists]) expect(t).toContain("`pivot:console`");
+    expect(d).toContain("**App screens use PIVOT's own rules, and need no other skill.**");
+    expect(specialists).toContain("**App screens don't need an installed skill.**");
+    for (const f of ["core", "app", "motion"]) {
+      expect(d).toContain(`[craft/${f}.md](craft/${f}.md)`);
+      expect(r).toContain(`(../design/craft/${f}.md)`);
+    }
+  });
+
+  it("app screens move by default: only the user's words turn it off", () => {
+    const m = read("plugin/skills/design/motion.md");
+    expect(m).toContain("for every app screen**");
+    expect(m).not.toMatch(/\*\*none\*\* by default, and for forms, settings, data-dense app screens/);
+    expect(motionCraft).toContain("prefers-reduced-motion: reduce");
+    expect(reviewer).toContain("reduced-motion rule");
+  });
+
+  it("the brief carries the screen contract the rules define, and the reviewer walks it", () => {
+    expect(d).toContain("**Screens:** <app screens only");
+    for (const line of ["Roles", "Controls", "States", "Way in and out", "Data"])
+      expect(app).toContain(`- **${line}:**`);
+    expect(reviewer).toContain(
+      "**Walk each screen contract line by line:** roles, controls, states, way in and out, data.",
+    );
+  });
+
+  it("the reviewer only reads, sees no opinion of the designer's, and runs before the save", () => {
+    expect(/^tools: (.+)$/m.exec(reviewer)?.[1]).toBe("Read, Grep, Glob");
+    expect(reviewer).toContain("**At most eight findings for the round,**");
+    expect(d).toContain("Give it no opinion of yours");
+    const check = d.slice(
+      d.indexOf("- **Check every version before the user sees it"),
+      d.indexOf("- **Show them in PIVOT:**"),
+    );
+    expect(check).toContain("`pivot:reviewer`");
+  });
+
+  it("name their sources and carry the licences", () => {
+    const notices = read("plugin/THIRD_PARTY_NOTICES.md");
+    for (const s of ["nextlevelbuilder/ui-ux-pro-max-skill", "pbakaus/impeccable", "emilkowalski/skill"])
+      expect(notices).toContain(s);
+    expect(notices.match(/Permission is hereby granted/g)).toHaveLength(2);
+    expect(read("plugin/licenses/Apache-2.0.txt")).toContain("Apache License");
+  });
+});
+
+describe("the skills by job and by kind (docs/pivot-skills-plan.md, Phase 2b)", () => {
+  const JOBS = ["review", "animate", "polish", "flow"];
+  const skill = (n: string) => read(`plugin/skills/${n}/SKILL.md`);
+  const description = (n: string) => /^description: (.+)$/m.exec(skill(n))?.[1] ?? "";
+  const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
+  const jobs = read("plugin/skills/design/craft/jobs.md");
+
+  it("each has its name and a description short enough to load in every session, saying when not to use it", () => {
+    for (const n of [...JOBS, "console", "design-system"]) {
+      expect(skill(n)).toMatch(new RegExp(`^name: ${n}$`, "m"));
+      expect(words(description(n)), n).toBeLessThanOrEqual(60);
+      expect(description(n), n).toMatch(/\bNot for\b|pivot:redesign/);
+      expect(words(skill(n)), n).toBeLessThanOrEqual(700);
+    }
+  });
+
+  it("every file they point to exists", () => {
+    for (const n of [...JOBS, "console", "design-system"])
+      for (const [, link] of skill(n).matchAll(/\]\((\.\.?\/[^)#]+)\)/g))
+        expect(fs.existsSync(P(path.join(`plugin/skills/${n}`, link))), `${n}: ${link}`).toBe(true);
+  });
+
+  it("the job skills share one method: look only, report, ask, then fix", () => {
+    for (const n of JOBS) expect(skill(n), n).toContain("[craft/jobs.md](../design/craft/jobs.md)");
+    expect(jobs).toContain("**Never press a control on a running app**");
+    expect(jobs).toContain("At most **ten findings, worst first**");
+    expect(jobs).toContain("**Fix all (Recommended)** · **Only the musts** · **Let me choose** · **Nothing for now**");
+    expect(jobs).toContain("A finding is never a way around that.");
+  });
+
+  it("one part is one component: every skill that builds says so, and there is a skill for the system itself", () => {
+    const parts = read("plugin/skills/design/craft/components.md");
+    expect(parts).toContain("**Used in two places, or about to be: make it shared.**");
+    expect(parts).toContain("Never copy it and change the copy.");
+    for (const t of [d, r]) expect(t).toContain("**Shared components, always**");
+    expect(jobs).toContain("**Fix it in the shared component**");
+    expect(skill("console")).toContain("[pivot:design-system](../design-system/SKILL.md)");
+    expect(skill("design-system")).toContain("**Start from the client, not from a palette.**");
+  });
+
+  it("the console skill adds to the workflow and never replaces its gates; design uses it without being asked", () => {
+    expect(skill("console")).toContain("keep its order and its gates");
+    expect(skill("console")).toContain("wins where the two differ on a default, never on a gate");
+    for (const t of [d, r]) expect(t).toContain("[the console skill](../console/SKILL.md)");
+    for (const n of JOBS) expect(d).toContain(`\`pivot:${n}\``);
+  });
+});
