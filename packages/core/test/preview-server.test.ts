@@ -144,6 +144,14 @@ describe("the preview server", () => {
     expect(head.body).toBe("");
   });
 
+  it("centres a page only when asked, once, after the page's own styles", async () => {
+    expect((await request(port, { path: `/p/${sha}.html?theme=dark` })).body).not.toContain("data-pivot-centre");
+    const { body } = await request(port, { path: `/p/${sha}.html?theme=dark&centre=1` });
+    expect(body.indexOf("<style data-pivot-centre>")).toBeGreaterThan(body.indexOf("<title>"));
+    const { withCentre } = await import("../src/preview-centre");
+    expect(withCentre(body)).toBe(body);
+  });
+
   it("refuses other hosts and ports (DNS rebinding) and other methods", async () => {
     for (const host of [`evil.example:${port}`, `127.0.0.1:${port + 1}`, "127.0.0.1", `127.0.0.1.nip.io:${port}`]) {
       expect((await request(port, { path: `/p/${sha}.html`, host })).status, host).toBe(403);

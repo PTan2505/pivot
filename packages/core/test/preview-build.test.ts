@@ -220,7 +220,7 @@ describe("building a preview", () => {
     expect(html).toContain("fixture-merged "); // cn() went through clsx and tailwind-merge
   });
 
-  it("centres a component saved without a demo, and leaves a demo's own layout alone", async () => {
+  it("centres a component on the page, with room around it when it was saved without a demo", async () => {
     const html = async (id: string) => {
       const p = (await previewOf(id))!;
       const asset = (await preview.findPreviewAsset(p.sha256 as string))!;
@@ -233,11 +233,13 @@ describe("building a preview", () => {
       await build.startComponentPreviewBuild(alone.id)
     ).done;
     expect(await html(alone.id)).toContain('justifyContent:"center"');
+    expect(await html(alone.id)).toContain("<style data-pivot-centre>");
     const withDemo = await save();
     await (
       await build.startComponentPreviewBuild(withDemo.id)
     ).done;
     expect(await html(withDemo.id)).not.toContain('justifyContent:"center"');
+    expect(await html(withDemo.id)).toContain("<style data-pivot-centre>");
   });
 
   it("installs the packages the code imports when the saved list leaves them out", async () => {

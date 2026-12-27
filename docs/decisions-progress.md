@@ -2,6 +2,14 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Component previews sit in the middle of the view (2026-12-27)
+
+- Status: Built on `fix/component-preview-centred`.
+- **Fault:** only a component saved without a demo was centred. A demo that renders a narrow component and nothing around it stood in the top left corner, while 21st's own picture of it is centred.
+- **Fix:** `packages/core/src/preview-centre.ts` puts a component's content in the middle, both ways. Builds include it, so covers, recordings and the fidelity check's picture are centred; the preview server adds it to previews built before, so none needs a rebuild to be shown centred. Full-width sections and page layouts keep their size, and anything bigger than the view starts at its top left. Saved designs are left alone.
+- Tests: `preview-centre.test.ts` measures it in Chromium (narrow, wrapped, full-width, page-like and oversized demos). The six previews in the owner's library were measured read-only at 1180 and 375px.
+- Cloud builds need `builder setup` run again for their pictures to be centred (`builder/build.mjs` changed). `pivot-studio` 0.12.3; SPEC §21 and DESIGN.md updated.
+
 ## Cloud builds failed with the R2 keys set (2026-12-27)
 
 - Status: Fixed on `fix/cloud-build-r2-check`; not yet tried on a running PIVOT with the real R2 and builder.

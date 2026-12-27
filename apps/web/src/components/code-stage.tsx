@@ -47,12 +47,15 @@ export function LivePreview({
   title,
   extra,
   viewport,
+  centre,
 }: {
   sha256: string;
   title: string;
   extra?: React.ReactNode;
   /** Render at this width (a page designed for a desktop screen) and scale it down to the stage; phones show it as is. */
   viewport?: number;
+  /** Keep it in the middle of the stage: a component, not a page. */
+  centre?: boolean;
 }) {
   const { data, isError } = useQuery({
     queryKey: ["preview-origin"],
@@ -88,7 +91,7 @@ export function LivePreview({
           <iframe
             key={run}
             ref={ref}
-            src={`${origin}/p/${sha256}.html?theme=dark`}
+            src={`${origin}/p/${sha256}.html?theme=dark${centre ? "&centre=1" : ""}`}
             sandbox="allow-scripts allow-same-origin"
             allow=""
             referrerPolicy="no-referrer"
