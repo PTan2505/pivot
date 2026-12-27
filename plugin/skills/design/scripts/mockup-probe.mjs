@@ -206,6 +206,11 @@ export function probe({ phone = false } = {}) {
     if (tops.size > 1) add("label-wraps", "warning", el, "its label breaks onto a second line");
   }
   // text drawn over other text, both in the normal flow
+  const words = (el) =>
+    [...el.childNodes]
+      .map((n) => (n.nodeType === 3 ? n.data : ""))
+      .join(" ")
+      .trim();
   const lines = all.filter((el) => ownText(el) && inFlow(el)).flatMap((el) => textRects(el).map((r) => ({ el, r })));
   const over = new Set();
   lines.sort((a, b) => a.r.top - b.r.top);
@@ -215,16 +220,102 @@ export function probe({ phone = false } = {}) {
       if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el) || over.has(b.el)) continue;
       const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
       const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
-      if (w < 4 || h < Math.min(a.r.height, b.r.height) * 0.4) continue;
+      if (w <= -3 || h < Math.min(a.r.height, b.r.height) * (w < 4 ? 0.25 : 0.4)) continue;
       const positioned = (el) => {
         for (let e = el; e && e !== document.body; e = e.parentElement)
-          if (!["static", "relative"].includes(cs(e).position)) return true;
+          if (e.matches("dialog, [popover]") || !["static", "relative"].includes(cs(e).position)) return true;
         return false;
       };
       if (positioned(a.el) || positioned(b.el)) continue;
+      // words of two columns that run into each other; parts of one line of text may touch
+      const word = (el) => /\p{L}{3}/u.test(words(el));
+      const block = (el) => {
+        while (el !== document.body && cs(el).display.startsWith("inline")) el = el.parentElement;
+        return el;
+      };
+      if (w < 4) {
+        if (!word(a.el) || !word(b.el)) continue;
+        const [p, q] = [block(a.el), block(b.el)];
+        if (p !== q && !p.contains(q) && !q.contains(p)) {
+          over.add(b.el);
+          add("text-touches", "error", b.el, `runs into "${label(a.el)}" beside it: no room between two columns`);
+        }
+        continue;
+      }
       over.add(b.el);
       add("text-overlap", "error", b.el, `drawn over "${label(a.el)}"`);
     }
+
+  // ---- names and edges --------------------------------------------------------------------------------------------
+  const plain = (s) =>
+    s
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim();
+  for (const el of all.filter((k) => k.matches("button[aria-label], a[aria-label], [role=button][aria-label]"))) {
+    const first = [el, ...el.querySelectorAll("*")].find((k) => visible.has(k) && /\p{L}{3}/u.test(words(k)));
+    if (!first || first.closest("[aria-hidden=true]")) continue;
+    const shown = plain(words(first));
+    if (!plain(el.getAttribute("aria-label")).includes(shown))
+      add(
+        "name-differs",
+        "error",
+        el,
+        `it shows "${shown}" but is named something else: start its name with what it shows`,
+      );
+  }
+  // a button drawn much nearer to its card's edge than the card's own content
+  const drawn = (el) => {
+    const c = cs(el);
+    const clear = (v) => v === "transparent" || /[,/] ?0\)$/.test(v);
+    return (parseFloat(c.borderTopWidth) > 0 && !clear(c.borderTopColor)) || !clear(c.backgroundColor);
+  };
+  for (const card of all) {
+    const c = cs(card);
+    const r = card.getBoundingClientRect();
+    if (r.height < 96 || r.width < 200 || parseFloat(c.borderTopLeftRadius) < 6 || !drawn(card)) continue;
+    if (card.matches("nav, [role=menu], [role=listbox]")) continue;
+    let behind = card.parentElement;
+    while (behind && /[,/] ?0\)$/.test(cs(behind).backgroundColor)) behind = behind.parentElement;
+    if (!parseFloat(c.borderTopWidth) && behind && cs(behind).backgroundColor === c.backgroundColor) continue; // unseen
+    // in the middle of a thin bar along that edge, as a toolbar has it; or as wide as the card itself
+    const settled = (k, side) => {
+      const b = k.getBoundingClientRect();
+      if (b.width > r.width * 0.9) return true;
+      for (let a = k.parentElement; a && a !== card; a = a.parentElement) {
+        const q = a.getBoundingClientRect();
+        if (cs(a).position === "sticky") return true;
+        if (Math.abs(q[side] - r[side]) < 2 && q.height <= 72 && Math.abs(b.top - q.top - (q.bottom - b.bottom)) < 3)
+          return true;
+      }
+      return false;
+    };
+    const inside = [...card.querySelectorAll("button, a, [role=button]")].filter(
+      (k) =>
+        visible.has(k) &&
+        drawn(k) &&
+        !k.matches("[aria-expanded=true]") &&
+        inFlow(k) &&
+        k.getBoundingClientRect().height >= 28 &&
+        !k.closest("nav, [role=menu], [role=listbox], [role=tablist], [role=group], [role=radiogroup]"),
+    );
+    for (const side of ["top", "bottom", "left", "right"]) {
+      const gap = (k) => Math.abs(k.getBoundingClientRect()[side] - r[side]);
+      const close = inside.filter((k) => gap(k) >= 1 && gap(k) < 6 && !settled(k, side));
+      if (!close.length || close.length > 2) continue; // a list of them sets its own inset
+      const texts = [...card.querySelectorAll("*")].filter(
+        (k) => visible.has(k) && ownText(k) && !k.closest("button, a"),
+      );
+      const inset = Math.min(...texts.flatMap((k) => textRects(k).map((t) => Math.abs(t[side] - r[side]))));
+      if (inset < gap(close[0]) + 6 || !Number.isFinite(inset)) continue;
+      add(
+        "crowds-edge",
+        "warning",
+        close[0],
+        `only ${r1(gap(close[0]))}px from its card's ${side} edge, where the text keeps ${r1(inset)}px`,
+      );
+    }
+  }
 
   // ---- alignment and spacing ----------------------------------------------------------------------------------------
   const near = (d) => d >= 1 && d <= 4;
