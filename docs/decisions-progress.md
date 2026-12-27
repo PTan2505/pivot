@@ -2,6 +2,24 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Mockup check, Phase 1 of PIVOT's own design skills (2026-12-27)
+
+[pivot-skills-plan.md](pivot-skills-plan.md), approved by the owner on 2026-12-27.
+
+- Status: Done (branch `feat/mockup-check`). The owner saw the numbers below, then asked for it to be wired in.
+- Existing functionality reused: PIVOT's Chromium, the network gate and the WebRTC guards of `motion-qa.mjs`; the page bar of `multi-page.html`.
+- Files changed: `plugin/skills/design/scripts/mockup-check.mjs` and `mockup-probe.mjs` (new), `packages/mcp-tools/src/mockup-report.ts` (new) and `write-tools.ts`, `apps/mcp/src/http-source.ts`, `plugin/server/server.js` rebuilt; `pivot:design` §7, its feedback guide and `pivot:redesign`; `mockup-check.test.mjs` and `mockup-report.test.ts` (new); SPEC #52, the plan, `CLAUDE.md`. Plugin 0.14.0; npm: no release (plugin only).
+- What it does: opens a version at 1800, 1440, 834 and 390px, on every page; measures fit, alignment, gaps, borders, radius, contrast; forces hover and focus on each kind of control; in an interactive version presses every distinct control and measures each screen, menu and dialog that opens.
+- Against past corrections: 15 corrections on app screens that a machine could measure were listed before the script was written. The first version found 5; after widening the screen to 1800px, walking the interactive screens and fixing rules it finds 11 (73%, the bar was 60%). The rules were improved knowing these 15, and 11 of them come from one session, so the figure is optimistic; new sessions are the real test.
+- False errors: on 47 first-round versions from sessions not used above, 7.7 errors per version, about 0.8 of them wrong (the bar was 2). Checked by eye on a random sample of 30, after which the two rules that caused most of the wrong ones were tightened; the "no hover" errors were checked with a real pointer (186 of 195 confirmed).
+- Time: under 1 second for a static version, about 26 (at most 40) for an interactive one.
+- Not found: "more space here", a button that opens the wrong thing, a richer hover, a bolder heading. These stay with the reviewer (Phase 2) and the owner.
+- Checks run and results: core 401, mcp-tools 429 (10 new) and cli 22 tests pass; typecheck, lint, Prettier and `pnpm plugin:validate` pass; the MCP bundle is rebuilt.
+- Found on the way: PIVOT's own controls that combine `outline-none` with `focus-visible:outline-2` draw no focus ring (Tailwind 4 keeps the outline style at none), in 16 files. Not fixed here.
+- Wired in: `save_design_mockups` refuses the round when a version has no current report or an open error, and says which command to run; the skills check, fix and look before every save.
+- Manual verification: on a scratch PIVOT through the bundled server, a past mockup was refused unchecked, refused with open errors, saved once each error had a reason, and refused again after an edit.
+- Next step: Phase 2, PIVOT's own rules for app screens.
+
 ## Polling no longer keeps the database awake (2026-12-24)
 
 The owner's Neon project ran out of its monthly quota (HTTP 402 on every query, so PIVOT answered 500). The session page asks PIVOT for the session every 5 seconds and for its preview's state every 2, and the agent's watcher asks every 4 for up to 4 hours; each request read the database, and after an approval the approved version's HTML too. Neon never got the 5 idle minutes after which it suspends.

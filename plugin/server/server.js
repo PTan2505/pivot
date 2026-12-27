@@ -97,7 +97,7 @@ var require_code = __commonJS({
     }
     exports._ = _;
     var plus = new _Code("+");
-    function str2(strs, ...args) {
+    function str3(strs, ...args) {
       const expr = [safeStringify(strs[0])];
       let i = 0;
       while (i < args.length) {
@@ -108,7 +108,7 @@ var require_code = __commonJS({
       optimize(expr);
       return new _Code(expr);
     }
-    exports.str = str2;
+    exports.str = str3;
     function addCodeArg(code, arg) {
       if (arg instanceof _Code)
         code.push(...arg._items);
@@ -151,7 +151,7 @@ var require_code = __commonJS({
       return;
     }
     function strConcat(c1, c2) {
-      return c2.emptyStr() ? c1 : c1.emptyStr() ? c2 : str2`${c1}${c2}`;
+      return c2.emptyStr() ? c1 : c1.emptyStr() ? c2 : str3`${c1}${c2}`;
     }
     exports.strConcat = strConcat;
     function interpolate(x) {
@@ -1113,22 +1113,22 @@ var require_util = __commonJS({
       return (0, codegen_1._)`${topSchemaRef}${schemaPath}${(0, codegen_1.getProperty)(keyword)}`;
     }
     exports.schemaRefOrVal = schemaRefOrVal;
-    function unescapeFragment(str2) {
-      return unescapeJsonPointer(decodeURIComponent(str2));
+    function unescapeFragment(str3) {
+      return unescapeJsonPointer(decodeURIComponent(str3));
     }
     exports.unescapeFragment = unescapeFragment;
-    function escapeFragment(str2) {
-      return encodeURIComponent(escapeJsonPointer(str2));
+    function escapeFragment(str3) {
+      return encodeURIComponent(escapeJsonPointer(str3));
     }
     exports.escapeFragment = escapeFragment;
-    function escapeJsonPointer(str2) {
-      if (typeof str2 == "number")
-        return `${str2}`;
-      return str2.replace(/~/g, "~0").replace(/\//g, "~1");
+    function escapeJsonPointer(str3) {
+      if (typeof str3 == "number")
+        return `${str3}`;
+      return str3.replace(/~/g, "~0").replace(/\//g, "~1");
     }
     exports.escapeJsonPointer = escapeJsonPointer;
-    function unescapeJsonPointer(str2) {
-      return str2.replace(/~1/g, "/").replace(/~0/g, "~");
+    function unescapeJsonPointer(str3) {
+      return str3.replace(/~1/g, "/").replace(/~0/g, "~");
     }
     exports.unescapeJsonPointer = unescapeJsonPointer;
     function eachItem(xs, f) {
@@ -2153,8 +2153,8 @@ var require_json_schema_traverse = __commonJS({
         post(schema, jsonPtr, rootSchema, parentJsonPtr, parentKeyword, parentSchema, keyIndex);
       }
     }
-    function escapeJsonPtr(str2) {
-      return str2.replace(/~/g, "~0").replace(/\//g, "~1");
+    function escapeJsonPtr(str3) {
+      return str3.replace(/~/g, "~0").replace(/\//g, "~1");
     }
   }
 });
@@ -3251,15 +3251,15 @@ var require_utils = __commonJS({
         isIPV6: true
       };
     }
-    function findToken(str2, token) {
+    function findToken(str3, token) {
       let ind = 0;
-      for (let i = 0; i < str2.length; i++) {
-        if (str2[i] === token) ind++;
+      for (let i = 0; i < str3.length; i++) {
+        if (str3[i] === token) ind++;
       }
       return ind;
     }
-    function removeDotSegments(path5) {
-      let input2 = path5;
+    function removeDotSegments(path6) {
+      let input2 = path6;
       const output2 = [];
       let nextSlash = -1;
       let len = 0;
@@ -3333,11 +3333,11 @@ var require_utils = __commonJS({
       }
       return output2.join("");
     }
-    function removeDotSegmentsRelative(path5) {
-      if (path5 === "" || path5[0] === "/") {
-        return removeDotSegments(path5);
+    function removeDotSegmentsRelative(path6) {
+      if (path6 === "" || path6[0] === "/") {
+        return removeDotSegments(path6);
       }
-      const segments = path5.split("/");
+      const segments = path6.split("/");
       const last = segments.length - 1;
       const output2 = [];
       let trailingDirectory = false;
@@ -3700,8 +3700,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path5 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path5 && path5 !== "/" ? path5 : void 0;
+        const path6 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path6 && path6 !== "/" ? path6 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -4324,7 +4324,7 @@ var require_core = __commonJS({
     var util_1 = require_util();
     var $dataRefSchema = require_data();
     var uri_1 = require_uri();
-    var defaultRegExp = (str2, flags) => new RegExp(str2, flags);
+    var defaultRegExp = (str3, flags) => new RegExp(str3, flags);
     defaultRegExp.code = "new RegExp";
     var META_IGNORE_OPTIONS = ["removeAdditional", "useDefaults", "coerceTypes"];
     var EXT_SCOPE_NAMES = /* @__PURE__ */ new Set([
@@ -5119,16 +5119,16 @@ var require_ucs2length = __commonJS({
   "../../node_modules/.pnpm/ajv@8.20.0/node_modules/ajv/dist/runtime/ucs2length.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
-    function ucs2length(str2) {
-      const len = str2.length;
+    function ucs2length(str3) {
+      const len = str3.length;
       let length = 0;
       let pos = 0;
       let value;
       while (pos < len) {
         length++;
-        value = str2.charCodeAt(pos++);
+        value = str3.charCodeAt(pos++);
         if (value >= 55296 && value <= 56319 && pos < len) {
-          value = str2.charCodeAt(pos);
+          value = str3.charCodeAt(pos);
           if ((value & 64512) === 56320)
             pos++;
         }
@@ -7011,8 +7011,8 @@ var require_formats = __commonJS({
     }
     var DATE = /^(\d\d\d\d)-(\d\d)-(\d\d)$/;
     var DAYS = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    function date5(str2) {
-      const matches = DATE.exec(str2);
+    function date5(str3) {
+      const matches = DATE.exec(str3);
       if (!matches)
         return false;
       const year = +matches[1];
@@ -7031,8 +7031,8 @@ var require_formats = __commonJS({
     }
     var TIME = /^(\d\d):(\d\d):(\d\d(?:\.\d+)?)(z|([+-])(\d\d)(?::?(\d\d))?)?$/i;
     function getTime(strictTimeZone) {
-      return function time3(str2) {
-        const matches = TIME.exec(str2);
+      return function time3(str3) {
+        const matches = TIME.exec(str3);
         if (!matches)
           return false;
         const hr = +matches[1];
@@ -7078,8 +7078,8 @@ var require_formats = __commonJS({
     var DATE_TIME_SEPARATOR = /t|\s/i;
     function getDateTime(strictTimeZone) {
       const time3 = getTime(strictTimeZone);
-      return function date_time(str2) {
-        const dateTime = str2.split(DATE_TIME_SEPARATOR);
+      return function date_time(str3) {
+        const dateTime = str3.split(DATE_TIME_SEPARATOR);
         return dateTime.length === 2 && date5(dateTime[0]) && time3(dateTime[1]);
       };
     }
@@ -7104,13 +7104,13 @@ var require_formats = __commonJS({
     }
     var NOT_URI_FRAGMENT = /\/|:/;
     var URI = /^(?:[a-z][a-z0-9+\-.]*:)(?:\/?\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:]|%[0-9a-f]{2})*@)?(?:\[(?:(?:(?:(?:[0-9a-f]{1,4}:){6}|::(?:[0-9a-f]{1,4}:){5}|(?:[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){4}|(?:(?:[0-9a-f]{1,4}:){0,1}[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){3}|(?:(?:[0-9a-f]{1,4}:){0,2}[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){2}|(?:(?:[0-9a-f]{1,4}:){0,3}[0-9a-f]{1,4})?::[0-9a-f]{1,4}:|(?:(?:[0-9a-f]{1,4}:){0,4}[0-9a-f]{1,4})?::)(?:[0-9a-f]{1,4}:[0-9a-f]{1,4}|(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?))|(?:(?:[0-9a-f]{1,4}:){0,5}[0-9a-f]{1,4})?::[0-9a-f]{1,4}|(?:(?:[0-9a-f]{1,4}:){0,6}[0-9a-f]{1,4})?::)|[Vv][0-9a-f]+\.[a-z0-9\-._~!$&'()*+,;=:]+)\]|(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)|(?:[a-z0-9\-._~!$&'()*+,;=]|%[0-9a-f]{2})*)(?::\d*)?(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*|\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*)?|(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*)(?:\?(?:[a-z0-9\-._~!$&'()*+,;=:@/?]|%[0-9a-f]{2})*)?(?:#(?:[a-z0-9\-._~!$&'()*+,;=:@/?]|%[0-9a-f]{2})*)?$/i;
-    function uri(str2) {
-      return NOT_URI_FRAGMENT.test(str2) && URI.test(str2);
+    function uri(str3) {
+      return NOT_URI_FRAGMENT.test(str3) && URI.test(str3);
     }
     var BYTE = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/gm;
-    function byte(str2) {
+    function byte(str3) {
       BYTE.lastIndex = 0;
-      return BYTE.test(str2);
+      return BYTE.test(str3);
     }
     var MIN_INT32 = -(2 ** 31);
     var MAX_INT32 = 2 ** 31 - 1;
@@ -7124,11 +7124,11 @@ var require_formats = __commonJS({
       return true;
     }
     var Z_ANCHOR = /[^\\]\\Z/;
-    function regex(str2) {
-      if (Z_ANCHOR.test(str2))
+    function regex(str3) {
+      if (Z_ANCHOR.test(str3))
         return false;
       try {
-        new RegExp(str2);
+        new RegExp(str3);
         return true;
       } catch (e) {
         return false;
@@ -7238,12 +7238,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f;
     };
-    function addFormats(ajv, list, fs5, exportName) {
+    function addFormats(ajv, list, fs6, exportName) {
       var _a3;
       var _b;
       (_a3 = (_b = ajv.opts.code).formats) !== null && _a3 !== void 0 ? _a3 : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f of list)
-        ajv.addFormat(f, fs5[f]);
+        ajv.addFormat(f, fs6[f]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -7625,8 +7625,8 @@ function getErrorMap() {
 
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path5, errorMaps, issueData } = params;
-  const fullPath = [...path5, ...issueData.path || []];
+  const { data, path: path6, errorMaps, issueData } = params;
+  const fullPath = [...path6, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -7741,11 +7741,11 @@ var errorUtil;
 
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path5, key) {
+  constructor(parent, value, path6, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path5;
+    this._path = path6;
     this._key = key;
   }
   get path() {
@@ -11701,10 +11701,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path5) {
-  if (!path5)
+function getElementAtPath(obj, path6) {
+  if (!path6)
     return obj;
-  return path5.reduce((acc, key) => acc?.[key], obj);
+  return path6.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -11719,14 +11719,14 @@ function promiseAllObject(promisesObj) {
 }
 function randomString(length = 10) {
   const chars = "abcdefghijklmnopqrstuvwxyz";
-  let str2 = "";
+  let str3 = "";
   for (let i = 0; i < length; i++) {
-    str2 += chars[Math.floor(Math.random() * chars.length)];
+    str3 += chars[Math.floor(Math.random() * chars.length)];
   }
-  return str2;
+  return str3;
 }
-function esc(str2) {
-  return JSON.stringify(str2);
+function esc(str3) {
+  return JSON.stringify(str3);
 }
 function slugify(input2) {
   return input2.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
@@ -11840,8 +11840,8 @@ var primitiveTypes = /* @__PURE__ */ new Set([
   "symbol",
   "undefined"
 ]);
-function escapeRegex(str2) {
-  return str2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function escapeRegex(str3) {
+  return str3.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 function clone(inst, def, params) {
   const cl = new inst._zod.constr(def ?? inst._zod.def);
@@ -12044,11 +12044,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path5, issues) {
+function prefixIssues(path6, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path5);
+    iss.path.unshift(path6);
     return iss;
   });
 }
@@ -12107,13 +12107,13 @@ function getSizableOrigin(input2) {
   return "unknown";
 }
 var highSurrogate = /[\uD800-\uDBFF]/;
-function codePointLength(str2) {
-  const units = str2.length;
-  if (!highSurrogate.test(str2))
+function codePointLength(str3) {
+  const units = str3.length;
+  if (!highSurrogate.test(str3))
     return units;
   let count = units;
   for (let i = 0; i < units - 1; i++) {
-    if ((str2.charCodeAt(i) & 64512) === 55296 && (str2.charCodeAt(i + 1) & 64512) === 56320) {
+    if ((str3.charCodeAt(i) & 64512) === 55296 && (str3.charCodeAt(i + 1) & 64512) === 56320) {
       count--;
       i++;
     }
@@ -12510,16 +12510,16 @@ function flattenError(error62, mapper = (issue2) => issue2.message) {
 }
 function formatError(error62, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error63, path5 = []) => {
+  const processError = (error63, path6 = []) => {
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path5, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path6, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path5, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path6, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path5, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path6, ...issue2.path]);
       } else {
-        const fullpath = [...path5, ...issue2.path];
+        const fullpath = [...path6, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -12558,17 +12558,17 @@ function formatError(error62, mapper = (issue2) => issue2.message) {
 }
 function treeifyError(error62, mapper = (issue2) => issue2.message) {
   const result = { errors: [] };
-  const processError = (error63, path5 = []) => {
+  const processError = (error63, path6 = []) => {
     var _a3;
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path5, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path6, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path5, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path6, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path5, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path6, ...issue2.path]);
       } else {
-        const fullpath = [...path5, ...issue2.path];
+        const fullpath = [...path6, ...issue2.path];
         if (fullpath.length === 0) {
           result.errors.push(mapper(issue2));
           continue;
@@ -12607,8 +12607,8 @@ function treeifyError(error62, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path5 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path5) {
+  const path6 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path6) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -28159,11 +28159,11 @@ function normalizeObjectSchema(schema) {
   }
   return void 0;
 }
-function getDotPath(path5) {
-  if (path5.length === 0) {
+function getDotPath(path6) {
+  if (path6.length === 0) {
     return "object root";
   }
-  return path5.reduce((acc, seg, index) => {
+  return path6.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -30390,13 +30390,13 @@ function resolveRef(ref, ctx) {
   if (!ref.startsWith("#")) {
     throw new Error("External $ref is not supported, only local refs (#/...) are allowed");
   }
-  const path5 = ref.slice(1).split("/").filter(Boolean);
-  if (path5.length === 0) {
+  const path6 = ref.slice(1).split("/").filter(Boolean);
+  if (path6.length === 0) {
     return ctx.rootSchema;
   }
   const defsKey = ctx.version === "draft-2020-12" ? "$defs" : "definitions";
-  if (path5[0] === defsKey) {
-    const key = path5[1] === void 0 ? void 0 : decodeJSONPointerSegment(path5[1]);
+  if (path6[0] === defsKey) {
+    const key = path6[1] === void 0 ? void 0 : decodeJSONPointerSegment(path6[1]);
     if (!key || !ctx.defs[key]) {
       throw new Error(`Reference not found: ${ref}`);
     }
@@ -38518,11 +38518,66 @@ function missingFilesLine(missing) {
   return `The code imports ${missing.length === 1 ? "a file" : `${missing.length} files`} from the project that ${missing.length === 1 ? "isn't" : "aren't"} saved: ${named.join(", ")}${more}.`;
 }
 
-// ../../packages/mcp-tools/src/mockups.ts
+// ../../packages/mcp-tools/src/mockup-report.ts
 import crypto from "node:crypto";
-import { constants } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
+var MAX_REPORT = 5 * 1024 * 1024;
+var sha256 = (data) => crypto.createHash("sha256").update(data).digest("hex");
+var str2 = (v, max = 200) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
+async function readCheck(file2, interactive) {
+  const reportPath = `${file2}.check.json`;
+  let report;
+  try {
+    const st = await fs.lstat(reportPath);
+    if (!st.isFile() || st.size > MAX_REPORT) throw new Error("not a report");
+    report = JSON.parse(await fs.readFile(reportPath, "utf8"));
+  } catch {
+    return { problem: "it hasn't been checked" };
+  }
+  const files = report.files && typeof report.files === "object" ? Object.entries(report.files) : [];
+  if (report.tool !== "mockup-check" || !files.some(([name]) => name === path.basename(file2)))
+    return { problem: "its check report can't be read" };
+  for (const [name, digest] of files) {
+    const at = path.resolve(path.dirname(file2), name);
+    const now = await fs.readFile(at).catch(() => null);
+    if (!now || sha256(now) !== digest) return { problem: `${name} changed after it was checked` };
+  }
+  if (typeof report.failed === "string") return { accepted: [], warnings: 0, unverified: str2(report.failed, 300) };
+  if (report.interactive === true !== interactive)
+    return {
+      problem: interactive ? "it was checked without --interactive, so its screens behind a click weren't looked at" : "it was checked as interactive but is saved as static"
+    };
+  if (!Array.isArray(report.findings)) return { problem: "its check report can't be read" };
+  const findings = report.findings;
+  const errors = findings.filter((f) => f.level === "error");
+  const open2 = errors.filter((f) => !str2(f.accepted));
+  if (open2.length) {
+    const first = open2.slice(0, 4).map((f) => `${str2(f.rule, 40)} (${str2(f.what, 110)})`);
+    return {
+      problem: `${open2.length} open error${open2.length === 1 ? "" : "s"}: ${first.join("; ")}${open2.length > 4 ? "; \u2026" : ""}`
+    };
+  }
+  return {
+    accepted: errors.map((f) => ({ rule: str2(f.rule, 40), what: str2(f.what, 110), reason: str2(f.accepted) })),
+    warnings: findings.filter((f) => f.level === "warning").length
+  };
+}
+function checkLines(checks) {
+  const n = (i) => `version ${i + 1}`;
+  const accepted = [...new Set(checks.flatMap((c, i) => c.accepted.map((a) => `${n(i)}, ${a.rule}: ${a.reason}`)))];
+  const unverified = checks.flatMap((c, i) => c.unverified ? [`${n(i)} (${c.unverified})`] : []);
+  return [
+    unverified.length ? `NOT CHECKED, the check couldn't run: ${unverified.join("; ")}. Say so to the user, and look at these versions yourself at every width.` : "",
+    accepted.length ? `Errors left on purpose; tell the user each one: ${accepted.join("; ")}.` : ""
+  ].filter(Boolean);
+}
+
+// ../../packages/mcp-tools/src/mockups.ts
+import crypto2 from "node:crypto";
+import { constants } from "node:fs";
+import fs2 from "node:fs/promises";
+import path2 from "node:path";
 var INLINE_BUDGET = 2 * 1024 * 1024;
 var MAX_IMPORT_DEPTH = 4;
 var ASSET_TYPES = {
@@ -38573,8 +38628,8 @@ function classifyRef(raw) {
   return { kind: "local", rel };
 }
 function within(root, p) {
-  const rel = path.relative(root, p);
-  return rel === "" || !path.isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${path.sep}`);
+  const rel = path2.relative(root, p);
+  return rel === "" || !path2.isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${path2.sep}`);
 }
 var show = (ref) => JSON.stringify(ref.length > 160 ? `${ref.slice(0, 160)}\u2026` : ref);
 var OPEN_FLAGS = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
@@ -38670,16 +38725,16 @@ function scriptElements(html) {
 }
 var SCRIPT_TYPES = /* @__PURE__ */ new Set([".js", ".mjs"]);
 async function readEntry(file2) {
-  if (typeof file2 !== "string" || file2.includes("\0") || !path.isAbsolute(file2))
+  if (typeof file2 !== "string" || file2.includes("\0") || !path2.isAbsolute(file2))
     throw new MockupRejected([`${show(String(file2))} is not an absolute path`]);
   if (!/\.html?$/i.test(file2)) throw new MockupRejected([`${show(file2)} is not an .html or .htm file`]);
-  const lexFile = path.resolve(file2);
-  const named = await fs.lstat(lexFile);
+  const lexFile = path2.resolve(file2);
+  const named = await fs2.lstat(lexFile);
   if (named.isSymbolicLink()) throw new MockupRejected([`${show(file2)} is a symlink`]);
   if (!named.isFile()) throw new MockupRejected([`${show(file2)} is not a regular file`]);
   let fh;
   try {
-    fh = await fs.open(lexFile, OPEN_FLAGS);
+    fh = await fs2.open(lexFile, OPEN_FLAGS);
   } catch (e) {
     if (e.code === "ELOOP") throw new MockupRejected([`${show(file2)} is a symlink`]);
     throw e;
@@ -38690,10 +38745,10 @@ async function readEntry(file2) {
     if (st.nlink !== 1)
       throw new MockupRejected([`${show(file2)} has other hard links, so it may be a file from elsewhere`]);
     if (st.size > INLINE_BUDGET) throw new MockupRejected([`${show(file2)} is over 2 MB`]);
-    const lexRoot = path.dirname(lexFile);
-    const realRoot = await fs.realpath(lexRoot);
-    const realFile = await fs.realpath(lexFile);
-    const again = await fs.stat(realFile);
+    const lexRoot = path2.dirname(lexFile);
+    const realRoot = await fs2.realpath(lexRoot);
+    const realFile = await fs2.realpath(lexFile);
+    const again = await fs2.stat(realFile);
     if (!within(realRoot, realFile) || again.ino !== st.ino || again.dev !== st.dev)
       throw new MockupRejected([`${show(file2)} changed while it was being read`]);
     const buf = Buffer.alloc(st.size);
@@ -38729,14 +38784,14 @@ async function inlineMockup(file2, { interactive = false } = {}) {
       reject(raw, ref.why);
       return null;
     }
-    const lexical = path.resolve(baseDir, ref.rel);
+    const lexical = path2.resolve(baseDir, ref.rel);
     if (!within(lexRoot, lexical)) {
       reject(raw, "points outside the mockup's folder");
       return null;
     }
     let real;
     try {
-      real = await fs.realpath(lexical);
+      real = await fs2.realpath(lexical);
     } catch {
       missing.push(lexical);
       return null;
@@ -38745,7 +38800,7 @@ async function inlineMockup(file2, { interactive = false } = {}) {
       reject(raw, "leads outside the mockup's folder through a symlink");
       return null;
     }
-    const st = await fs.stat(real).catch(() => null);
+    const st = await fs2.stat(real).catch(() => null);
     if (!st) {
       missing.push(lexical);
       return null;
@@ -38760,15 +38815,15 @@ async function inlineMockup(file2, { interactive = false } = {}) {
     let data = cache.get(at.real);
     if (!data) {
       try {
-        const before = await fs.stat(at.real);
+        const before = await fs2.stat(at.real);
         if (!before.isFile()) {
           reject(raw, "is not a regular file");
           return null;
         }
-        const fh = await fs.open(at.real, OPEN_FLAGS);
+        const fh = await fs2.open(at.real, OPEN_FLAGS);
         try {
           const st = await fh.stat();
-          if (!st.isFile() || st.ino !== before.ino || st.dev !== before.dev || await fs.realpath(at.real) !== at.real) {
+          if (!st.isFile() || st.ino !== before.ino || st.dev !== before.dev || await fs2.realpath(at.real) !== at.real) {
             reject(raw, "changed while it was being read");
             return null;
           }
@@ -38799,7 +38854,7 @@ async function inlineMockup(file2, { interactive = false } = {}) {
     const at = await locate(raw, baseDir);
     if (at === "keep") return raw;
     if (at === null) return null;
-    const mime = ASSET_TYPES[path.extname(at.real).toLowerCase()];
+    const mime = ASSET_TYPES[path2.extname(at.real).toLowerCase()];
     if (!mime) {
       skipped.push(`${raw.trim()} (not an image or font)`);
       return null;
@@ -38818,12 +38873,12 @@ async function inlineMockup(file2, { interactive = false } = {}) {
       const at = await locate(raw, baseDir);
       if (at === "keep") dropped.push(raw);
       if (at === "keep" || at === null) continue;
-      if (path.extname(at.real).toLowerCase() !== ".css") skipped.push(`${raw} (not a stylesheet)`);
+      if (path2.extname(at.real).toLowerCase() !== ".css") skipped.push(`${raw} (not a stylesheet)`);
       else if (chain.includes(at.real)) skipped.push(`${raw} (circular @import)`);
       else if (depth >= MAX_IMPORT_DEPTH) skipped.push(`${raw} (@import more than ${MAX_IMPORT_DEPTH} levels deep)`);
       else {
         const data = await read(raw, at, (n) => n);
-        if (data) out += await css(data.toString("utf8"), path.dirname(at.lexical), depth + 1, [...chain, at.real]);
+        if (data) out += await css(data.toString("utf8"), path2.dirname(at.lexical), depth + 1, [...chain, at.real]);
       }
     }
     text6 = out + text6.slice(last);
@@ -38848,7 +38903,7 @@ async function inlineMockup(file2, { interactive = false } = {}) {
   }
   let html = stripActive(source2, dropped, { keepScripts: interactive });
   const scripts = [];
-  const mark = `pivot-script-${crypto.randomUUID()}`;
+  const mark = `pivot-script-${crypto2.randomUUID()}`;
   if (interactive) {
     let out = "";
     let last = 0;
@@ -38866,7 +38921,7 @@ async function inlineMockup(file2, { interactive = false } = {}) {
       const at = await locate(src, lexRoot);
       if (at === "keep") dropped.push(src.trim() || "<script src>");
       if (at === "keep" || at === null) continue;
-      if (!SCRIPT_TYPES.has(path.extname(at.real).toLowerCase())) {
+      if (!SCRIPT_TYPES.has(path2.extname(at.real).toLowerCase())) {
         skipped.push(`${src} (not a .js or .mjs script)`);
         continue;
       }
@@ -38892,12 +38947,12 @@ async function inlineMockup(file2, { interactive = false } = {}) {
     if (rel.split(/\s+/).includes("stylesheet") && ref.kind !== "keep") {
       const at = await locate(href, lexRoot);
       if (at === "keep" || at === null) return "";
-      if (path.extname(at.real).toLowerCase() !== ".css") {
+      if (path2.extname(at.real).toLowerCase() !== ".css") {
         skipped.push(`${href} (not a stylesheet)`);
         return "";
       }
       const data = await read(href, at, (n) => n);
-      return data ? `<style>${await css(data.toString("utf8"), path.dirname(at.lexical), 0, [at.real])}</style>` : "";
+      return data ? `<style>${await css(data.toString("utf8"), path2.dirname(at.lexical), 0, [at.real])}</style>` : "";
     }
     if (ref.kind === "external" && ref.why === "remote") {
       dropped.push(href);
@@ -38938,8 +38993,8 @@ async function inlineMockup(file2, { interactive = false } = {}) {
 
 // ../../packages/mcp-tools/src/my-design-files.ts
 import { createHash } from "node:crypto";
-import fs2 from "node:fs/promises";
-import path2 from "node:path";
+import fs3 from "node:fs/promises";
+import path3 from "node:path";
 
 // ../../packages/core/src/code-files.ts
 var relativePath = external_exports.string().trim().min(1).max(300).refine(
@@ -38960,17 +39015,17 @@ function refusedFileReason(p) {
 }
 
 // ../../packages/mcp-tools/src/my-design-files.ts
-var sha256 = (data) => createHash("sha256").update(data).digest("hex");
-var inside = (root, p) => p === root || p.startsWith(root.endsWith(path2.sep) ? root : root + path2.sep);
+var sha2562 = (data) => createHash("sha256").update(data).digest("hex");
+var inside = (root, p) => p === root || p.startsWith(root.endsWith(path3.sep) ? root : root + path3.sep);
 async function realFolder(dir, what) {
-  if (!path2.isAbsolute(dir)) throw new ToolError("invalid_input", `${what} must be an absolute path (got "${dir}").`);
+  if (!path3.isAbsolute(dir)) throw new ToolError("invalid_input", `${what} must be an absolute path (got "${dir}").`);
   let real;
   try {
-    real = await fs2.realpath(dir);
+    real = await fs3.realpath(dir);
   } catch {
     throw new ToolError("invalid_input", `${what} ${dir} doesn't exist.`);
   }
-  if (!(await fs2.stat(real)).isDirectory()) throw new ToolError("invalid_input", `${what} ${dir} isn't a folder.`);
+  if (!(await fs3.stat(real)).isDirectory()) throw new ToolError("invalid_input", `${what} ${dir} isn't a folder.`);
   return real;
 }
 function pathProblem(rel) {
@@ -38982,11 +39037,11 @@ function pathProblem(rel) {
 async function readInside(root, rel) {
   const problem = pathProblem(rel);
   if (problem) throw new ToolError("invalid_input", `${rel}: ${problem}. Nothing was saved.`);
-  const lexical = path2.resolve(root, rel);
+  const lexical = path3.resolve(root, rel);
   if (!inside(root, lexical)) throw new ToolError("invalid_input", `${rel} is outside ${root}. Nothing was saved.`);
   let real;
   try {
-    real = await fs2.realpath(lexical);
+    real = await fs3.realpath(lexical);
   } catch {
     throw new ToolError("invalid_input", `${rel} doesn't exist under ${root}. Nothing was saved.`);
   }
@@ -38996,11 +39051,11 @@ async function readInside(root, rel) {
       `${rel} is a link to ${real}, outside ${root}. PIVOT only reads files inside the design's folder. Nothing was saved.`
     );
   }
-  const targetProblem = refusedFileReason(path2.relative(root, real).split(path2.sep).join("/"));
+  const targetProblem = refusedFileReason(path3.relative(root, real).split(path3.sep).join("/"));
   if (targetProblem) throw new ToolError("invalid_input", `${rel}: ${targetProblem}. Nothing was saved.`);
-  const stat = await fs2.stat(real);
+  const stat = await fs3.stat(real);
   if (!stat.isFile()) throw new ToolError("invalid_input", `${rel} isn't a file. Nothing was saved.`);
-  return { data: await fs2.readFile(real), real };
+  return { data: await fs3.readFile(real), real };
 }
 function exactText(data) {
   const text6 = data.toString("utf8");
@@ -39033,7 +39088,7 @@ var mimeOf = (p) => TYPES[p.split(".").pop()?.toLowerCase() ?? ""] ?? "applicati
 var SHOT_EXT = /\.(png|jpe?g|webp)$/i;
 var VIDEO_EXT = /\.(mp4|webm)$/i;
 function viewportOf2(p) {
-  return /(mobile|phone|iphone|android|\b(320|360|375|390|393|414|430)\b)/i.test(path2.basename(p)) ? "mobile" : "desktop";
+  return /(mobile|phone|iphone|android|\b(320|360|375|390|393|414|430)\b)/i.test(path3.basename(p)) ? "mobile" : "desktop";
 }
 async function readMedia(root, p, kind) {
   const ext = kind === "shot" ? SHOT_EXT : VIDEO_EXT;
@@ -39043,13 +39098,13 @@ async function readMedia(root, p, kind) {
       `${p}: a ${kind === "shot" ? "screenshot is a PNG, JPEG or WebP" : "video is an MP4 or WebM"} file. Nothing was saved.`
     );
   }
-  if (!path2.isAbsolute(p)) return (await readInside(root, p)).data;
-  const reason = refusedFileReason(p.split(path2.sep).filter(Boolean).join("/"));
+  if (!path3.isAbsolute(p)) return (await readInside(root, p)).data;
+  const reason = refusedFileReason(p.split(path3.sep).filter(Boolean).join("/"));
   if (reason) throw new ToolError("invalid_input", `${p}: ${reason}. Nothing was saved.`);
   try {
-    const real = await fs2.realpath(p);
-    if (!ext.test(real) || !(await fs2.stat(real)).isFile()) throw new Error("not a media file");
-    return await fs2.readFile(real);
+    const real = await fs3.realpath(p);
+    if (!ext.test(real) || !(await fs3.stat(real)).isFile()) throw new Error("not a media file");
+    return await fs3.readFile(real);
   } catch {
     throw new ToolError(
       "invalid_input",
@@ -39063,13 +39118,13 @@ async function writeInside(dir, files) {
   for (const file2 of files) {
     const problem = pathProblem(file2.path);
     if (problem) throw new ToolError("invalid_input", `${file2.path}: ${problem}. Nothing was written.`);
-    const target = path2.resolve(dir, file2.path);
+    const target = path3.resolve(dir, file2.path);
     if (!inside(dir, target))
       throw new ToolError("invalid_input", `${file2.path} would leave ${dir}. Nothing was written.`);
-    let parent = path2.dirname(target);
+    let parent = path3.dirname(target);
     for (; ; ) {
       try {
-        const real = await fs2.realpath(parent);
+        const real = await fs3.realpath(parent);
         if (!inside(dir, real)) {
           throw new ToolError(
             "invalid_input",
@@ -39079,17 +39134,17 @@ async function writeInside(dir, files) {
         break;
       } catch (err) {
         if (err instanceof ToolError) throw err;
-        parent = path2.dirname(parent);
+        parent = path3.dirname(parent);
       }
     }
     let existing = null;
     try {
-      const st = await fs2.lstat(target);
+      const st = await fs3.lstat(target);
       if (st.isSymbolicLink() || !st.isFile()) {
         result.differ.push(file2.path);
         continue;
       }
-      existing = await fs2.readFile(target);
+      existing = await fs3.readFile(target);
     } catch {
       existing = null;
     }
@@ -39099,8 +39154,8 @@ async function writeInside(dir, files) {
   }
   if (result.differ.length) return result;
   for (const { target, file: file2 } of todo) {
-    await fs2.mkdir(path2.dirname(target), { recursive: true });
-    await fs2.writeFile(target, file2.data, { flag: "wx" });
+    await fs3.mkdir(path3.dirname(target), { recursive: true });
+    await fs3.writeFile(target, file2.data, { flag: "wx" });
     result.written.push(file2.path);
   }
   return result;
@@ -39108,9 +39163,9 @@ async function writeInside(dir, files) {
 
 // ../../packages/mcp-tools/src/local-repos.ts
 import { execFile } from "node:child_process";
-import fs3 from "node:fs";
+import fs4 from "node:fs";
 import os from "node:os";
-import path3 from "node:path";
+import path4 from "node:path";
 
 // ../../packages/core/src/design-repos.ts
 var REPO_LIMITS = { repos: 12, key: 300, name: 100, project: 100 };
@@ -39157,18 +39212,18 @@ function repoFrom({ remote, folder }) {
 // ../../packages/mcp-tools/src/local-repos.ts
 function sessionFolder() {
   const raw = process.env.PIVOT_WORKSPACE?.trim() || process.cwd();
-  let p = path3.resolve(raw);
+  let p = path4.resolve(raw);
   try {
-    p = fs3.realpathSync.native(p);
+    p = fs4.realpathSync.native(p);
   } catch {
     return null;
   }
   let home = os.homedir();
   try {
-    home = fs3.realpathSync.native(home);
+    home = fs4.realpathSync.native(home);
   } catch {
   }
-  return p === path3.parse(p).root || p === home ? null : p;
+  return p === path4.parse(p).root || p === home ? null : p;
 }
 function git(cwd, args) {
   return new Promise((resolve) => {
@@ -39194,18 +39249,18 @@ async function reposFor(workspace, repoPaths) {
   };
   if (!repoPaths?.length) {
     const here = workspace ? await repoAt(workspace) : null;
-    if (here) add(repoFrom({ remote: here.remote, folder: path3.basename(here.top) }));
+    if (here) add(repoFrom({ remote: here.remote, folder: path4.basename(here.top) }));
     return { repos, skipped };
   }
   for (const given of repoPaths) {
-    const p = path3.resolve(workspace ?? process.cwd(), given);
-    if (!fs3.existsSync(p)) {
+    const p = path4.resolve(workspace ?? process.cwd(), given);
+    if (!fs4.existsSync(p)) {
       skipped.push(given);
       continue;
     }
-    const repo = await repoAt(fs3.statSync(p).isDirectory() ? p : path3.dirname(p));
+    const repo = await repoAt(fs4.statSync(p).isDirectory() ? p : path4.dirname(p));
     add(
-      repo ? repoFrom({ remote: repo.remote, folder: path3.basename(repo.top) }) : repoFrom({ folder: path3.basename(p) })
+      repo ? repoFrom({ remote: repo.remote, folder: path4.basename(repo.top) }) : repoFrom({ folder: path4.basename(p) })
     );
   }
   return { repos, skipped };
@@ -39324,6 +39379,22 @@ function watchLine(source2, sessionId) {
   const url2 = source2.appUrl ? ` --url ${source2.appUrl}` : "";
   return `Watch for the user's answer now: run \`node ${script} ${sessionId}${url2}\` with the Bash tool's run_in_background (skip it only when one is already running for this session). It exits when the user approves a version, sends feedback (Send to Claude) or moves the session in PIVOT, and its exit is what wakes you: without it, nothing the user does in PIVOT reaches you. Start it again after every round.`;
 }
+async function requireChecks(script, mockups) {
+  const checks = [];
+  const problems = [];
+  for (const [i, m] of mockups.entries()) {
+    const r = m.path ? await readCheck(m.path, m.interactive === true) : { problem: "save it as an .html file and give its path, so it can be checked" };
+    if ("problem" in r) problems.push(`Version ${i + 1}: ${r.problem}.`);
+    else checks.push(r);
+  }
+  if (!problems.length) return checks;
+  throw new ToolError(
+    "invalid_input",
+    `Nothing was saved: the user sees a round only after it passed the mockup check (pivot:design \xA77).
+${problems.join("\n")}
+Run \`node "${script}" <file.html \u2026> --out <scratch folder>\` (interactive versions in their own run, with --interactive), fix the errors it lists, look at its screenshots, and save again. An error that is meant to stay needs its reason: --accept "<rule>: <why>".`
+  );
+}
 var MOCKUP_BYTES = 2 * 1024 * 1024;
 var mockupsInput = {
   sessionId: external_exports.string().regex(UUID3).describe("The design session (exploring: a new brief, or a major change)."),
@@ -39367,7 +39438,7 @@ var mockupsInput = {
 var saveDesignMockups = {
   name: "save_design_mockups",
   title: "Save mockups to a design session",
-  description: `Stores a round of mockup versions in the design session, where the user compares them as tabs at desktop, tablet and phone width and can approve one with a note. Local stylesheets, images and fonts from the mockup's own folder are inlined (2 MB in all); a reference outside that folder fails the save and nothing is stored; scripts and remote files are removed (they don't load in PIVOT). A version marked interactive keeps its scripts: PIVOT's page shows it without them, and the user tries it in the interactive preview (scripts/preview.mjs), a separate browser locked to the stored, digest-checked versions. Each call is a new round; the same set again returns the same round. Only while the session is exploring. Returns the page's link. ${NOT_IN_REPO}`,
+  description: `Stores a round of mockup versions in the design session, where the user compares them as tabs at desktop, tablet and phone width and can approve one with a note. Local stylesheets, images and fonts from the mockup's own folder are inlined (2 MB in all); a reference outside that folder fails the save and nothing is stored; scripts and remote files are removed (they don't load in PIVOT). A version marked interactive keeps its scripts: PIVOT's page shows it without them, and the user tries it in the interactive preview (scripts/preview.mjs), a separate browser locked to the stored, digest-checked versions. Each file must have passed the design skill's mockup-check.mjs first (its report sits beside the file); otherwise nothing is saved and the error says what to run. Each call is a new round; the same set again returns the same round. Only while the session is exploring. Returns the page's link. ${NOT_IN_REPO}`,
   inputSchema: mockupsInput,
   async run(source2, { sessionId, snapshotId, mockups, addressesFeedback, designSystemChange }) {
     const w = writer2(source2);
@@ -39376,9 +39447,11 @@ var saveDesignMockups = {
     const skipped = /* @__PURE__ */ new Set();
     const unread = /* @__PURE__ */ new Set();
     const versions = [];
-    for (const [i, m] of mockups.entries()) {
+    for (const [i, m] of mockups.entries())
       if (m.path == null === (m.html == null))
         throw new ToolError("invalid_input", `Version ${i + 1}: give either path or html.`);
+    const checks = w.mockupCheck ? await requireChecks(w.mockupCheck, mockups) : [];
+    for (const [i, m] of mockups.entries()) {
       let html = m.html ?? "";
       if (m.path != null) {
         if (!m.path.startsWith("/") && !/^[a-z]:[\\/]/i.test(m.path))
@@ -39431,6 +39504,7 @@ var saveDesignMockups = {
       versions.some((v) => "tweaks" in v) ? `Tweaks: ${versions.flatMap((v, i) => "tweaks" in v ? [`version ${i + 1} (${v.tweaks.length})`] : []).join(", ")}. The user adjusts them in the full-screen view and may send the values as feedback.` : "",
       versions.some((v) => !("tweaks" in v)) ? `No tweaks on version${versions.filter((v) => !("tweaks" in v)).length === 1 ? "" : "s"} ${versions.flatMap((v, i) => "tweaks" in v ? [] : [i + 1]).join(", ")}: pivot:design \xA77 asks for 3\u20136 per version (a radius, a gap, a type size, an accent), so the user can try values live. Add them in the next round, unless the user said they don't want tweaks.` : "",
       unread.size ? `Tweaks the page never reads with var(), so moving them changes nothing: ${[...unread].join(", ")}. Declare them on :root and use them in the CSS.` : "",
+      ...checkLines(checks),
       watchLine(w, sessionId)
     ];
     return {
@@ -39439,6 +39513,7 @@ var saveDesignMockups = {
         ...res,
         sessionId,
         url: url2,
+        ...checks.length ? { checks } : {},
         dropped: [...dropped],
         missing: [...missing],
         skipped: [...skipped]
@@ -40238,7 +40313,7 @@ var saveMyDesign = {
           `${f.path} isn't UTF-8 text, so it can't be kept as code byte for byte. List it under assets instead. Nothing was saved.`
         );
       }
-      files.push({ path: f.path, role: f.role, code, bytes: data.length, sha256: sha256(data) });
+      files.push({ path: f.path, role: f.role, code, bytes: data.length, sha256: sha2562(data) });
     }
     const assets = [];
     for (const p of input2.assets ?? []) assets.push({ path: p, data: (await readInside(root, p)).data });
@@ -40292,7 +40367,7 @@ var saveMyDesign = {
       }
     };
     for (const a of assets) {
-      if (stored.some((s) => s.path === a.path && s.sha256 === sha256(a.data))) {
+      if (stored.some((s) => s.path === a.path && s.sha256 === sha2562(a.data))) {
         same.push(a.path);
         continue;
       }
@@ -40417,7 +40492,7 @@ var getMyDesign = {
             "not_found",
             `PIVOT can't give ${a.path} back (its file is missing). Nothing was written.`
           );
-        if (sha256(data) !== a.sha256)
+        if (sha2562(data) !== a.sha256)
           throw new ToolError(
             "conflict",
             `${a.path} came back different from what was saved (sha256). Nothing was written.`
@@ -40495,9 +40570,9 @@ var WRITE_TOOLS = [
 ];
 
 // src/http-source.ts
-import fs4 from "node:fs";
+import fs5 from "node:fs";
 import os2 from "node:os";
-import path4 from "node:path";
+import path5 from "node:path";
 import { fileURLToPath } from "node:url";
 
 // ../../packages/core/src/capabilities.ts
@@ -40602,20 +40677,20 @@ function appOutdated(base, missing) {
 // src/http-source.ts
 function readToken() {
   if (process.env.PIVOT_TOKEN) return process.env.PIVOT_TOKEN.trim();
-  const dir = process.env.PIVOT_DATA_DIR?.replace(/^~(?=$|\/)/, os2.homedir()) || path4.join(os2.homedir(), ".pivot");
+  const dir = process.env.PIVOT_DATA_DIR?.replace(/^~(?=$|\/)/, os2.homedir()) || path5.join(os2.homedir(), ".pivot");
   try {
-    return fs4.readFileSync(path4.join(dir, "api-token"), "utf8").trim();
+    return fs5.readFileSync(path5.join(dir, "api-token"), "utf8").trim();
   } catch {
     return "";
   }
 }
-function findDecisionWatcher() {
+function findDesignScript(name) {
   try {
-    const here = path4.dirname(fileURLToPath(import.meta.url));
+    const here = path5.dirname(fileURLToPath(import.meta.url));
     return [
-      path4.join(here, "../skills/design/scripts/wait-for-decision.mjs"),
-      path4.join(here, "../../../plugin/skills/design/scripts/wait-for-decision.mjs")
-    ].find((p) => fs4.existsSync(p));
+      path5.join(here, "../skills/design/scripts", name),
+      path5.join(here, "../../../plugin/skills/design/scripts", name)
+    ].find((p) => fs5.existsSync(p));
   } catch {
     return void 0;
   }
@@ -40641,7 +40716,8 @@ var HttpSource = class {
   get appUrl() {
     return this.base;
   }
-  decisionWatcher = findDecisionWatcher();
+  decisionWatcher = findDesignScript("wait-for-decision.mjs");
+  mockupCheck = findDesignScript("mockup-check.mjs");
   unreachable() {
     return new ToolError(
       "app_unreachable",
@@ -40776,9 +40852,9 @@ var HttpSource = class {
   async listSources() {
     return await this.json("/api/resources?type=source") ?? [];
   }
-  async post(path5, body, method = "POST", opts) {
+  async post(path6, body, method = "POST", opts) {
     const res = await this.call(
-      path5,
+      path6,
       { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) },
       opts
     );
