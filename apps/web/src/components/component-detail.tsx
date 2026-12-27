@@ -182,6 +182,7 @@ function Stage({ c, id, title, onShowCode }: { c: ComponentMeta; id: string; tit
         <LivePreview
           sha256={live.sha256!}
           title={title}
+          centre
           extra={
             <>
               {build}

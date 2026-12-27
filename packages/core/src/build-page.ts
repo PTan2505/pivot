@@ -11,6 +11,7 @@ import path from "node:path";
 import * as cheerio from "cheerio";
 import { GLOBAL_CSS_PATH, withoutImports } from "./css-vars";
 import { importedPackages } from "./imports";
+import { withCentre } from "./preview-centre";
 import { PreviewError } from "./preview-error";
 import type { FidelityReport } from "./types";
 
@@ -22,7 +23,7 @@ export type BuildDep = { name: string; version?: string };
 
 /**
  * One build: what PIVOT hands to the build on this machine or in the cloud.
- * - `component`: a 21st component; its demo renders, else the component centred on the page.
+ * - `component`: a 21st component; its demo renders, else the component, centred on the page (preview-centre.ts).
  * - `react`: a saved React design; its demo (or component) lays out the page.
  * - `html`: a saved design's HTML demo (`html` is its path), its scripts bundled and inlined.
  */
@@ -201,7 +202,7 @@ export async function bundlePage(dir: string, c: { files: BuildFile[] }, opts: {
   const target =
     files.find((f) => f.role === "demo" && script(f)) ?? files.find((f) => f.role === "component" && script(f));
   if (!target) throw new PreviewError("There is no demo or component file to render.");
-  // a demo lays out its own page; a 21st component saved without one is centred on the page, as 21st.dev shows it
+  // a 21st component saved without a demo gets room around it; withCentre puts both in the middle, as 21st.dev does
   await fs.writeFile(path.join(dir, ENTRY), entrySource(target, !!opts.centre && target.role !== "demo"));
   const esbuild = await import("esbuild");
   let result;
@@ -254,10 +255,11 @@ export async function bundlePage(dir: string, c: { files: BuildFile[] }, opts: {
   const globals = files.find((f) => f.path === GLOBAL_CSS_PATH)?.code;
   // a global stylesheet Tailwind can't compile (a plugin's directives) never stops the preview: it goes without
   const tw = globals ? await tailwindCss(tokens, globals).catch(() => tailwindCss(tokens)) : await tailwindCss(tokens);
-  return `<!doctype html><html lang="en" class="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Preview</title><style>${inlineSafe(
+  const page = `<!doctype html><html lang="en" class="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Preview</title><style>${inlineSafe(
     tw + "\n" + css,
     "style",
   )}</style></head><body><div id="root"></div><script>${inlineSafe(js, "script")}</script></body></html>`;
+  return opts.centre ? withCentre(page) : page;
 }
 
 /** The build folder's name: a hash of everything that goes into it. */
