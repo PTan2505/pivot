@@ -223,14 +223,23 @@ describe("trace-check approval gate", () => {
 
 describe("trace-check CLI", () => {
   it("prints a summary without transcript content and exits 0 when the gate holds", () => {
-    const out = execFileSync(
-      "node",
-      [script, fixture, "--target", opts.target, "--scratch", opts.scratch, "--require-gate"],
-      { encoding: "utf8" },
-    );
-    expect(out).toContain("animate: ran (skill) (subagent)");
-    expect(out).toContain("Gate: ok");
-    expect(out).not.toContain("SECRET");
+    // the report names only installed skills: a home with one, not whatever this machine has
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "pivot-trace-home-"));
+    try {
+      const skill = path.join(home, ".claude/skills/animate");
+      fs.mkdirSync(skill, { recursive: true });
+      fs.writeFileSync(path.join(skill, "SKILL.md"), "# animate");
+      const out = execFileSync(
+        "node",
+        [script, fixture, "--target", opts.target, "--scratch", opts.scratch, "--require-gate"],
+        { encoding: "utf8", env: { ...process.env, HOME: home, USERPROFILE: home } },
+      );
+      expect(out).toContain("animate: ran (skill) (subagent)");
+      expect(out).toContain("Gate: ok");
+      expect(out).not.toContain("SECRET");
+    } finally {
+      fs.rmSync(home, { recursive: true, force: true });
+    }
   });
 
   it("exits 1 with --require-gate when the target was written before building", () => {

@@ -2,6 +2,21 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Component previews sit in the middle of the view (2026-12-27)
+
+- Status: Built on `fix/component-preview-centred`.
+- **Fault:** only a component saved without a demo was centred. A demo that renders a narrow component and nothing around it stood in the top left corner, while 21st's own picture of it is centred.
+- **Fix:** `packages/core/src/preview-centre.ts` puts a component's content in the middle, both ways. Builds include it, so covers, recordings and the fidelity check's picture are centred; the preview server adds it to previews built before, so none needs a rebuild to be shown centred. Full-width sections and page layouts keep their size, and anything bigger than the view starts at its top left. Saved designs are left alone.
+- Tests: `preview-centre.test.ts` measures it in Chromium (narrow, wrapped, full-width, page-like and oversized demos). The six previews in the owner's library were measured read-only at 1180 and 375px.
+- Cloud builds need `builder setup` run again for their pictures to be centred (`builder/build.mjs` changed). `pivot-studio` 0.12.3; SPEC §21 and DESIGN.md updated.
+
+## Tests run on GitHub, not on push (2026-12-27)
+
+- Status: Done (#222). The `tests` check is required to merge into `dev` and `main`.
+- **Why:** pre-push ran every test, about ten minutes, and failed when the machine slept or was busy. GitHub's own workflow ran only the version check and, into `main`, the CLI's tests, so nothing else stood between a mistake and a release.
+- **Now:** `.github/workflows/tests.yml` runs the format check, types, lint and all tests on every pull request into `dev` or `main`, core in three parts; one `tests` job says whether everything passed. Pre-push keeps types and lint.
+- No behaviour of PIVOT changes, so SPEC stays as it is. npm: no release. Plugin: no change.
+
 ## A second console from scratch, and what it taught the rules (2026-12-27)
 
 - Status: Built on `feat/craft-round-two`. Plugin 0.16.0.

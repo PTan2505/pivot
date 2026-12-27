@@ -761,8 +761,9 @@ describe("inliner: defenses between the check and the open (F6)", () => {
       return (realStat as (...a: unknown[]) => unknown)(p, ...rest);
     }) as typeof fs.stat);
     const open = vi.spyOn(fs, "open").mockImplementation((async (p: string, ...rest: unknown[]) => {
-      if (p === t) opened = true;
-      return (realOpen as (...a: unknown[]) => unknown)(p, ...rest);
+      const fh = await (realOpen as (...a: unknown[]) => unknown)(p, ...rest);
+      if (p === t) opened = true; // only an open that went through: a refused one leaves the symlink in place
+      return fh;
     }) as typeof fs.open);
     const real = vi.spyOn(fs, "realpath").mockImplementation((async (p: string, ...rest: unknown[]) => {
       if (opened && p === t && fsSync.lstatSync(t).isSymbolicLink()) unswapFile(); // and back before the recheck

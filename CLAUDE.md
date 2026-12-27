@@ -57,7 +57,7 @@ Changes to `plugin/` follow the same idea with the plugin's own version in `plug
 ```bash
 npm start              # install if needed, rebuild if code changed, serve on http://127.0.0.1:4321
 npm run dev            # Next.js dev server with the same env
-pnpm test              # core tests (PGlite in a temp dir; R2 path against s3rver)
+pnpm test              # every test; about 10 minutes here, so GitHub runs them for each PR (tests.yml)
 pnpm typecheck && pnpm lint
 pnpm format            # Prettier, whole repo (pnpm format:check to verify)
 pnpm check             # format:check + lint + typecheck + test
@@ -69,11 +69,11 @@ pnpm plugin:validate   # Claude Code's validator on plugin/ and .claude-plugin/m
 pnpm cli:build         # pack the app into apps/cli/dist for the npm package pivot-studio (see apps/cli/README.md)
 ```
 
-Run `pnpm check` (format check, lint, typecheck, tests) before saying a change is done. To try the app without touching the real Neon database, R2 bucket or data folder, start a scratch PIVOT: `node scripts/start.mjs --scratch <tmp dir>` (port 4400; it never reads `.env`, keeps its own data and Claude skill folders, refuses `~/.pivot` and port 4321), or the `pivot-scratch` launch configuration. Tests, demos and QA scripts never start or write to the real PIVOT: anything that writes to a PIVOT checks it first with `scripts/qa/scratch-guard.mjs`. Never start the `pivot` launch configuration for testing.
+Before saying a change is done, run `pnpm format:check`, `pnpm lint`, `pnpm typecheck` and the test files that cover it (`npx vitest run test/<file>` in its package). The whole suite runs on GitHub for every PR (`.github/workflows/tests.yml`), not on this machine: merge only when its `tests` check is green, and say so when it hasn't run yet. To try the app without touching the real Neon database, R2 bucket or data folder, start a scratch PIVOT: `node scripts/start.mjs --scratch <tmp dir>` (port 4400; it never reads `.env`, keeps its own data and Claude skill folders, refuses `~/.pivot` and port 4321), or the `pivot-scratch` launch configuration. Tests, demos and QA scripts never start or write to the real PIVOT: anything that writes to a PIVOT checks it first with `scripts/qa/scratch-guard.mjs`. Never start the `pivot` launch configuration for testing.
 
 ## Hooks
 
-See [HOOK.md](HOOK.md). A Claude Code `PostToolUse` hook formats every file you edit with Prettier and runs ESLint `--fix` on `apps/web` sources; when it reports lint errors, fix them before moving on. Git `pre-commit` (lefthook) blocks commits on `main`/`dev` and staged secrets and formats + lints staged files; `pre-push` runs typecheck, lint and tests. Don't bypass them (`LEFTHOOK=0`, `--no-verify`) unless the user asks.
+See [HOOK.md](HOOK.md). A Claude Code `PostToolUse` hook formats every file you edit with Prettier and runs ESLint `--fix` on `apps/web` sources; when it reports lint errors, fix them before moving on. Git `pre-commit` (lefthook) blocks commits on `main`/`dev` and staged secrets and formats + lints staged files; `pre-push` runs typecheck and lint. Don't bypass them (`LEFTHOOK=0`, `--no-verify`) unless the user asks.
 
 ## Conventions
 
