@@ -49,15 +49,15 @@ function readToken() {
 }
 
 /**
- * The design skill's decision watcher, found from this file: plugin/server/server.js sits two folders from
+ * One of the design skill's scripts, found from this file: plugin/server/server.js sits two folders from
  * plugin/skills, apps/mcp/dist/server.js four. Undefined when neither is there (the tools then name it by the skill).
  */
-function findDecisionWatcher(): string | undefined {
+function findDesignScript(name: string): string | undefined {
   try {
     const here = path.dirname(fileURLToPath(import.meta.url));
     return [
-      path.join(here, "../skills/design/scripts/wait-for-decision.mjs"),
-      path.join(here, "../../../plugin/skills/design/scripts/wait-for-decision.mjs"),
+      path.join(here, "../skills/design/scripts", name),
+      path.join(here, "../../../plugin/skills/design/scripts", name),
     ].find((p) => fs.existsSync(p));
   } catch {
     return undefined;
@@ -106,7 +106,8 @@ export class HttpSource implements PivotSource, PivotWriter {
     return this.base;
   }
 
-  readonly decisionWatcher = findDecisionWatcher();
+  readonly decisionWatcher = findDesignScript("wait-for-decision.mjs");
+  readonly mockupCheck = findDesignScript("mockup-check.mjs");
 
   private unreachable() {
     return new ToolError(

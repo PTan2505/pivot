@@ -218,6 +218,11 @@ export interface PivotWriter {
    */
   readonly decisionWatcher?: string;
   /**
+   * Absolute path of the design skill's mockup-check.mjs, found the same way. When it is there, save_design_mockups
+   * takes only versions it has checked.
+   */
+  readonly mockupCheck?: string;
+  /**
    * Records a session's QA report while it is building; the app refuses "done" from an agent without one. Optional, so
    * an older app makes the tool say so.
    */
