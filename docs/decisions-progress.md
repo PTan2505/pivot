@@ -2,6 +2,13 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Tests run on GitHub, not on push (2026-12-27)
+
+- Status: In progress on `chore/tests-on-github`.
+- **Why:** pre-push ran every test, about ten minutes, and failed when the machine slept or was busy. GitHub's own workflow ran only the version check and, into `main`, the CLI's tests, so nothing else stood between a mistake and a release.
+- **Now:** `.github/workflows/tests.yml` runs the format check, types, lint and all tests on every pull request into `dev` or `main`, core in three parts; one `tests` job says whether everything passed. Pre-push keeps types and lint.
+- No behaviour of PIVOT changes, so SPEC stays as it is. npm: no release. Plugin: no change.
+
 ## Cloud builds failed with the R2 keys set (2026-12-27)
 
 - Status: Fixed on `fix/cloud-build-r2-check`; not yet tried on a running PIVOT with the real R2 and builder.
