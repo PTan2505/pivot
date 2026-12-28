@@ -14,6 +14,7 @@
   --ink-2: #6b5646;
   --line: rgb(70 40 20 / 0.12);
   --edge: #94806c;
+  --solid-over: var(--ink);
   --solid: #b3500f; /* the primary action is the warm colour itself, and focus with it */
   --on-solid: #fffaf2;
   --accent: #b3500f;
@@ -40,6 +41,7 @@
   --ink-2: #bda894;
   --line: rgb(255 235 215 / 0.1);
   --edge: #88735f;
+  --solid-over: var(--ink);
   --solid: #f2a35e;
   --on-solid: #2b1308;
   --accent: #f2a35e;
