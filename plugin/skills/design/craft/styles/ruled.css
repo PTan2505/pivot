@@ -14,6 +14,7 @@
   --ink-2: #566064;
   --line: #e0e5e3;
   --edge: #868f8e;
+  --solid-over: var(--ink);
   --solid: #17594a; /* here the primary action has the brand's colour, and focus with it */
   --on-solid: #ffffff;
   --accent: #17594a;
@@ -32,6 +33,7 @@
   --ink-2: #9fabaa;
   --line: #263133;
   --edge: #6f7d7e;
+  --solid-over: var(--ink);
   --solid: #8edcc2;
   --on-solid: #0b1f18;
   --accent: #8edcc2;

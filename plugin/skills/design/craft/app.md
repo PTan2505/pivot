@@ -2,13 +2,14 @@
 
 For consoles, dashboards, admin panels, settings and internal tools: places people come back to every day to get something done. Read [core.md](core.md) first, and [motion.md](motion.md) for how things move: an app screen without it feels dead.
 
-**Familiar beats original.** People should know where everything is before they notice the design. Character comes from type, colour, density and one memorable detail, never from a new way to navigate.
+**Familiar to use, not plain to look at.** Navigation, forms and controls work the way people expect. How the work itself is shown is where the design happens.
 
 ## Start from the job
 
 1. **Who opens this screen, how often, and to decide what?** The answer picks the first thing they see and the density: a queue worked all day is dense and quick; a yearly setting explains itself.
 2. **Read what exists.** The project's shell, components and neighbouring screens, and what the API really returns. A screen beside a list built last month looks and works like that list.
 3. **Design what the product does.** Anything it can't do yet is marked **new, needs backend**, in the brief and on the mockup's note, never shown as if it worked. Leave out what isn't this product's job.
+4. **Every line of the request lands somewhere.** List its tasks, rules and roles in the brief, each beside the screen and control that does it, or "not this round" and why. What starts the work counts too: somebody must be able to report the sickness that needs a replacement. A rule with two readings is a question to the user; until they answer, draw the stricter one and say so.
 
 ## The screen contract
 
@@ -37,6 +38,26 @@ Then walk it as a user: press each control in your head. If you can't say what a
 - Account, theme and other rare choices fold into one menu.
 - Tabs switch views of the same thing. They look the same everywhere, and switching one never moves the frame around them.
 
+## Show it as what it is
+
+For each question the screen answers, pick the form that answers it fastest, before you think of columns:
+
+| People ask                                 | Show                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| Where is it, who is near?                  | a map, a plan of the place, a rack or a row of rooms                   |
+| How long is left, are we late?             | a countdown, a bar that runs out, a mark moving to its limit           |
+| When, who is free, what clashes?           | a timeline or calendar with lanes, gaps that can be filled by dragging |
+| How far along, what is stuck?              | a board or steps with things in them                                   |
+| How full, how much is left?                | a level, a filled shape, a stack that shrinks                          |
+| What is this thing, what is wrong with it? | a drawing or photo of it with the spot marked, its history as a line   |
+| Who?                                       | a face or initials, what they can do, what they are doing now          |
+| What do I do next?                         | one large card with its button, then a short queue                     |
+| Which of many, compared on several facts?  | a table                                                                |
+
+- **A table is for comparing many alike things.** Two tables on a first screen is a sign the questions weren't asked: keep the one that compares, and give the other its own form or its own page.
+- **Fewer words.** A form that shows it lets you drop the sentence that said it. What isn't needed to decide waits for a hover, a click or the detail.
+- **It must be true and it must work:** the picture uses the data's real numbers, opens what it shows, and has a list beside it or behind a switch for keyboard and search.
+
 ## Tables and lists
 
 - **One column, one meaning.** Split "status" from "action", "who" from "when".
@@ -56,7 +77,7 @@ Then walk it as a user: press each control in your head. If you can't say what a
 - **It fills the window it opens in:** the main chart takes the spare height. No card stretches around nothing: show its last weeks as small bars.
 - Each figure says what it counts, over which period, compared with what, and leads to the list behind it.
 - **A chart needs a question.** Change over time: a line. Comparing things: bars. Parts of a whole, five at most: a stacked bar. No question: a number, or nothing.
-- Label axes and units; put values on the chart when there are few. If someone must ask what a bar means, replace it with words and a number.
+- Label axes and units; put values on the chart when there are few.
 - **What is drawn is true to the pixel.** Take two marks and check them against their numbers: a bar for "late" stops at now, not at the end of today; the same moment sits at the same place in the header, the bar and the line; a curve reaches its last value, so add the end point after sampling; what is over looks different from what is planned.
 - **Pieces that touch are one shape:** only the outer ends are round. The line for "now" lies above the bars.
 - Six cards of the same size mean nobody chose. Give the lead more room.
