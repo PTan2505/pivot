@@ -38558,7 +38558,10 @@ async function readCheck(file2, interactive) {
       problem: `${open2.length} open error${open2.length === 1 ? "" : "s"}: ${first.join("; ")}${open2.length > 4 ? "; \u2026" : ""}`
     };
   }
+  const walked = report.walked ?? {};
+  const left = Array.isArray(walked.left) ? walked.left.map((n) => str2(n, 80)).filter(Boolean) : [];
   return {
+    ...walked.complete === false ? { notWalked: left } : {},
     accepted: errors.map((f) => ({ rule: str2(f.rule, 40), what: str2(f.what, 110), reason: str2(f.accepted) })),
     warnings: findings.filter((f) => f.level === "warning").length
   };
@@ -38566,9 +38569,15 @@ async function readCheck(file2, interactive) {
 function checkLines(checks) {
   const n = (i) => `version ${i + 1}`;
   const accepted = [...new Set(checks.flatMap((c, i) => c.accepted.map((a) => `${n(i)}, ${a.rule}: ${a.reason}`)))];
+  const partly = checks.flatMap(
+    (c, i) => c.notWalked ? [
+      `${n(i)}: ${c.notWalked.length} left${c.notWalked.length ? `, such as "${c.notWalked.slice(0, 3).join('", "')}"` : ""}`
+    ] : []
+  );
   const unverified = checks.flatMap((c, i) => c.unverified ? [`${n(i)} (${c.unverified})`] : []);
   return [
     unverified.length ? `NOT CHECKED, the check couldn't run: ${unverified.join("; ")}. Say so to the user, and look at these versions yourself at every width.` : "",
+    partly.length ? `ONLY PARTLY CHECKED, the time ran out before every control was pressed (${partly.join("; ")}). Run the check again with --minutes, or try those by hand; tell the user what nobody has tried.` : "",
     accepted.length ? `Errors left on purpose; tell the user each one: ${accepted.join("; ")}.` : ""
   ].filter(Boolean);
 }

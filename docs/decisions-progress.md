@@ -2,6 +2,34 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Blind, without the skill was better (2026-12-28)
+
+- Status: Rules rewritten on `fix/skill-after-swim-trial` (plugin 0.19.0). The second blind round is judged: the skill's version won both pairs.
+- **The test:** two fresh agents, the same page of text from a lift-maintenance firm, one with the skill and one with nothing. The files were shuffled and stripped of what gives a side away. An agent that didn't know the sides judged them against twelve criteria written before the runs, and the owner chose without knowing either.
+- **The result:** the owner chose the one **without** the skill, for looks and for daily use: more colour, more kinds of component; the other was all data and might bewilder. The judge chose the same, about 75% sure. On the criteria the skill's version was slightly ahead (10 met against 9). It took 35 minutes against 28.
+- **Why, measured:** both first screens hold the same number of words (409 and 413). In the skill's version 0.8% of the pixels had colour, against 10.4%, and about 70% of the words sat in rows with nothing drawn. Its three looks were one arrangement in three dressings.
+- **The rules asked for exactly that:** "the same content in every version", "each version is another of the house styles", "little colour, on purpose", a long section on tables and none on anything else.
+- **Now:** `craft/look.md` starts from the trade (what leads, the questions people ask, what the trade already looks at, where the colour comes from) and the house styles come after, as parts to build with; versions differ in idea, lead, main picture and arrangement. `craft/app.md` has "Show it as what it is": for each question, the form that answers it, a table being one of nine. The check says when a first screen is only words in rows (`only-rows`, a warning): it speaks on all three looks of that trial and on neither the version the owner chose nor the swim school's.
+- **Shorter:** build and QA moved out of the main file into `plugin/skills/design/build.md`, read after the approval. What every session reads went from about 12,000 words to 9,800.
+- **From here on,** a change to the design rules is judged blind against no skill, not by whether its result passes our own check.
+- **The second round, with the new rules:** two pairs, the same lift firm again and a regional blood bank the rules had never seen. The owner chose the skill's version in both, without knowing the sides: easier on the eye on every page of the blood bank; type, colour and tables on the lifts.
+- **What that doesn't prove:** two pairs, one judge. All four agents could see the owner's comments on the first round, so the side without the skill knew their taste too; a clean run needs a session of its own. Nobody checked the second round against the criteria. The skill's runs took about 40 and 43 minutes against 26 and 25, partly for the look round.
+- **Still open, from the agents' reports:** the check's walk doesn't finish a console of four screens in three minutes, a ticking clock makes every screen look new to it, and it calls data bars `mixed-height`.
+- **Not fair in that round:** the prompt for the side without the skill said the result would be judged on its looks; the other prompt didn't. In the second round both say it.
+- npm: no release. SPEC #52, #53 and #54 updated.
+
+## A console from business rules alone, and four corrections (2026-12-28)
+
+- Status: Built on `fix/skill-after-swim-trial`. Plugin 0.19.0.
+- **Trial:** can the released skill (0.18.0) make a good console when there is nothing but the business? A swim school, one page of text: who works there, limits, waiting list, payments. No references, no brand, no sample console to look at. 24 minutes, about 365,000 tokens, nothing touched by hand before judging.
+- **Held:** three clearly different looks, a detail of the trade's own (places in a group drawn as floats on a lane rope), and every rule that was tried by clicking: group limits, the 24-hour offer, one catch-up in the same level, certificates, no check-in while unpaid, no income at the desk.
+- **Failed:** four things the client's text implies have no control (reporting sickness, moving a lesson, moving up a level, the owner's view); a rule with two readings was settled without asking; all three looks shared one typeface.
+- **Typefaces:** the skill forbade Geist as a default while `house.css` defaulted to it, and no font came with it. Each style now brings its own open face, and `scripts/house-style.mjs` writes a style as one sheet with the face inside, Vietnamese included. They are under the SIL Open Font License, kept beside them.
+- **Hover:** a primary button in a brand colour was mixed with the page's cream under the pointer, and its text fell from 4.96:1 to 3.97:1 in Warm. It now goes toward the ink (`--solid-over`). The check reads contrast under the pointer too (`hover-contrast`), and a test holds every style to it.
+- **Every line of the request lands somewhere:** the brief lists its tasks, rules and roles with the control that does each, or says it is left out; the reviewer starts there.
+- **The walk said nothing when it ran out of time.** On this console it pressed 105 controls and never reached 78. It now says `NOT FINISHED` with their names, takes `--minutes`, and the save repeats it.
+- npm: no release. SPEC #52 and #53 updated.
+
 ## A house style for app screens (2026-12-28)
 
 - Status: Built on `feat/house-style`. Plugin 0.18.0.
@@ -139,7 +167,7 @@ The owner asked for separate skills by job that can be called alone and combined
 The agent used to hand the owner a `Motion: …` line to paste into the approval note. The owner asked for approving in PIVOT to work like answering in the chat, for notes to be only feedback, and for the build to match the approved mockup exactly.
 
 - Status: Done (branch `feat/approve-as-shown`)
-- Files changed: `packages/core/src/design.ts` (the approval's summary says it covers the version exactly as shown, its motion included, with its brief), `design-mockups.tsx` (the note opens from **Ask for a change**), `wait-for-decision.mjs` (reports the version's id and digest), `pivot:design` §8 to §10 and `motion.md` §6, SPEC, DESIGN.md, README.
+- Files changed: `packages/core/src/design.ts` (the approval's summary says it covers the version exactly as shown, its motion included, with its brief), `design-mockups.tsx` (the note opens from **Ask for a change**), `wait-for-decision.mjs` (reports the version's id and digest), `pivot:design` §8 to §10 (`SKILL.md`, `build.md`) and `motion.md` §6, SPEC, DESIGN.md, README.
 - No migration: the version, its digest and its brief were already stored with the approval.
 
 ## Polling no longer keeps the database awake (2026-12-24)

@@ -72,6 +72,17 @@ describe("a round needs its mockup check", () => {
     expect(r.res.structuredContent).toMatchObject({ checks: [{ warnings: 1, accepted: [{ rule: "contrast" }] }] });
   });
 
+  it("saves a version whose walk ran out of time, and says what nobody tried", async () => {
+    const walked = { clicks: 105, screens: 89, complete: false, left: ["New course", "Undo"] };
+    const path = await mockup({ interactive: true, walked });
+    const cut = await run([{ title: "A", path, interactive: true }]);
+    expect(cut.saved).toHaveLength(1);
+    expect(cut.out).toContain("ONLY PARTLY CHECKED");
+    expect(cut.out).toContain('version 1: 2 left, such as "New course", "Undo"');
+    const done = await mockup({ interactive: true, walked: { complete: true, left: [] } });
+    expect((await run([{ title: "A", path: done, interactive: true }])).out).not.toContain("PARTLY");
+  });
+
   it("refuses the whole round and names each reason and the command", async () => {
     const edited = await mockup();
     await fs.writeFile(edited, HTML + "<p>later</p>");

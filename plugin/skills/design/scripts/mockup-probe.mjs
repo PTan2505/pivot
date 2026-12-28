@@ -940,6 +940,47 @@ export function probe({ phone = false } = {}) {
     } else if (ratio < (large ? 3 : 4.5) - 0.005)
       add("contrast", "error", el, `text contrast ${ratio.toFixed(2)}:1, needs ${large ? 3 : 4.5}:1`);
   }
+  // ---- a first screen that is only words in rows (craft/app.md, "Show it as what it is") --------------------------
+  if (!phone && W >= 1280) {
+    const first = (el) => {
+      const r = el.getBoundingClientRect();
+      return r.top + scrollY < innerHeight && r.bottom + scrollY > 0;
+    };
+    const kind = (el) => `${el.tagName}.${el.classList[0] ?? ""}`;
+    const inRow = new Set();
+    for (const el of all) {
+      const kids = [...el.children].filter((k) => visible.has(k) && first(k));
+      const same = kids.filter((k) => {
+        const r = k.getBoundingClientRect();
+        return kind(k) === kind(kids[0]) && r.width >= 240 && r.height <= 110;
+      });
+      const stacked = same.length >= 4 && new Set(same.map((k) => Math.round(k.getBoundingClientRect().top))).size >= 4;
+      if (stacked) for (const k of same) inRow.add(k);
+    }
+    let [words, rows] = [0, 0];
+    for (const el of all) {
+      if (!first(el)) continue;
+      const text = [...el.childNodes].map((n) => (n.nodeType === 3 ? n.data : "")).join(" ");
+      const n = text.split(/\s+/).filter(Boolean).length;
+      words += n;
+      for (let e = el; n && e; e = e.parentElement)
+        if (inRow.has(e)) {
+          rows += n;
+          break;
+        }
+    }
+    const drawn = [...document.querySelectorAll("svg, canvas, img, picture, video")].some((el) => {
+      const r = el.getBoundingClientRect();
+      return seen(el) && first(el) && !el.closest(".pv-bar, [data-mockup-note]") && r.width >= 120 && r.height >= 80;
+    });
+    if (words >= 150 && rows / words >= 0.5 && !drawn)
+      add(
+        "only-rows",
+        "warning",
+        document.body,
+        `${Math.round((100 * rows) / words)}% of the first screen's words sit in rows and nothing is drawn: is a table the best answer to each question here?`,
+      );
+  }
   if (phone)
     for (const el of all.filter((e) => e.matches("button, select, input, [role=button], [role=tab], a.btn, nav a"))) {
       // a bare input is tapped through its label or the box around it
