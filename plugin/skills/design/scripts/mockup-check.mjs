@@ -54,7 +54,7 @@ const WALK = { clicks: 360, ms: 60_000, alike: 6, dull: 2 };
 /** Pages that walk side by side, each in its own context: a third of the machine at most. */
 const WALKERS = Math.min(4, Math.max(1, Math.floor(os.cpus().length / 3)));
 /** Findings that say the same thing about many controls: one line per version. */
-const ONE_LINE = new Set(["touch-target", "does-nothing", "tight-text"]);
+const ONE_LINE = new Set(["touch-target", "does-nothing", "tight-text", "hollow-card"]);
 const sha256 = (data) => crypto.createHash("sha256").update(data).digest("hex");
 const still =
   "*:not(#a#b#c),*:not(#a#b#c)::before,*:not(#a#b#c)::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;caret-color:transparent!important}";
@@ -968,6 +968,8 @@ export async function checkFile(
             const visitors = [{ page, open }, ...others].map((v) => ({ page: v.page, open: () => v.open(n) }));
             const { findings: more, shifts, ...rest } = await walk(visitors, at, share);
             await Promise.all(contexts.splice(1).map((c) => c.close()));
+            // side by side, whoever ends first reports first: put them back in the page's own order
+            more.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
             findings.push(...more, ...(await watchShifts(browser, file, shifts, n)));
             walked = {
               clicks: walked.clicks + rest.clicks,

@@ -2,6 +2,14 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## A page of fixed pieces fills the window (2026-12-28)
+
+- Status: Built on `feat/fixed-pages-fill-the-window`. Plugin 0.20.1.
+- **The owner's rule:** a page whose layout is fixed, such as a dashboard that shows set figures and doesn't grow with its data, shares out the full height. They had said it once of a sample dashboard; the skill then got one sentence, for dashboards only, that nothing measured, and the next trials left the foot of the window empty again.
+- **Now:** `craft/app.md` says it for every page of fixed pieces, the reviewer looks for it, and the check measures it: `short-page` (an error when more than 12% of the window stands empty under the last piece; a warning when a list ends the page) and `hollow-card` (a card more than 40% empty at its foot, so that stretching isn't the way out).
+- Tried on 90 past mockups at 1800x1000 and 1440x900: nine of them end early, among them two pages of a console from the last trials and one of our own samples; the dashboard the owner had us correct passes, also at 1920x1300.
+- npm: no release. SPEC #52 updated.
+
 ## Four trials on real projects (2026-12-28)
 
 - Status: Built on `fix/skill-after-real-projects`. Plugin 0.20.0.

@@ -928,11 +928,17 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
 
   it("stay short: rules nobody reads don't help", () => {
     expect(words(core)).toBeLessThanOrEqual(1090);
-    expect(words(app)).toBeLessThanOrEqual(2080);
+    expect(words(app)).toBeLessThanOrEqual(2100);
     expect(words(look)).toBeLessThanOrEqual(750);
     expect(words(house)).toBeLessThanOrEqual(780);
     expect(words(read("plugin/skills/design/SKILL.md"))).toBeLessThanOrEqual(10_000);
     expect(words(motionCraft)).toBeLessThanOrEqual(900);
+  });
+
+  it("a page of fixed pieces fills the window (the owner's rule)", () => {
+    expect(app).toContain("**A page of fixed pieces fills the window:**");
+    expect(app).toMatch(/Only a list that grows with its data may end early/);
+    expect(read("plugin/agents/reviewer.md")).toMatch(/fixed pieces/);
   });
 
   it("are what app screens use, in both skills, with no third-party skill needed", () => {
