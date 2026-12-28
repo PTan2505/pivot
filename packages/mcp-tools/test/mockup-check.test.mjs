@@ -42,6 +42,33 @@ const CLEAN = page(
 );
 
 describe("mockup-check", () => {
+  it("walks past a clock that ticks, a chart's bars and a field already in use", { timeout: 60_000 }, async () => {
+    const bars = [40, 44, 47, 52, 49]
+      .map((h, i) => `<button class="bar" style="height:${h}px" aria-label="Day ${i + 1}: ${h}"></button>`)
+      .join("");
+    const file = write(
+      "ticking.html",
+      page(
+        `<main style="padding:24px"><h1>Today</h1><p id="clock">10:00:00</p>
+         <div style="display:flex;gap:8px;align-items:flex-end;height:80px">${bars}</div>
+         <p><button id="dead">Print</button></p><p><button id="more">Show the notes</button></p>
+         <dialog id="d" aria-label="Notes" style="border:1px solid #888;padding:16px"><button class="plain" autofocus>Close</button></dialog></main>
+         <script>let n=0;setInterval(()=>{n++;clock.textContent="10:00:"+String(n).padStart(2,"0")},100);
+         more.onclick=()=>d.showModal();d.querySelector("button").onclick=()=>d.close();
+         document.querySelectorAll(".bar").forEach(b=>b.onclick=()=>{document.querySelector("h1").textContent=b.ariaLabel})</script>`,
+        `.bar{width:24px;padding:0;border-radius:4px 4px 0 0;transition:background 120ms}.plain:focus{outline:2px solid #06c}`,
+      ),
+    );
+    const r = await check.withBrowser((browser) => check.checkFile(browser, file, { interactive: true }));
+    // the clock is not an answer to a press: a button that does nothing is still found, and the walk comes to an end
+    expect(r.findings.find((f) => f.rule === "does-nothing")?.what).toContain("Print");
+    expect(r.walked.complete).toBe(true);
+    expect(r.walked.screens).toBeLessThan(12);
+    expect(rules(r, "error")).not.toContain("mixed-height");
+    expect(rules(r, "error")).not.toContain("off-line");
+    expect(rules(r, "error")).not.toContain("no-focus");
+  });
+
   it(
     "says when a first screen is only words in rows, and not when something is drawn",
     { timeout: 60_000 },

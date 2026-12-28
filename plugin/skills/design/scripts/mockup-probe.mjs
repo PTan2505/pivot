@@ -47,6 +47,7 @@ export function probe({ phone = false } = {}) {
     if (r.width < 1 || r.height < 1) return false;
     if (r.width <= 2 && r.height <= 2) return false; // kept for screen readers only
     if (r.right <= 0 || r.bottom + scrollY <= 0) return false; // a skip link waiting for focus
+    if (r.bottom <= 0 && cs(el).position === "fixed") return false; // the same, above a scrolled page
     if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
     const c = cs(el);
     return !(c.clip !== "auto" && c.position === "absolute") && c.clipPath !== "inset(50%)";
@@ -321,6 +322,18 @@ export function probe({ phone = false } = {}) {
 
   // ---- alignment and spacing ----------------------------------------------------------------------------------------
   const near = (d) => d >= 1 && d <= 4;
+  /** The bars of a chart among these: like things that stand on one line (or hang from it), three heights or more. */
+  const barsIn = (els) => {
+    const kinds = new Map();
+    for (const el of els) kinds.set(sig(el), [...(kinds.get(sig(el)) ?? []), { el, r: el.getBoundingClientRect() }]);
+    const bars = new Set();
+    for (const like of kinds.values()) {
+      const level = (side) => like.every(({ r }) => Math.abs(r[side] - like[0].r[side]) < 1);
+      const heights = new Set(like.map(({ r }) => Math.round(r.height)));
+      if (heights.size >= 3 && (level("bottom") || level("top"))) for (const { el } of like) bars.add(el);
+    }
+    return bars;
+  };
   for (const parent of all.concat(document.body)) {
     const c = cs(parent);
     const items = kids(parent).filter((k) => inFlow(k) && cs(k).transform === "none");
@@ -333,9 +346,10 @@ export function probe({ phone = false } = {}) {
       const boxes = items
         .map((el, i) => ({ el, r: rects[i] }))
         .filter(({ el }) => boxed(el) || el.matches("input, select, img"));
+      const bars = barsIn(items);
       for (let i = 1; i < boxes.length; i++) {
         const [a, b] = [boxes[i - 1], boxes[i]];
-        if (Math.abs(a.r.height - b.r.height) > 12) continue;
+        if (Math.abs(a.r.height - b.r.height) > 12 || (bars.has(a.el) && bars.has(b.el))) continue;
         const off = Math.abs(a.r.top + a.r.height / 2 - (b.r.top + b.r.height / 2));
         if (near(off))
           add(
@@ -661,7 +675,9 @@ export function probe({ phone = false } = {}) {
   }
   for (const [, group] of rowsOf) {
     const mid = (el) => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
+    const bars = barsIn(group);
     for (const el of group) {
+      if (bars.has(el)) continue;
       const beside = group.filter((k) => k !== el && Math.abs(mid(k) - mid(el)) < 6 && boxed(k) && !iconOnly(k));
       if (!boxed(el) || iconOnly(el) || !beside.length) continue;
       const h = el.getBoundingClientRect().height;

@@ -2,6 +2,15 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## The mockup check reaches the whole console (2026-12-28)
+
+- Status: Built on `fix/check-walk-speed`. Plugin 0.19.1.
+- **The complaint,** from the agents of the last trials: a console of four screens wasn't walked through in three minutes, and a ticking clock made every screen look new.
+- **Now:** up to four pages walk side by side, sharing one list; a screen with no new control in it isn't visited again; the kinds pressed least go first; what changes while nobody touches the page is left out of the comparison.
+- **Measured on six consoles:** in one minute 168 to 278 presses instead of 94 to 107 on the four that were run both ways, with every kind of fault the old walk found still found. Five of the six leave nothing new untried in about a minute (on two of them 31 and 116 more of kinds that had opened nothing new were left), the largest in two (460 presses; before, three minutes left 90 controls untried).
+- **False alarms fixed:** the bars of a chart as `mixed-height` or `off-line`; a control the page had put the focus in as `no-focus`; a skip link above a scrolled page; a chosen marker on a map; a busy button that does nothing; `only-rows` said of any list, now only of the first screen.
+- npm: no release. SPEC #52 updated.
+
 ## Blind, without the skill was better (2026-12-28)
 
 - Status: Rules rewritten on `fix/skill-after-swim-trial` (plugin 0.19.0). The second blind round is judged: the skill's version won both pairs.
