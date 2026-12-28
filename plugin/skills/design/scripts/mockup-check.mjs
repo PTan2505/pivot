@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Mockup check: measures a mockup before the owner sees it, in PIVOT's own Chromium (docs/pivot-skills-plan.md).
 //
-//   node mockup-check.mjs <mockup.html …> [--out <folder>] [--interactive] [--accept "<rule>[ <selector>]: <reason>"] [--json]
+//   node mockup-check.mjs <mockup.html …> [--out <folder>] [--interactive [--minutes <1-10>]] [--accept "<rule>[ <selector>]: <reason>"] [--json]
 //   node mockup-check.mjs <http://localhost:3000/page …> --out <folder> [--storage <state.json>] [--allow-origin <origin>]
 //
 // Each version is opened at five widths, from a wide desktop to a phone, on every page of a multi-page version, and read by
@@ -45,7 +45,7 @@ export const WIDTHS = {
 };
 const KINDS = 60; // kinds of control looked at per version
 /** How far an interactive version is walked, all its pages together: every distinct control once, up to these limits. */
-const WALK = { clicks: 120, ms: 60_000, alike: 6 };
+const WALK = { clicks: 120, ms: 60_000, alike: 6 }; // clicks and ms are per minute asked for (--minutes)
 /** Findings that say the same thing about many controls: one line per version. */
 const ONE_LINE = new Set(["touch-target", "does-nothing"]);
 const sha256 = (data) => crypto.createHash("sha256").update(data).digest("hex");
@@ -484,16 +484,30 @@ async function readStates(page, controls, known, at) {
         if (found) around.push(found);
       }
       const rest = await page.evaluate(look, k.id);
+      const still = await page.evaluate(onFill, k.id);
+      let over = null;
       const forced = async (states) => {
         // the pointer is over the boxes around a control too; focus is the control's own (and :focus-within's)
         const nodes = states.includes("hover") ? [nodeId, ...around] : [nodeId];
         for (const n of nodes) await cdp.send("CSS.forcePseudoState", { nodeId: n, forcedPseudoClasses: states });
         const now = await page.evaluate(look, k.id);
+        if (states.includes("hover")) over = await page.evaluate(onFill, k.id);
         for (const n of nodes) await cdp.send("CSS.forcePseudoState", { nodeId: n, forcedPseudoClasses: [] });
         return now;
       };
       if ((await forced(["hover"])) === rest)
         findings.push(finding(k, "no-hover", "error", "looks the same under the pointer", at));
+      // text too faint at rest is the probe's to say
+      else if (over && still && still.ratio >= still.need && over.ratio < over.need)
+        findings.push(
+          finding(
+            k,
+            "hover-contrast",
+            "error",
+            `under the pointer its text falls from ${still.ratio.toFixed(2)}:1 to ${over.ratio.toFixed(2)}:1, needs ${over.need}:1`,
+            at,
+          ),
+        );
       if ((await forced(["focus", "focus-visible"])) === rest)
         findings.push(finding(k, "no-focus", "error", "looks the same with keyboard focus", at));
     }
@@ -501,6 +515,32 @@ async function readStates(page, controls, known, at) {
     await cdp.detach().catch(() => {});
   }
   return findings;
+}
+
+/** The contrast of a filled control's words on its own fill, and what they need; null when it has no fill. In the page. */
+function onFill(id) {
+  const el = document.querySelector(`[data-check-id="${id}"]`);
+  if (!el || !el.innerText?.trim()) return null;
+  const holder = [el, ...el.querySelectorAll("*")].find((n) =>
+    [...n.childNodes].some((c) => c.nodeType === 3 && c.data.trim()),
+  );
+  const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const rgba = (c) => {
+    pen.clearRect(0, 0, 1, 1);
+    pen.fillStyle = c;
+    pen.fillRect(0, 0, 1, 1);
+    return [...pen.getImageData(0, 0, 1, 1).data];
+  };
+  const cs = getComputedStyle(holder ?? el);
+  const [fill, ink] = [rgba(getComputedStyle(el).backgroundColor), rgba(cs.color)];
+  if (fill[3] < 255 || ink[3] < 255 || getComputedStyle(el).backgroundImage !== "none") return null;
+  const lum = ([r, g, b]) =>
+    [r, g, b]
+      .map((v) => (v /= 255) && (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const [hi, lo] = [lum(fill), lum(ink)].sort((a, b) => b - a);
+  const size = parseFloat(cs.fontSize);
+  return { ratio: (hi + 0.05) / (lo + 0.05), need: size >= 24 || (size >= 18.66 && +cs.fontWeight >= 700) ? 3 : 4.5 };
 }
 
 /** A text field in an open dialog or form, and the choices beside it that shouldn't empty it. Marks them. In the page. */
@@ -600,6 +640,7 @@ async function walk(page, open, at, { clicks: most, ms }) {
   const typed = new Set(); // fields already typed in
   const focused = new Set(); // kinds of field already seen in use
   const until = Date.now() + ms;
+  const left = new Set(); // what the time or the clicks didn't reach, in the user's words
   let clicks = 0;
   const press = async (step) => {
     const k = (await page.evaluate(markControls, 400)).find((c) => c.kind === step.kind && c.name === step.name);
@@ -628,9 +669,12 @@ async function walk(page, open, at, { clicks: most, ms }) {
     const big = await page.evaluate(bigThings);
     for (const k of controls) {
       if (k.leaves || k.tag === "SELECT") continue;
-      if (clicks >= most || Date.now() > until) break;
       const names = pressed.get(k.kind) ?? new Set();
       if (names.has(k.name) || names.size >= WALK.alike) continue;
+      if (clicks >= most || Date.now() > until) {
+        left.add([trail, k.name || k.kind.split("|")[1]].filter(Boolean).join('" › "'));
+        continue;
+      }
       pressed.set(k.kind, names.add(k.name));
       clicks++;
       if (!(await press(k).catch(() => false))) {
@@ -673,7 +717,8 @@ async function walk(page, open, at, { clicks: most, ms }) {
       before = await page.evaluate(scene);
     }
   }
-  return { findings, clicks, screens: scenes.size, complete: !queue.length, shifts: [...shifts.values()] };
+  for (const steps of queue) left.add(steps.map((s) => s.name || s.kind.split("|")[1]).join('" › "'));
+  return { findings, clicks, screens: scenes.size, left: [...left], shifts: [...shifts.values()] };
 }
 
 /** The same thing found on several elements, widths or pages is one finding with a count. */
@@ -725,11 +770,12 @@ export function localUrl(target) {
 }
 
 /** Opens one mockup, or one running page, at every width and page, and returns its grouped findings. */
-export async function checkFile(browser, file, { interactive = false, out = null, storage = null } = {}) {
+export async function checkFile(browser, file, { interactive = false, minutes = 1, out = null, storage = null } = {}) {
   const live = isUrl(file);
   const findings = [];
   const shots = [];
-  let walked = { clicks: 0, screens: 0, complete: true, ms: 0 };
+  let walked = { clicks: 0, screens: 0, complete: true, left: [], ms: 0 };
+  const most = { clicks: WALK.clicks * minutes, ms: WALK.ms * minutes };
   const loaded = new Set();
   const name = live ? slug(file) : path.basename(file, path.extname(file));
   for (const [width, viewport] of Object.entries(WIDTHS)) {
@@ -801,14 +847,15 @@ export async function checkFile(browser, file, { interactive = false, out = null
           if (interactive) {
             // each page gets an even share of what is left, so the last page is looked at as well as the first
             const left = pages - n;
-            const share = { clicks: Math.ceil((WALK.clicks - walked.clicks) / left), ms: (WALK.ms - walked.ms) / left };
+            const share = { clicks: Math.ceil((most.clicks - walked.clicks) / left), ms: (most.ms - walked.ms) / left };
             const began = Date.now();
             const { findings: more, shifts, ...rest } = await walk(page, () => open(n), at, share);
             findings.push(...more, ...(await watchShifts(browser, file, shifts, n)));
             walked = {
               clicks: walked.clicks + rest.clicks,
               screens: walked.screens + rest.screens,
-              complete: walked.complete && rest.complete,
+              complete: walked.complete && !rest.left.length,
+              left: [...walked.left, ...rest.left],
               ms: walked.ms + Date.now() - began,
             };
           }
@@ -859,12 +906,22 @@ const slug = (url) => {
 export const reportFile = (file, out = null) =>
   isUrl(file) ? path.join(out, `${slug(file)}.check.json`) : `${file}.check.json`;
 
+/** An unfinished walk isn't a pass: it says what nobody has looked at. */
+const unfinished = ({ clicks, screens, left }) =>
+  `  NOT FINISHED  time ran out after ${clicks} presses and ${screens} screens; ${left.length} more were never tried: ${left
+    .slice(0, 8)
+    .map((n) => `"${n}"`)
+    .join(
+      ", ",
+    )}${left.length > 8 ? "…" : ""}. Run it again with --minutes 3 (10 at most), or try these by hand and say so`;
+
 export function describe(report) {
   const open = report.findings.filter((f) => f.level === "error" && !f.accepted);
   const line = (f) =>
     `  ${f.level === "error" ? (f.accepted ? "accepted" : "ERROR") : "look"}  ${f.rule}: ${f.what} · ${f.selector} at ${f.box.x},${f.box.y}${f.count > 1 ? ` · ${f.count} places` : ""} (${f.at.slice(0, 3).join("; ")}${f.at.length > 3 ? "…" : ""})${f.accepted ? ` · ${f.accepted}` : ""}`;
   return [
     `${isUrl(report.file) ? report.file : path.basename(report.file)}: ${open.length} open error${open.length === 1 ? "" : "s"}, ${report.findings.filter((f) => f.level === "warning").length} to look at`,
+    ...(report.walked && !report.walked.complete ? [unfinished(report.walked)] : []),
     ...report.findings.map(line),
   ].join("\n");
 }
@@ -874,6 +931,7 @@ async function main(argv) {
   const accept = [];
   let out = null;
   let interactive = false;
+  let minutes = 1;
   let json = false;
   let storage = null;
   const origins = [];
@@ -881,7 +939,10 @@ async function main(argv) {
     if (argv[i] === "--out") out = path.resolve(argv[++i] ?? "");
     else if (argv[i] === "--accept") accept.push(argv[++i] ?? "");
     else if (argv[i] === "--interactive") interactive = true;
-    else if (argv[i] === "--json") json = true;
+    else if (argv[i] === "--minutes") {
+      minutes = Number(argv[++i]);
+      if (!(minutes >= 1 && minutes <= 10)) throw new Error("--minutes takes 1 to 10");
+    } else if (argv[i] === "--json") json = true;
     else if (argv[i] === "--storage") storage = path.resolve(argv[++i] ?? "");
     else if (argv[i] === "--allow-origin") origins.push(localUrl(argv[++i] ?? "").origin);
     else if (argv[i].startsWith("--")) throw new Error(`Unknown option ${argv[i]}`);
@@ -920,7 +981,7 @@ async function main(argv) {
         Array.from({ length: Math.min(3, files.length, os.availableParallelism()) }, async () => {
           while (next < files.length) {
             const i = next++;
-            const r = await checkFile(browser, files[i], { interactive, out, storage });
+            const r = await checkFile(browser, files[i], { interactive, minutes, out, storage });
             for (const f of r.findings) {
               const why = reasons.find((a) => a.rule === f.rule && (!a.selector || f.selector.includes(a.selector)));
               if (f.level === "error" && why) f.accepted = why.reason;

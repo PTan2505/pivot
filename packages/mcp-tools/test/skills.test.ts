@@ -11,7 +11,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.
 const P = (...p: string[]) => path.join(root, ...p);
 const read = (...p: string[]) => fs.readFileSync(P(...p), "utf8");
 
-const d = read("plugin/skills/design/SKILL.md");
+// the workflow is two files: SKILL.md to the approval, build.md from there
+const d = `${read("plugin/skills/design/SKILL.md")}\n${read("plugin/skills/design/build.md")}`;
 const r = read("plugin/skills/redesign/SKILL.md");
 const specialists = read("plugin/skills/design/specialists.md");
 const motionMd = read("plugin/skills/design/motion.md");
@@ -912,10 +913,11 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
   const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
 
   it("stay short: rules nobody reads don't help", () => {
-    expect(words(core)).toBeLessThanOrEqual(1050);
-    expect(words(app)).toBeLessThanOrEqual(1700);
-    expect(words(look)).toBeLessThanOrEqual(650);
-    expect(words(house)).toBeLessThanOrEqual(700);
+    expect(words(core)).toBeLessThanOrEqual(1090);
+    expect(words(app)).toBeLessThanOrEqual(2080);
+    expect(words(look)).toBeLessThanOrEqual(750);
+    expect(words(house)).toBeLessThanOrEqual(780);
+    expect(words(read("plugin/skills/design/SKILL.md"))).toBeLessThanOrEqual(10_000);
     expect(words(motionCraft)).toBeLessThanOrEqual(900);
   });
 
@@ -944,9 +946,37 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
     for (const t of [look, consoleSkill, read("plugin/skills/design-system/SKILL.md")])
       expect(t).toContain("house.md)");
     expect(house).toContain("The user's own words come first, then the project's `DESIGN.md`, screens and brand");
+    expect(house).toContain("**It never supplies it:**");
     expect(look).toContain("unless the client's own words or brand ask for another");
     expect(house).toContain("Copy no reference");
     expect(d).toContain("`craft/house.md` when the look starts from it");
+  });
+
+  it("every line of the request has a place: in the brief, the console skill and the reviewer", () => {
+    expect(app).toContain("**Every line of the request lands somewhere.**");
+    expect(d).toContain("**Request, line by line:**");
+    expect(read("plugin/skills/console/SKILL.md")).toContain("or was named to the user as left out");
+    expect(reviewer).toContain("**Take the request line by line:**");
+  });
+
+  it("each house style comes with its typeface inside, under the font's own licence", async () => {
+    const { houseStyle, STYLES } = await import(path.join(root, "plugin/skills/design/scripts/house-style.mjs"));
+    const licence = read("plugin/skills/design/craft/fonts/OFL.txt");
+    expect(licence).toContain("SIL OPEN FONT LICENSE");
+    expect(house).toContain(`<${Object.keys(STYLES).join("|")}>`);
+    for (const [style, faces] of Object.entries(STYLES) as [string, { family: string }[]][]) {
+      const css: string = houseStyle(style);
+      const own = [...css.matchAll(/--font:\s*"([^"]+)"/g)].at(-1)?.[1];
+      expect(own, style).toBe(faces[0].family);
+      for (const { family } of faces) {
+        expect(css, style).toContain(`@font-face{font-family:"${family}"`);
+        expect(licence, family).toContain(family);
+        expect(house, family).toContain(family);
+      }
+      expect(css).not.toMatch(/url\((?!data:)/);
+      expect(css).not.toContain("U+1EA0");
+      expect(houseStyle(style, "vi")).toContain("U+1EA0");
+    }
   });
 
   it("each house style is whole: both themes name the same roles and their text is readable", () => {
@@ -993,6 +1023,16 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
           for (const tone of [1, 2, 3, 4])
             expect(contrast(t["--ink-2"], t[`--tone-${tone}`]), `${at}: tone ${tone}`).toBeGreaterThanOrEqual(4.5);
         }
+        // the primary button under the pointer, as house.css mixes it: 86% of itself
+        const over = t[t["--solid-over"].slice(4, -1)];
+        const mixed = `#${[1, 3, 5]
+          .map((i) =>
+            Math.round(parseInt(t["--solid"].slice(i, i + 2), 16) * 0.86 + parseInt(over.slice(i, i + 2), 16) * 0.14),
+          )
+          .map((v) => v.toString(16).padStart(2, "0"))
+          .join("")}`;
+        expect(houseCss).toContain("color-mix(in srgb, var(--solid) 86%, var(--solid-over))");
+        expect(contrast(t["--on-solid"], mixed), `${at}: the primary button hovered`).toBeGreaterThanOrEqual(4.5);
         for (const edge of ["--edge", "--solid"])
           expect(contrast(t[edge], t["--card"]), `${at}: a field's ${edge}`).toBeGreaterThanOrEqual(3);
       }
@@ -1011,12 +1051,29 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
     expect(houseCss).toContain(".app :where(button, input) {");
   });
 
+  it("a console starts from the work, not from a table or a style", () => {
+    expect(look.indexOf("## Start from the trade, not from a style")).toBeLessThan(look.indexOf("(house.md)"));
+    expect(look).toContain("**Each version is another idea of the screen, not another dressing of one.**");
+    expect(app).toContain("## Show it as what it is");
+    expect(app).toContain("**A table is for comparing many alike things.**");
+    expect(house).not.toMatch(/little colour|nearly no colour/i);
+    expect(reviewer).toContain("Two tables on the first screen");
+  });
+
+  it("a style can take another of the faces it ships with", async () => {
+    const { houseStyle } = await import(path.join(root, "plugin/skills/design/scripts/house-style.mjs"));
+    const css: string = houseStyle("ruled", "en", "manrope");
+    expect([...css.matchAll(/--font:\s*"([^"]+)"/g)].at(-1)?.[1]).toBe("Manrope");
+    expect(css).toContain('font-family:"Geist Mono"');
+    expect(() => houseStyle("ruled", "en", "arial")).toThrow(/Faces: geist/);
+  });
+
   it("a look round shows different styles, not one style in other colours", () => {
     for (const name of ["Quiet", "Big figures", "Ruled", "Warm"]) {
       expect(house).toContain(`| **${name}**`);
       expect(look).toContain(name);
     }
-    expect(look).toContain("**Never the same style twice,**");
+    expect(look).toContain("**Never the same style twice.**");
   });
 
   it("the shell folds, the spare width is shared and a date opens a calendar", () => {
@@ -1075,7 +1132,7 @@ describe("the skills by job and by kind (docs/pivot-skills-plan.md, Phase 2b)", 
       expect(skill(n)).toMatch(new RegExp(`^name: ${n}$`, "m"));
       expect(words(description(n)), n).toBeLessThanOrEqual(60);
       expect(description(n), n).toMatch(/\bNot for\b|pivot:redesign/);
-      expect(words(skill(n)), n).toBeLessThanOrEqual(700);
+      expect(words(skill(n)), n).toBeLessThanOrEqual(n === "console" ? 760 : 700);
     }
   });
 

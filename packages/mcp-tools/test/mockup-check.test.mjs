@@ -42,6 +42,27 @@ const CLEAN = page(
 );
 
 describe("mockup-check", () => {
+  it(
+    "says when a first screen is only words in rows, and not when something is drawn",
+    { timeout: 60_000 },
+    async () => {
+      const row = (n) =>
+        `<li style="display:flex;gap:40px;height:52px;align-items:center"><span>Order ${n} from the north store</span><span>Waiting for somebody to pack it</span><span>Leaves at ${n}:00 with van ${n}</span></li>`;
+      const list = `<ul style="list-style:none;margin:0;padding:0">${Array.from({ length: 12 }, (_, i) => row(i + 1)).join("")}</ul>`;
+      const only = write("only-rows.html", page(`<main style="padding:24px"><h1>Today</h1>${list}</main>`));
+      const drawn = write(
+        "drawn.html",
+        page(
+          `<main style="padding:24px"><h1>Today</h1><svg width="400" height="160" role="img" aria-label="Vans on their way"><rect width="400" height="160" fill="#cde"/></svg>${list}</main>`,
+        ),
+      );
+      await check.withBrowser(async (browser) => {
+        expect(rules(await check.checkFile(browser, only), "warning")).toContain("only-rows");
+        expect(rules(await check.checkFile(browser, drawn))).not.toContain("only-rows");
+      });
+    },
+  );
+
   it("finds a hole in a table, a date nobody can pick and a sidebar that can't fold", { timeout: 60_000 }, async () => {
     const names = ["Ann Lee", "Bo Chan", "Cy Diaz", "Di Evans"];
     const table = (cols) =>
@@ -381,6 +402,33 @@ describe("mockup-check", () => {
       expect(blinks.findings.find((f) => f.rule === "flash")?.what).toContain("Ann Lee");
       expect(rules(stays)).not.toContain("flash");
     });
+  });
+
+  it("sees a button whose text fades under the pointer", { timeout: 60_000 }, async () => {
+    const one = (hover) =>
+      page(
+        `<main style="padding:40px"><button class="go">Send it</button></main>`,
+        `.go{background:#b3500f;color:#fffaf2;border:0;transition:background .1s}.go:hover{background:${hover}}`,
+      );
+    await check.withBrowser(async (browser) => {
+      const [bad, good] = await Promise.all(
+        ["color-mix(in srgb, #b3500f 86%, #f6efe1)", "color-mix(in srgb, #b3500f 86%, #241a14)"].map((h, i) =>
+          check.checkFile(browser, write(`fades-${i}.html`, one(h))),
+        ),
+      );
+      expect(bad.findings.find((f) => f.rule === "hover-contrast")?.what).toMatch(/falls from 4\.\d+:1 to 3\.\d+:1/);
+      expect(rules(good)).not.toContain("hover-contrast");
+    });
+  });
+
+  it("says what a walk had no time for", () => {
+    const report = (walked) => ({ file: "a.html", findings: [], interactive: true, walked });
+    const cut = check.describe(report({ clicks: 105, screens: 89, complete: false, left: ["New course", "Undo"] }));
+    expect(cut).toContain(
+      'NOT FINISHED  time ran out after 105 presses and 89 screens; 2 more were never tried: "New course", "Undo"',
+    );
+    expect(cut).toContain("--minutes");
+    expect(check.describe(report({ clicks: 9, screens: 3, complete: true, left: [] }))).not.toContain("NOT FINISHED");
   });
 
   it("sees a title that stands beside its figures", { timeout: 60_000 }, async () => {
