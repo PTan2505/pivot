@@ -1,0 +1,167 @@
+/* Big figures: warm ground, large round cards, one card turned over, hatched bars, the places in a bar on top.
+   Loaded after ../house.css, which holds the parts and the motion; this only dresses them. */
+:root,
+[data-theme="light"] {
+  --ground: #e6e4df;
+  --panel: #e6e4df; /* no sheet: the cards stand on the ground */
+  --tint: #f5f3ee;
+  --card: #ffffff;
+  --raised: #ffffff;
+  --sunken: #eceae4;
+  --hover: #f3f1ec;
+  --wash: rgb(23 22 20 / 0.07);
+  --ink: #171614;
+  --ink-2: #5b5850;
+  --line: rgb(23 22 20 / 0.09);
+  --edge: #8a867c;
+  --solid: #171614;
+  --on-solid: #ffffff;
+  --on-solid-2: #b8b4a9; /* the quiet line on a turned-over card */
+  --accent: #c2410c;
+  --shade: rgb(23 22 20 / 0.16); /* the hatch of a bar that isn't the point */
+  --lift: 0 1px 2px rgb(23 22 20 / 0.04);
+}
+[data-theme="dark"] {
+  --ground: #0e0d0c;
+  --panel: #0e0d0c;
+  --tint: #211f1c;
+  --card: #1c1a18;
+  --raised: #3a3733;
+  --sunken: #282521;
+  --hover: #2b2824;
+  --wash: rgb(255 255 255 / 0.08);
+  --ink: #f6f3ec;
+  --ink-2: #b0aba0;
+  --line: rgb(255 255 255 / 0.08);
+  --edge: #7d776d;
+  --solid: #f6f3ec;
+  --on-solid: #171614;
+  --on-solid-2: #5b5850;
+  --accent: #ff9a62;
+  --shade: rgb(255 255 255 / 0.17);
+  --lift: 0 0 0 0 transparent;
+}
+:root {
+  --font: "Be Vietnam Pro", "Onest", system-ui, sans-serif;
+  --r-panel: 0px;
+  --r-card: 26px;
+  --r-field: 14px;
+  --r-item: 12px;
+  --ctl: 42px;
+  --gap: 14px;
+}
+.app h1 {
+  font-size: 36px;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+.app h2 {
+  font-size: 16px;
+  font-weight: 500;
+}
+.figure {
+  font-size: 44px;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+.card {
+  padding: 22px 24px;
+  box-shadow: var(--lift);
+}
+.card.lead {
+  background: var(--solid);
+  color: var(--on-solid);
+}
+.card.lead .label {
+  color: var(--on-solid-2);
+}
+.card.lead .figure {
+  font-size: 84px;
+  line-height: 1;
+}
+.seg button {
+  height: 36px;
+  padding: 0 16px;
+}
+.bars i {
+  border-radius: 14px;
+  background: repeating-linear-gradient(135deg, var(--shade) 0 2px, transparent 2px 8px) var(--sunken);
+}
+.bars i.on {
+  background: var(--accent);
+}
+.table td {
+  height: 64px;
+  padding: 0 18px;
+}
+.table th {
+  height: 46px;
+  padding: 0 18px;
+}
+.list,
+.setting {
+  box-shadow: var(--lift);
+}
+.list-bar {
+  padding: 14px 16px;
+}
+.setting > div {
+  padding: 24px 26px;
+}
+.setting > footer {
+  padding: 12px 26px;
+}
+.float {
+  border-radius: 20px;
+}
+@media (min-width: 901px) {
+  .app {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    padding: 0;
+  }
+  .side {
+    flex-direction: row;
+    align-items: center;
+    gap: 18px;
+    width: auto;
+    padding: 14px 28px 10px;
+  }
+  .places {
+    grid-auto-flow: column;
+    padding: 4px;
+    border-radius: var(--r-press);
+    background: var(--card);
+  }
+  .nav {
+    height: 38px;
+    padding: 0 16px;
+    border-radius: var(--r-press);
+  }
+  .nav[aria-current] {
+    background: var(--solid);
+    color: var(--on-solid);
+  }
+  .nav[aria-current] .count {
+    color: inherit;
+  }
+  .places::before {
+    right: auto;
+    left: anchor(left);
+    width: anchor-size(width);
+    border-radius: var(--r-press);
+    background: var(--solid);
+    transition:
+      left var(--motion-slow) var(--ease-piece),
+      width var(--motion-slow) var(--ease-out);
+  }
+  .side .group {
+    display: none;
+  }
+  .side .foot {
+    margin: 0 0 0 auto;
+  }
+  .sheet {
+    padding: 14px 28px 32px;
+    box-shadow: none;
+  }
+}

@@ -252,7 +252,9 @@ export function probe({ phone = false } = {}) {
       .toLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, " ")
       .trim();
-  for (const el of all.filter((k) => k.matches("button[aria-label], a[aria-label], [role=button][aria-label]"))) {
+  // a drop-down shows its value and is named by its label, as a <select> is
+  const NAMED = ":is(button, a, [role=button])[aria-label]:not([role=combobox])";
+  for (const el of all.filter((k) => k.matches(NAMED))) {
     const first = [el, ...el.querySelectorAll("*")].find((k) => visible.has(k) && /\p{L}{3}/u.test(words(k)));
     if (!first || first.closest("[aria-hidden=true]")) continue;
     const shown = plain(words(first));
@@ -491,6 +493,152 @@ export function probe({ phone = false } = {}) {
     for (const el of all)
       if (el.tagName === "SELECT" && !el.multiple && el.size <= 1 && cs(el).appearance !== "base-select")
         add("system-list", "error", el, "opens the system's own list: draw the list too, with the shared menu's look");
+      else if (el.matches("input[type=date], input[type=datetime-local], input[type=month], input[type=week]"))
+        add(
+          "system-list",
+          "error",
+          el,
+          "opens the browser's own calendar: draw the calendar too, with the shared look",
+        );
+
+  // a day you can only step through: fine for tomorrow, no way to reach the 3rd of next month
+  const STEP = /^(previous|prev|next|earlier|later)\b.*\b(day|week|month|date)|^(ngày|tuần|tháng) (trước|sau|kế)/i;
+  const OPENS =
+    /calendar|date picker|(choose|pick|select|change|go to|jump to)\b.*\b(day|date|week|month)|chọn (ngày|tuần|tháng)|lịch/i;
+  const DATED = /\b\d{1,2}\b.*\b[a-zà-ỹ]{3,}|\b[a-zà-ỹ]{3,}\b.*\b\d{1,2}\b|\d{1,2}[/.-]\d{1,2}/i;
+  const steppers = controls.filter((el) => STEP.test(label(el)));
+  for (const el of steppers.length > 1 ? steppers.slice(0, 1) : []) {
+    let group = el.parentElement;
+    while (group.parentElement && group.parentElement !== document.body && !steppers.every((s) => group.contains(s)))
+      group = group.parentElement;
+    group = group.parentElement ?? group;
+    const picker = controls.some(
+      (c) =>
+        group.contains(c) &&
+        !steppers.includes(c) &&
+        (OPENS.test(label(c)) || (c.hasAttribute("aria-haspopup") && DATED.test(label(c)))),
+    );
+    // the arrows of an open calendar: the days are right there
+    const days = [...group.querySelectorAll("button, td, [role=gridcell]")].filter((d) => /^\d{1,2}$/.test(words(d)));
+    if (!picker && days.length < 20)
+      add(
+        "no-date-picker",
+        /month|tháng/i.test(label(el)) ? "warning" : "error",
+        el,
+        "the date only moves one step at a time: let it open a calendar to pick from",
+      );
+  }
+
+  // ---- the shell --------------------------------------------------------------------------------------------------
+  // a sidebar as tall as the screen takes its width from the work all day, so people can fold it
+  if (!phone && W >= 1200)
+    for (const el of all) {
+      const r = el.getBoundingClientRect();
+      if (!el.matches("aside, nav, [class*=sidebar], [class*=side-nav]")) continue;
+      if (r.left > 8 || r.width < 160 || r.width > 340 || r.height < innerHeight * 0.75) continue;
+      const items = all.filter((k) => el.contains(k) && k.matches("nav a, nav button, nav [role=link], nav label"));
+      if (!items.length && !el.matches("nav")) continue;
+      const folds = [...document.querySelectorAll("button, [role=button], label, summary")].some(
+        (c) =>
+          visible.has(c) &&
+          (/\b(collapse|expand|fold|sidebar|side bar)\b|thu gọn|mở rộng|thanh bên/i.test(
+            `${label(c)} ${c.title ?? ""}`,
+          ) ||
+            (el.id && c.getAttribute("aria-controls") === el.id)),
+      );
+      if (!folds)
+        add("sidebar-fixed", "warning", el, `the ${Math.round(r.width)}px sidebar can't be folded to its icons`);
+      break;
+    }
+
+  // ---- tables -----------------------------------------------------------------------------------------------------
+  // the room left over goes to every column, not to one: a hole in the middle breaks the row the eye follows
+  if (!phone)
+    for (const table of all) {
+      if (table.tagName !== "TABLE" || !visible.has(table)) continue;
+      const heads = [...(table.tHead?.rows[0]?.cells ?? [])];
+      const rows = [...table.querySelectorAll("tbody tr")]
+        .filter((r) => r.cells.length === heads.length && visible.has(r))
+        .slice(0, 40);
+      if (heads.length < 4 || rows.length < 3) continue;
+      const cols = heads.map((h, c) => {
+        const inks = [h, ...rows.map((r) => r.cells[c])]
+          .filter((cell) => cell.innerText.trim() || cell.querySelector("svg, img, input"))
+          .map((cell) => {
+            // the content, not the cell's own ground
+            const parts = [...textRects(cell), ...kids(cell).map(ink)].filter((q) => q.width > 0);
+            return parts.length
+              ? { left: Math.min(...parts.map((q) => q.left)), right: Math.max(...parts.map((q) => q.right)) }
+              : null;
+          })
+          .filter(Boolean);
+        return inks.length
+          ? { h, left: Math.min(...inks.map((q) => q.left)), right: Math.max(...inks.map((q) => q.right)) }
+          : null;
+      });
+      const drawn = cols.filter(Boolean);
+      const gaps = drawn.slice(1).map((c, i) => ({ after: drawn[i], px: c.left - drawn[i].right }));
+      if (gaps.length < 3) continue;
+      const sorted = gaps.map((g) => g.px).sort((x, y) => x - y);
+      const widest = gaps.reduce((x, y) => (y.px > x.px ? y : x));
+      const usual = Math.max(sorted[Math.floor((sorted.length - 1) / 2)], 12);
+      if (widest.px > 140 && widest.px > usual * 4)
+        add(
+          "uneven-columns",
+          "error",
+          widest.after.h,
+          `${Math.round(widest.px)}px of nothing after this column, about ${Math.round(usual)}px after the others: share the spare width between the columns`,
+        );
+    }
+
+  // a title stands over its own column: figures on the right have theirs on the right too, to the pixel. An arrow
+  // that is drawn beside it counts, one that only keeps its place while hidden doesn't
+  if (!phone)
+    for (const table of all) {
+      if (table.tagName !== "TABLE" || !visible.has(table)) continue;
+      const heads = [...(table.tHead?.rows[0]?.cells ?? [])];
+      const rows = [...table.querySelectorAll("tbody tr")]
+        .filter((r) => r.cells.length === heads.length && visible.has(r))
+        .slice(0, 40);
+      if (rows.length < 3) continue;
+      const ends = (cell) => {
+        const q = [cell, ...cell.querySelectorAll("*")].flatMap((n) => [...textRects(n)]).filter((t) => t.width > 0);
+        return q.length ? { left: Math.min(...q.map((t) => t.left)), right: Math.max(...q.map((t) => t.right)) } : null;
+      };
+      const spread = (list) => Math.max(...list) - Math.min(...list);
+      heads.forEach((h, c) => {
+        const cells = rows.map((r) => ends(r.cells[c])).filter(Boolean);
+        const own = ends(h);
+        const figures = rows.filter((r) => /^[^\p{L}]*\d/u.test(r.cells[c].innerText.trim()));
+        if (!own || cells.length < 3 || figures.length < cells.length * 0.6) return;
+        if (spread(cells.map((q) => q.right)) > 2 || spread(cells.map((q) => q.left)) < 4) return;
+        const drawn = [...h.querySelectorAll("svg")].filter((g) =>
+          g.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+        );
+        const right = Math.max(own.right, ...drawn.map((g) => g.getBoundingClientRect().right));
+        const off = cells[0].right - right;
+        if (Math.abs(off) > 4)
+          add(
+            "title-off-column",
+            "error",
+            h,
+            `its figures end ${Math.round(Math.abs(off))}px ${off > 0 ? "to the right of" : "before"} it: a title ends where its figures end`,
+          );
+      });
+      const first = rows.map((r) => ends(r.cells[0])).filter(Boolean);
+      let card = table.parentElement;
+      while (card && card !== document.body && !px(cs(card).borderTopLeftRadius)) card = card.parentElement;
+      if (card && card !== document.body && first.length >= 3 && innerWidth >= 1024) {
+        const room = Math.min(...first.map((q) => q.left)) - card.getBoundingClientRect().left;
+        if (room >= 0 && room < 16)
+          add(
+            "tight-table",
+            "warning",
+            table,
+            `its first column starts ${Math.round(room)}px from the card's edge: 20 reads calmer`,
+          );
+      }
+    }
 
   const pen = document.createElement("canvas").getContext("2d");
   for (const el of all) {
@@ -744,10 +892,29 @@ export function probe({ phone = false } = {}) {
     b: top.b * top.a + under.b * (1 - top.a),
     a: 1,
   });
+  /** A piece drawn under the children of `e` by its ::before or ::after (a marker that slides to the chosen tab), where it lies behind `el`. */
+  const pieces = (e, el) => {
+    if (cs(e).position === "static") return [];
+    const [t, o] = [el.getBoundingClientRect(), e.getBoundingClientRect()];
+    return ["::before", "::after"].flatMap((which) => {
+      const p = getComputedStyle(e, which);
+      const fill = rgba(p.backgroundColor);
+      if (p.content === "none" || p.position !== "absolute" || !(Number(p.zIndex) < 0) || !fill?.a) return [];
+      if (p.transform !== "none" || p.backgroundImage !== "none" || Number(p.opacity) < 1) return [];
+      const x = o.left + e.clientLeft - e.scrollLeft + px(p.left);
+      const y = o.top + e.clientTop - e.scrollTop + px(p.top);
+      const inside =
+        t.left >= x - 1 && t.right <= x + px(p.width) + 1 && t.top >= y - 1 && t.bottom <= y + px(p.height) + 1;
+      return inside ? [fill] : [];
+    });
+  };
   const ground = (el) => {
     const layers = [];
     for (let e = el; e; e = e.parentElement) {
       const c = cs(e);
+      const under = pieces(e, el);
+      layers.push(...under);
+      if (under.some((p) => p.a === 1)) break;
       if (c.backgroundImage !== "none" || Number(c.opacity) < 1 || c.mixBlendMode !== "normal") return null; // judged by eye
       const b = rgba(c.backgroundColor);
       if (b?.a) layers.push(b);

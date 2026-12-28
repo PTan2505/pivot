@@ -38,7 +38,7 @@ PIVOT's own rules for how an interface looks and reads. The user's words, the pr
 ## Things that respond
 
 - **Anything clickable shows it** at rest, and answers to the pointer, the keyboard, the press and the wait. Draw each: hover, focus, pressed, disabled, busy.
-- **A field in use has one clear edge:** its own border takes the accent, with a soft ring that touches it. Never a second line with a gap around the first. The same for mouse and keyboard, since both are about to type there.
+- **A field in use has one clear edge:** its border takes **the primary action's colour,** never a default blue, with a soft ring touching it. Never a second line, inside or around. The same for mouse and keyboard, since both are about to type there.
 - **A press answers at once.** Work longer than a moment shows progress where the user is looking, and the button can't be pressed twice.
 - **What opens, opens from its trigger,** stays inside the screen, closes with Escape and a click outside, and gives focus back.
 - **Motion explains a change.** Short, ease-out, and calmer for people who asked for less. App screens follow [motion.md](motion.md).
