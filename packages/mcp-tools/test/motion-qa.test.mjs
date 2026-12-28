@@ -561,38 +561,76 @@ describe("where the QA browser may connect", () => {
     }
   });
 
-  it("a browser that resets its connection to the gate doesn't end the script", () => {
-    // In a process of its own, as the script runs: an error nobody listens for would end it with exit code 1.
+  it("a client that leaves the gate at any moment, by CONNECT or upgrade, neither ends the process nor reaches upstream", () => {
+    // In a process of its own, as the script runs: a socket error nobody listens for ends it, and this test with it.
     const code = `
       import net from "node:net";
-      const qa = await import(${JSON.stringify(pathToFileURL(scriptPath).href)});
+      const { startGate } = await import(${JSON.stringify(pathToFileURL(scriptPath).href)});
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      const refuse = { ok: false, reason: "refused" };
-      const cases = [
-        ["after the refusal", async () => refuse, (c) => c.once("data", () => c.resetAndDestroy())],
-        ["while the gate decides", () => wait(100).then(() => refuse), (c) => setTimeout(() => c.resetAndDestroy(), 20)],
-        ["while an allowed one is decided", () => wait(100).then(() => ({ ok: true, host: "127.0.0.1" })), (c) => setTimeout(() => c.resetAndDestroy(), 20)],
-      ];
-      for (const [name, decide, reset] of cases) {
-        const gate = await qa.startGate({ decide, blocked: new Set(), blockedWrites: new Set() });
-        const client = net.connect(Number(new URL(gate.server).port), "127.0.0.1");
+      const requests = {
+        CONNECT: (to) => "CONNECT " + to + " HTTP/1.1\\r\\nHost: " + to + "\\r\\n\\r\\n",
+        upgrade: (to) => "GET http://" + to + "/ws HTTP/1.1\\r\\nHost: " + to + "\\r\\nConnection: Upgrade\\r\\nUpgrade: websocket\\r\\n\\r\\n",
+      };
+      const run = async (kind, ok, when, leave) => {
+        let reached = 0;
+        const upstream = net.createServer((s) => {
+          reached++;
+          s.on("error", () => {});
+          s.once("data", () => s.write("hello"));
+          if (kind === "CONNECT") s.write("hello");
+        });
+        await new Promise((r) => upstream.listen(0, "127.0.0.1", r));
+        const blocked = new Set();
+        let client;
+        const gate = await startGate({
+          blocked,
+          blockedWrites: new Set(),
+          decide: async () => {
+            if (when === "deciding") {
+              client[leave]();
+              await wait(100);
+            }
+            return ok ? { ok, host: "127.0.0.1" } : { ok, reason: "refused" };
+          },
+        });
+        client = net.connect({ port: Number(new URL(gate.server).port), host: "127.0.0.1", allowHalfOpen: true });
         client.on("error", () => {});
-        client.write("CONNECT host.example:443 HTTP/1.1\\r\\nHost: host.example:443\\r\\n\\r\\n");
-        reset(client);
-        await new Promise((r) => client.on("close", r));
-        await wait(200);
+        client.write(requests[kind]("127.0.0.1:" + upstream.address().port));
+        let answer = "";
+        client.on("data", (d) => {
+          answer += d;
+          if (when === "answered" && (!ok || answer.includes("hello"))) client[leave]();
+        });
+        await wait(400);
+        client.destroy();
         await gate.close();
-        console.log(name);
-      }`;
-    const out = execFileSync(process.execPath, ["--input-type=module", "-e", code], {
-      encoding: "utf8",
-      stdio: "pipe",
-    });
-    expect(out.trim().split("\n")).toEqual([
-      "after the refusal",
-      "while the gate decides",
-      "while an allowed one is decided",
-    ]);
+        upstream.close();
+        return [[kind, ok ? "allowed" : "refused", when, leave].join(" "), { reached, blocked: [...blocked], answer: answer.split("\\r\\n")[0] }];
+      };
+      const cases = [];
+      for (const kind of ["CONNECT", "upgrade"])
+        for (const ok of [false, true])
+          for (const when of ["deciding", "answered"])
+            for (const leave of ["resetAndDestroy", "destroy", "end"]) cases.push(run(kind, ok, when, leave));
+      console.log(JSON.stringify(Object.fromEntries(await Promise.all(cases))));
+      process.exit(0);`;
+    const out = JSON.parse(
+      execFileSync(process.execPath, ["--input-type=module", "-e", code], { encoding: "utf8", stdio: "pipe" }),
+    );
+    expect(Object.keys(out)).toHaveLength(24);
+    for (const [name, { reached, blocked, answer }] of Object.entries(out)) {
+      const refused = name.includes("refused");
+      expect(blocked, name).toEqual(refused ? ["refused"] : []);
+      expect(reached, name).toBe(!refused && name.includes("answered") ? 1 : 0);
+      if (name.includes("answered"))
+        expect(answer, name).toBe(
+          refused
+            ? "HTTP/1.1 403 Forbidden"
+            : name.startsWith("CONNECT")
+              ? "HTTP/1.1 200 Connection Established"
+              : "hello",
+        );
+    }
   }, 30_000);
 
   it("an unrelated service on this machine gets nothing: other ports, other names, redirects and WebSockets; the preview's own reload socket works", async () => {
@@ -943,7 +981,8 @@ document.getElementById("go").addEventListener("click", () => {
         // Where the init script alone can't be relied on. Full Chromium doesn't pause an out-of-process srcdoc frame for
         // Playwright (waitingForDebugger: false), so the script misses that frame and races with a frame inside it: under
         // load the inner one often runs first. The nested vector with a URL is paused, and keeps the script tested on
-        // nested frames. The switches, and both guards together, are still held to zero on every vector.
+        // nested frames. The switches, and both guards together, are still held to zero on every vector,
+        // and both guards are measured five more times on these two.
         const initCantGuarantee = channel ? ["sandboxed srcdoc frame", "nested sandboxed frame"] : [];
         const page = (body) => `<!doctype html><title>rtc</title><div id="box">x</div>${body}`;
         const site = http.createServer((req, res) => {
@@ -964,16 +1003,16 @@ document.getElementById("go").addEventListener("click", () => {
           blockedWrites: new Set(),
         });
         // Packets per vector, one fresh context each, in one browser launched with `launch` and prepared by `guard`.
-        const measure = async (launch, guard) => {
+        const measure = async (launch, guard, only = names) => {
           const browser = await chromium.launch({ ...launch, ...(channel ? { channel } : {}) });
           const counts = {};
           try {
-            for (const [i, name] of names.entries()) {
+            for (const name of only) {
               const context = await browser.newContext();
               try {
                 if (guard) await guard(context);
                 const before = packets;
-                await (await context.newPage()).goto(`${base}/v/${i}`);
+                await (await context.newPage()).goto(`${base}/v/${names.indexOf(name)}`);
                 await new Promise((r) => setTimeout(r, 1500));
                 counts[name] = packets - before;
               } finally {
@@ -1000,6 +1039,10 @@ document.getElementById("go").addEventListener("click", () => {
             if (!initCantGuarantee.includes(name)) expect(init[name], `the init script alone, ${name}`).toBe(0);
           const both = await measure(qa.launchOptions(gate.server), qa.guardContext);
           for (const name of names) expect(both[name], `both guards, ${name}`).toBe(0);
+          for (let round = 1; initCantGuarantee.length && round <= 5; round++) {
+            const again = await measure(qa.launchOptions(gate.server), qa.guardContext, initCantGuarantee);
+            for (const name of initCantGuarantee) expect(again[name], `both guards, ${name}, repeat ${round}`).toBe(0);
+          }
 
           // Real runs, on the page and as an interactive mockup in the viewer's sandboxed srcdoc frame. The watched
           // Playwright shows runPlan launched with launchOptions and guarded every context before its first page.

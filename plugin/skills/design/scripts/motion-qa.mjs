@@ -212,7 +212,11 @@ export async function startGate({ decide, allowWrites = false, blocked, blockedW
       socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
       return;
     }
-    if (socket.destroyed) return;
+    // The client left while `decide` ran (a reset, or a plain close, which only ends the readable side): connect nowhere.
+    if (socket.destroyed || socket.readableEnded) {
+      socket.destroy();
+      return;
+    }
     up = hold(
       net.connect(Number(m[2]), d.host, () => {
         if (firstBytes) up.write(firstBytes);
