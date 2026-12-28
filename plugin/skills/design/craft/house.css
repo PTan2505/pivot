@@ -1,0 +1,621 @@
+/* PIVOT's house style for app screens (house.md). Copy it into the mockup, set --accent, then change what the client
+   needs. Light by default; data-theme="dark" on any element turns everything inside it dark. */
+:root,
+[data-theme="light"] {
+  --ground: #e9e9e6; /* the shell, behind everything */
+  --panel: #fafaf9; /* the page, a sheet set into the shell */
+  --tint: #f4f4f2; /* the strip of a list or a settings card */
+  --card: #ffffff;
+  --raised: #ffffff; /* the current item, the chosen piece of a track */
+  --sunken: #ececea; /* tracks, tabs, quiet buttons */
+  --hover: #f1f1ef;
+  --wash: rgb(20 20 18 / 0.07); /* the pointer over something with no ground of its own */
+  --ink: #141413;
+  --ink-2: #55554f; /* labels, secondary text */
+  --line: rgb(20 20 18 / 0.09);
+  --edge: #8a8a83; /* the outline of a field */
+  --solid: #141413; /* the primary action */
+  --on-solid: #ffffff;
+  --accent: #2b59d9; /* the one figure or bar that matters, links */
+  --good: #1a6b43;
+  --good-bg: #ddf1e5;
+  --warn: #7d5200;
+  --warn-bg: #faecc8;
+  --bad: #a8261c;
+  --bad-bg: #fbe2df;
+  --lift: 0 1px 2px rgb(20 20 18 / 0.05), 0 10px 24px -18px rgb(20 20 18 / 0.18);
+  --float: 0 2px 6px rgb(20 20 18 / 0.08), 0 24px 48px -16px rgb(20 20 18 / 0.28);
+}
+[data-theme="dark"] {
+  --ground: #0b0b0c;
+  --panel: #121214;
+  --tint: #161618;
+  --card: #1a1a1d;
+  --raised: #35353b;
+  --sunken: #232327;
+  --hover: #2a2a2f;
+  --wash: rgb(255 255 255 / 0.08);
+  --ink: #f4f4f1;
+  --ink-2: #a9a9a3;
+  --line: rgb(255 255 255 / 0.08);
+  --edge: #74747b;
+  --solid: #f4f4f1;
+  --on-solid: #141413;
+  --accent: #86a8ff;
+  --good: #7fdcab;
+  --good-bg: #173527;
+  --warn: #f2c667;
+  --warn-bg: #3a2d10;
+  --bad: #ff9c92;
+  --bad-bg: #42201d;
+  --lift: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --float: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 24px 48px -12px rgb(0 0 0 / 0.7);
+}
+:root {
+  --font: "Geist", "Inter Tight", "Inter", system-ui, sans-serif; /* embed one: a fallback is not the look */
+  --r-panel: 16px;
+  --r-card: 14px;
+  --r-field: 10px;
+  --r-item: 8px;
+  --r-press: 999px; /* what you press: a pill */
+  --ctl: 34px;
+  --gap: 12px;
+  --motion-fast: 140ms;
+  --motion-base: 260ms;
+  --motion-slow: 380ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* off at once, a long soft landing */
+  --ease-piece: cubic-bezier(0.3, 1.25, 0.5, 1); /* the sliding piece only: lands with a hair of give */
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+.app {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 100vh;
+  padding: 8px;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 14px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+.app :is(h1, h2, h3, p, dl, dd, ul, table) {
+  margin: 0;
+}
+.app :where(button, input) {
+  font: inherit;
+  color: inherit;
+}
+/* focus wears the primary action's colour, whatever the brand makes it */
+.app :focus-visible {
+  outline: 2px solid var(--solid);
+  outline-offset: 2px;
+}
+
+/* ---- type: medium weights, tight large sizes ---- */
+.app h1 {
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.app h2 {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.figure {
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* ---- the shell: a sidebar on the ground, the page as a sheet beside it ----
+   Dark sidebar, light page: data-theme="dark" on .app and data-theme="light" on .sheet. */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 232px;
+  padding: 6px 10px 6px 2px;
+  overflow: hidden;
+  transition: width var(--motion-slow) var(--ease-out);
+}
+.side.folded,
+.app:has(.fold input:checked) .side {
+  width: 48px;
+}
+.side .word {
+  white-space: nowrap;
+  transition: opacity var(--motion-fast);
+}
+.side.folded .word,
+.app:has(.fold input:checked) .side .word {
+  opacity: 0;
+}
+/* the raised piece is one element that slides to the current item (and in .seg to the chosen one) */
+.places,
+.seg {
+  position: relative;
+  isolation: isolate;
+  anchor-scope: --here;
+}
+.places {
+  display: grid;
+  gap: 2px;
+}
+.nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--r-item);
+  background: none;
+  color: var(--ink-2);
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast);
+}
+.nav:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+.nav[aria-current] {
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: var(--lift);
+}
+@supports (anchor-scope: --here) {
+  .places .nav[aria-current],
+  .seg button[aria-pressed="true"] {
+    anchor-name: --here;
+    background: none;
+    box-shadow: none;
+  }
+  .places::before,
+  .seg::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    position-anchor: --here;
+    top: anchor(top);
+    height: anchor-size(height);
+    border-radius: var(--r-item);
+    background: var(--raised);
+    box-shadow: var(--lift);
+  }
+  .places::before {
+    left: 0;
+    right: 0;
+    transition: top var(--motion-slow) var(--ease-piece);
+  }
+  .seg::before {
+    left: anchor(left);
+    width: anchor-size(width);
+    border-radius: var(--r-press);
+    transition:
+      left var(--motion-slow) var(--ease-piece),
+      width var(--motion-slow) var(--ease-out);
+  }
+}
+.nav.sub {
+  padding-left: 37px;
+}
+/* pages under a place: .nest holds the place, a .twist to open it and its .kids (add .is when open). Where there is no
+   room under it (a rail, a bar, a folded sidebar) the same pages open in a .fly menu beside it */
+.nest {
+  position: relative;
+  min-width: 0;
+}
+.nest > .nav {
+  width: 100%;
+  padding-right: 36px;
+}
+.twist {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--r-item);
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.twist:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+.twist svg {
+  width: 15px;
+  height: 15px;
+  transform: rotate(-90deg);
+  transition: transform var(--motion-slow) var(--ease-out);
+}
+.nest.is > .twist svg {
+  transform: none;
+}
+.kids {
+  display: grid;
+  grid-template: 0fr / minmax(0, 1fr);
+  opacity: 0;
+  transition:
+    grid-template-rows var(--motion-slow) var(--ease-out),
+    opacity var(--motion-base);
+}
+.nest.is > .kids {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.kids > div {
+  display: grid;
+  gap: 2px;
+  min-height: 0;
+  overflow: hidden;
+}
+.side.folded .kids {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.side.folded .twist {
+  visibility: hidden;
+}
+.nav svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.nav .count {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.side .group {
+  margin: 16px 9px 4px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.side .foot {
+  margin-top: auto;
+}
+.sheet {
+  min-width: 0;
+  padding: 20px 24px 28px;
+  border-radius: var(--r-panel);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.row > .push {
+  margin-left: auto;
+}
+
+/* ---- controls: pills you press ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: var(--ctl);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-press);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--lift);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast),
+    transform var(--motion-fast) var(--ease-out);
+}
+.btn:hover {
+  background: var(--hover);
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btn.primary {
+  background: var(--solid);
+  color: var(--on-solid);
+  box-shadow: none;
+}
+.btn.primary:hover {
+  background: color-mix(in srgb, var(--solid) 86%, var(--panel));
+}
+.btn.quiet {
+  background: transparent;
+  box-shadow: none;
+}
+.btn.quiet:hover {
+  background: var(--wash);
+}
+.btn.icon {
+  width: var(--ctl);
+  padding: 0;
+}
+.btn svg {
+  width: 17px;
+  height: 17px;
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--ctl);
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-field);
+  background: var(--card);
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+.field:focus-within {
+  border-color: var(--solid);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--solid) 16%, transparent);
+}
+/* the box shows the focus, so the input inside draws no second line */
+.app .field input,
+.field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+}
+.field input::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+/* one track, one raised piece that slides */
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--r-press);
+  background: var(--sunken);
+}
+.seg button {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-press);
+  background: none;
+  color: var(--ink-2);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color var(--motion-fast),
+    background-color var(--motion-fast);
+}
+.seg button:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+.seg button[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: var(--lift);
+}
+/* a pill that isn't pressed is only for a change or a state */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--r-press);
+  background: var(--sunken);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.chip.good {
+  background: var(--good-bg);
+  color: var(--good);
+}
+.chip.warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.chip.bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+/* ---- cards: one grid, one gap ---- */
+.grid {
+  display: grid;
+  gap: var(--gap);
+}
+.card {
+  min-width: 0;
+  padding: 16px 18px;
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--lift);
+}
+
+/* ---- a list: its tabs, search and filters are the head of the same card ---- */
+.list {
+  --edge-x: 20px; /* search, first column and count start on one line */
+  min-width: 0;
+  border-radius: var(--r-card);
+  background: var(--tint);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.list-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px var(--edge-x);
+}
+.list-body {
+  overflow-x: auto;
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--lift);
+}
+.list-foot {
+  padding: 12px var(--edge-x);
+}
+
+/* ---- settings: one question per card, its help and its Save in the strip below ---- */
+.setting {
+  overflow: hidden;
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--lift);
+}
+.setting > div {
+  padding: 18px 20px;
+}
+.setting > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--tint);
+}
+.setting.danger > footer {
+  background: var(--bad-bg);
+}
+
+/* ---- tables ---- */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-align: left;
+}
+.table td {
+  height: 48px;
+  padding: 0 14px;
+  border-top: 1px solid var(--line);
+}
+.table tbody tr {
+  transition: background-color var(--motion-fast);
+}
+.table tbody tr:hover {
+  background: var(--hover);
+}
+.table :is(th, td):first-child {
+  padding-left: var(--edge-x, 20px);
+}
+.table :is(th, td):last-child {
+  padding-right: var(--edge-x, 20px);
+}
+.table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- bars: grey, except the one that matters ---- */
+.bars {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: 10px;
+  height: 190px;
+}
+.bars i {
+  display: block;
+  --h: 50%; /* set on each bar */
+  height: var(--h);
+  border-radius: 10px;
+  background: var(--sunken);
+  transition: background-color var(--motion-base);
+}
+.bars i.on {
+  background: var(--accent);
+}
+
+/* ---- what floats ---- */
+.float {
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow:
+    var(--float),
+    0 0 0 1px var(--line);
+}
+
+@media (max-width: 900px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+  }
+  .side {
+    display: none; /* a drawer, opened from the header */
+  }
+  .sheet {
+    padding: 16px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .app :is(.btn, .field, .seg button) {
+    height: 44px;
+  }
+  .btn.icon {
+    width: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app *,
+  .app *::before,
+  .app *::after {
+    transition-property: background-color, color, opacity, border-color !important;
+    transition-duration: 120ms !important;
+    animation: none !important;
+  }
+}

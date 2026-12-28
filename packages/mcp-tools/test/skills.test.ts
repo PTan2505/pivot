@@ -906,13 +906,16 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
   const app = read("plugin/skills/design/craft/app.md");
   const motionCraft = read("plugin/skills/design/craft/motion.md");
   const look = read("plugin/skills/design/craft/look.md");
+  const house = read("plugin/skills/design/craft/house.md");
+  const houseCss = read("plugin/skills/design/craft/house.css");
   const reviewer = read("plugin/agents/reviewer.md");
   const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
 
   it("stay short: rules nobody reads don't help", () => {
     expect(words(core)).toBeLessThanOrEqual(1050);
     expect(words(app)).toBeLessThanOrEqual(1700);
-    expect(words(look)).toBeLessThanOrEqual(600);
+    expect(words(look)).toBeLessThanOrEqual(650);
+    expect(words(house)).toBeLessThanOrEqual(700);
     expect(words(motionCraft)).toBeLessThanOrEqual(900);
   });
 
@@ -934,6 +937,86 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
     expect(look).toContain("not a go-ahead to build: save a `major_change` brief");
     expect(look).toContain("`designSystemChange`");
     expect(look).toContain("A project that has a system skips this file.");
+  });
+
+  it("with no design system a look starts from the house style, and the client's words and brand win", () => {
+    const consoleSkill = read("plugin/skills/console/SKILL.md");
+    for (const t of [look, consoleSkill, read("plugin/skills/design-system/SKILL.md")])
+      expect(t).toContain("house.md)");
+    expect(house).toContain("The user's own words come first, then the project's `DESIGN.md`, screens and brand");
+    expect(look).toContain("unless the client's own words or brand ask for another");
+    expect(house).toContain("Copy no reference");
+    expect(d).toContain("`craft/house.md` when the look starts from it");
+  });
+
+  it("each house style is whole: both themes name the same roles and their text is readable", () => {
+    const styles = { quiet: "", big: "big-figures", ruled: "ruled", warm: "warm" };
+    for (const [style, file] of Object.entries(styles)) {
+      const own = file ? read(`plugin/skills/design/craft/styles/${file}.css`) : houseCss;
+      if (file) expect(house).toContain(`(styles/${file}.css)`);
+      const block = (css: string, sel: string) => css.slice(css.indexOf(sel), css.indexOf("}", css.indexOf(sel)));
+      const vars = (css: string, sel: string) =>
+        Object.fromEntries([...block(css, sel).matchAll(/(--[\w-]+): ([^;]+);/g)].map((m) => [m[1], m[2]]));
+      const light = { ...vars(houseCss, '[data-theme="light"]'), ...vars(own, '[data-theme="light"]') };
+      const dark = { ...vars(houseCss, '[data-theme="dark"]'), ...vars(own, '[data-theme="dark"]') };
+      expect(Object.keys(vars(own, '[data-theme="dark"]')).sort(), style).toEqual(
+        Object.keys(vars(own, '[data-theme="light"]')).sort(),
+      );
+      const lum = (hex: string) => {
+        const [r, g, b] = [1, 3, 5]
+          .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+          .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const contrast = (a: string, b: string) => {
+        const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+        return (x + 0.05) / (y + 0.05);
+      };
+      for (const [name, t] of Object.entries({ light, dark })) {
+        const at = `${style}, ${name}`;
+        for (const ground of ["--ground", "--panel", "--tint", "--card", "--sunken", "--hover"])
+          for (const ink of ["--ink", "--ink-2"])
+            expect(contrast(t[ink], t[ground]), `${at}: ${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+        for (const [ink, ground] of [
+          ["--ink", "--raised"],
+          ["--on-solid", "--solid"],
+          ["--accent", "--card"],
+          ["--good", "--good-bg"],
+          ["--warn", "--warn-bg"],
+          ["--bad", "--bad-bg"],
+        ])
+          expect(contrast(t[ink], t[ground]), `${at}: ${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+        if (t["--on-solid-2"])
+          expect(contrast(t["--on-solid-2"], t["--solid"]), `${at}: quiet text on solid`).toBeGreaterThanOrEqual(4.5);
+        if (t["--rail"]) {
+          expect(contrast(t["--on-rail"], t["--rail"]), `${at}: the rail`).toBeGreaterThanOrEqual(4.5);
+          for (const tone of [1, 2, 3, 4])
+            expect(contrast(t["--ink-2"], t[`--tone-${tone}`]), `${at}: tone ${tone}`).toBeGreaterThanOrEqual(4.5);
+        }
+        for (const edge of ["--edge", "--solid"])
+          expect(contrast(t[edge], t["--card"]), `${at}: a field's ${edge}`).toBeGreaterThanOrEqual(3);
+      }
+      const all = houseCss + own;
+      const used = new Set([...own.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
+      for (const u of used) expect(all, `${style}: ${u}`).toContain(`${u}:`);
+    }
+    // focus follows the primary action, not the accent
+    for (const sel of [".app :focus-visible {", ".field:focus-within {"]) {
+      const rule = houseCss.slice(houseCss.indexOf(sel), houseCss.indexOf("}", houseCss.indexOf(sel)));
+      expect(rule).toContain("var(--solid)");
+      expect(rule).not.toContain("var(--accent)");
+    }
+    expect(core).toContain("takes **the primary action's colour,** never a default blue");
+    // a <button> in the menu keeps the menu's grey: the reset must not outweigh .nav
+    expect(houseCss).toContain(".app :where(button, input) {");
+  });
+
+  it("a look round shows different styles, not one style in other colours", () => {
+    for (const name of ["Quiet", "Big figures", "Ruled", "Warm"]) {
+      expect(house).toContain(`| **${name}**`);
+      expect(look).toContain(name);
+    }
+    expect(look).toContain("**Never the same style twice,**");
   });
 
   it("the shell folds, the spare width is shared and a date opens a calendar", () => {

@@ -6,10 +6,10 @@ For a product that has no design system yet: no `DESIGN.md`, no brand guide, no 
 
 Round 1 is the look, not the screens. Two or three versions (one when the user said so), each a static file of two pages:
 
-1. **The busiest screen,** in its real shell, with a believable day's data. The same screen, the same content and the same layout in every version, so that only the look differs.
+1. **The busiest screen,** in its real shell, with a believable day's data. The same screen and the same content in every version, laid out as its style does.
 2. **The sheet:** the grounds and colours with their roles and contrast, the type scale in real words, spacing, corners, icons, and each shared part in all its states: buttons, field, select with its list open, calendar open, tabs, badges, a table row (rest, hover, selected), menu, dialog, toast, the sidebar open and folded.
 
-**The versions differ in character:** typeface, ground, density, corners, how the navigation sits, where colour appears. Never one look in three accent colours. Give each a name and its because, from this client: who sits in front of it, for how long, in what light, and what the trade already looks like. When the user picked references, take values from them (`get_reference` gives a captured page's real fonts and colours); with none, from the trade itself.
+**Each version is another of the house styles** ([house.md](house.md): Quiet, Big figures, Ruled, Warm), the two or three that fit this client best, unless the client's own words or brand ask for another. Start from its stylesheet, then make it this client's: accent, typeface, the thing to remember. **Never the same style twice,** and never one look in three accent colours. Give each a name and its because, from this client: who sits in front of it, for how long, in what light, and what the trade already looks like. When the user picked references, take values from them (`get_reference` gives a captured page's real fonts and colours); with none, from the trade itself.
 
 **Tell the user what this round is for:** "Pick the look here, in the chat or with Send to Claude. Approve comes later, with the screens." If they press Approve anyway, that is their pick, not a go-ahead to build: save a `major_change` brief that says so, which reopens the session, and go on to the screens.
 
