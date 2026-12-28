@@ -73,11 +73,11 @@ For each question the screen answers, pick the form that answers it fastest, bef
 
 ## Dashboards and charts
 
-- **What needs a decision comes first,** then what changed, then totals. Setup guides fold away, and leave when done.
-- **It fills the window it opens in:** the main chart takes the spare height. No card stretches around nothing: show its last weeks as small bars.
+- **What needs a decision comes first,** then what changed, then totals. Setup guides leave when done.
+- **A page of fixed pieces fills the window:** a dashboard, a schedule, a map, one item with its panels. Its rows share the full height at every desktop size, most of it the main picture's, and side columns end on one line; on a low window it scrolls instead of squeezing. Only a list that grows with its data may end early. No card stretches around nothing: show more in it, such as its last weeks.
 - Each figure says what it counts, over which period, compared with what, and leads to the list behind it.
 - **A chart needs a question.** Change over time: a line. Comparing things: bars. Parts of a whole, five at most: a stacked bar. No question: a number, or nothing.
-- Label axes and units; put values on the chart when there are few.
+- Label axes and units.
 - **What is drawn is true to the pixel.** Take two marks and check them against their numbers: a bar for "late" stops at now, not at the end of today; the same moment sits at the same place in the header, the bar and the line; a curve reaches its last value, so add the end point after sampling; what is over looks different from what is planned.
 - **Pieces that touch are one shape:** only the outer ends are round. The line for "now" lies above the bars.
 - Six cards of the same size mean nobody chose. Give the lead more room.
