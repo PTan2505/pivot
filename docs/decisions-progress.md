@@ -2,6 +2,138 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## A house style for app screens (2026-12-28)
+
+- Status: Built on `feat/house-style`. Plugin 0.18.0.
+- **The same console again, with 0.17.0:** the look round ran as written: three clearly different looks on one screen, each with a sheet of the parts, four references from the library and none from the web, eight findings by the reviewer, all fixed. The round took about 18 minutes of work and 94,000 output tokens. The full screens, folding and calendar were not drawn yet, so those rules are still unproven.
+- **The owner's verdict:** good and consistent, but each look is a different taste. They asked for a skill that designs the way they like, and sent eight dashboards and sidebars. This replaces the earlier answer (2026-12-27) that the skills shouldn't follow the owner's taste.
+- **What the eight have in common:** hardly any colour, three grounds, large light figures with a small change chip, pills for what is pressed, one card or chart that leads, hatched bars with one solid, an icon rail or a quiet sidebar with a raised current item, light and dark as equals.
+- **Then they picked, from 22 more:** the motion of nine live components, the look and layout of two app screens, the layout of a third. That changed the first draft: smaller type and radii, hairlines on cards, a black sidebar as a second face, a list as one card with its filters in the head, settings as cards with their own Save. The turned-over lead card and the hatched bars are gone.
+- **Motion, measured on the nine:** they set off within a frame or two, cover half the way in 20 to 110 ms and land softly after 130 to 330 ms, some with a slight give. `house.css` has these times (140, 260, 380 ms) and curves; `craft/motion.md` now lets a filter's rows close up and a chart bend to a new period.
+- **Now:** `craft/house.md` says it and `craft/house.css` holds it, written for PIVOT and copied from none of them. An interactive sample console (overview, list, settings, dialog, in three faces) passes the mockup check. A test keeps both themes on the same roles and every text at 4.5:1.
+- **The owner on the interactive sample:** beautiful. One change: a focused field had a blue border whatever the primary colour was. Focus now takes the primary action's colour, in `house.css` and as a rule in `craft/core.md`. Looking at it also showed a second line inside the field: `double-focus` only knew inputs that draw their own border, and now also reads a bare input inside a bordered box.
+- **A bigger hole behind it:** the check measured a new screen 80 ms after the press. A page that fades out before the next comes in was measured empty, and the page after it was taken for one already seen, so on such a console only the first page was really checked. It now waits until the screen stands still (half a second at most), reads fields on every screen it opens, and clears its marks from pages that have gone. On the sample it went from 18 presses to 27.
+- **A false alarm fixed on the way:** `mockup-check.mjs` read hover before it had arrived on pages whose reduced-motion rule keeps colours easing with `!important`, which is what `motion.md` asks for, and reported `no-hover`. Its own freeze now wins.
+- **Four styles, not one (the owner, the same day):** they like too many different things for one style. `craft/house.md` now holds Quiet, Big figures (the first draft, from the eight dashboards) and Ruled (from the three sidebars among them). Both kept. Then Warm, for shops and counters: it opens with three jobs and the people waiting, not with figures. One set of parts and one motion, dressed four ways. The sample exists in all four, light and dark, with a page of parts: drop-down, calendar, drawer, dialog, toast. It stays with the owner, not in this repo: MIT would let anyone resell it.
+- **Four sample projects, one per style** (the owner's, kept out of the repository): customer support, a café chain, a stockroom and a clinic. Nine kinds of page each, from an inbox and a drag-and-drop board to a rota, a what-if, a bay map, an order in steps, a day calendar and a bill. All four are drawn from one kit of parts.
+- **What the owner asked for while they were made:** the client's logo at the head of every navigation, and pages under a place in every style, not only Ruled. The place keeps its pages under it in a sidebar and shows them as a menu beside a rail, a bar or a folded sidebar. Both are rules in `craft/house.md`; `house.css` has the parts (`.nest`).
+- **What only use found:** walking every flow with real clicks and keys showed four faults no picture or measurement had: a search that lost the caret after one letter, text areas that couldn't be pressed, a dialog under the drawer that opened it, and a folded sidebar scrolled past its own icons.
+- **The owner on the four projects,** four faults: a table too close to its card's edge, a dashboard that left the rest of a tall window empty, a half-ticked box whose dash sat at its edge, and a page of bills with nothing in its right third. A fifth stood in their picture: titles 18px off their figures, pushed by a hidden sort arrow. `craft/app.md` now has a line for the table's edge and titles, and one for filling the window. The check has `title-off-column` (an error) and `tight-table` (a warning); both speak on the version the owner saw. On 98 past mockups they spoke in two and three.
+- A false `flash` fixed: another page that names some of the same things is a new page, not a list drawn again.
+- Three more false alarms fixed: a drawn drop-down named by its label (`name-differs`), the arrows of an open calendar (`no-date-picker`), and text on a marker drawn by `::before`, which was measured against the bar under it (`contrast`, `invisible-text`).
+- It is a default, not a rule: the user's words, DESIGN.md and the brand win.
+- Not proven yet: no agent has designed with it.
+- npm: no release. SPEC #54 updated.
+
+## The look first, and a shell worth using every day (2026-12-27)
+
+- Status: Built on `feat/console-look-and-shell`. Plugin 0.17.0.
+- **Trial:** a console from an empty project, with the released plugin (0.16.0) and the owner's real PIVOT, from one plain sentence that named no skill. It chose `pivot:console` by itself, asked six questions in two dialogs, proposed nine references, wrote screen contracts, passed its own check, sent the reviewer and saved two directions: 39 minutes, about 165,000 output tokens.
+- **The owner's verdict:** motion and functions fine, the first direction clearer. Five faults: table columns too wide or too tight, no step for the design system and a look that isn't beautiful, a sidebar and top bar without care (no folding, little motion), no date picker.
+- **Why they got through:** the rules said "set widths" and nothing about the spare room; told the agent to propose "one calm direction", so the look was a text draft that came last; said where navigation goes and nothing about its quality; and never mentioned dates.
+- **Now:** `craft/look.md`, a look round before the screens; rules for folding, column widths and dates in `craft/app.md`; the reviewer asks about each. Three measurements: `uneven-columns` and `no-date-picker` are errors, `sidebar-fixed` a warning: it also spoke in 16 past sessions, and a redesign inside an existing shell rarely gets to change it. On 133 past mockups `uneven-columns` spoke in three sessions.
+- **References, the owner's rule:** the trial proposed three marketing pages among five layouts for a console, and found them on the web, since real app screens sit behind a login. The skills now search only the library, keep only the right kind of screen, propose at most six and say when there is none. `propose_references` refuses a marketing page for an app screen unless the user named it. The Reference sources question is gone. The catalogs, the 21st.dev hook and `search_external` still work; the skills no longer start them.
+- Not proven yet: no agent has run the look round, or a design with no references.
+- npm: no release. SPEC #54 updated.
+
+## Component previews sit in the middle of the view (2026-12-27)
+
+- Status: Built on `fix/component-preview-centred`.
+- **Fault:** only a component saved without a demo was centred. A demo that renders a narrow component and nothing around it stood in the top left corner, while 21st's own picture of it is centred.
+- **Fix:** `packages/core/src/preview-centre.ts` puts a component's content in the middle, both ways. Builds include it, so covers, recordings and the fidelity check's picture are centred; the preview server adds it to previews built before, so none needs a rebuild to be shown centred. Full-width sections and page layouts keep their size, and anything bigger than the view starts at its top left. Saved designs are left alone.
+- Tests: `preview-centre.test.ts` measures it in Chromium (narrow, wrapped, full-width, page-like and oversized demos). The six previews in the owner's library were measured read-only at 1180 and 375px.
+- Cloud builds need `builder setup` run again for their pictures to be centred (`builder/build.mjs` changed). `pivot-studio` 0.12.3; SPEC §21 and DESIGN.md updated.
+
+## Tests run on GitHub, not on push (2026-12-27)
+
+- Status: Done (#222). The `tests` check is required to merge into `dev` and `main`.
+- **Why:** pre-push ran every test, about ten minutes, and failed when the machine slept or was busy. GitHub's own workflow ran only the version check and, into `main`, the CLI's tests, so nothing else stood between a mistake and a release.
+- **Now:** `.github/workflows/tests.yml` runs the format check, types, lint and all tests on every pull request into `dev` or `main`, core in three parts; one `tests` job says whether everything passed. Pre-push keeps types and lint.
+- No behaviour of PIVOT changes, so SPEC stays as it is. npm: no release. Plugin: no change.
+
+## A second console from scratch, and what it taught the rules (2026-12-27)
+
+- Status: Built on `feat/craft-round-two`. Plugin 0.16.0.
+- **The owner's verdict on round 2:** no finish corrections (the criteria allowed three), but the look isn't to their taste. The run had no references and made one direction, so nothing in it could have known that taste: the rules cover finish, not preference.
+- **Trial:** a coffee roastery's console, five screens, two roles, thirteen criteria written down before the run, nothing touched by hand before judging. 40 minutes and about 162,000 tokens (the first console took 37 minutes and about 340,000). It took six check passes; the skill allows three.
+- **Held:** no open check error, every task done by hand, both roles right, 12 of 12 kinds of motion, stock figures and bars agree. None of the seven corrections the owner made on the first console came back.
+- **Failed three of thirteen** (accessibility, phone, drawings true to their numbers), with five faults:
+  - a note vanished from its field when a reason was picked, though it was saved: new error `typed-lost`;
+  - on a phone a warning ran into the next column: new error `text-touches`;
+  - a button's spoken name left out the name it shows: new error `name-differs`;
+  - a button 4px from its card's edge: new warning `crowds-edge`;
+  - a curve stopped 4px before its last value, because sampling skipped the end: a rule in `app.md`, not measured.
+- **False alarms, on 47 older mockups:** `text-touches` found 6 places; the ones looked at were real. `crowds-edge` was wrong for most of its first finds; after narrowing it still has 2 doubtful ones, so it only asks for a look. `name-differs` and `typed-lost` found none there (those mockups don't run).
+- `name-differs` also finds one on the first console, which had passed.
+- A second round of the console with the five fixed passes the criteria a machine can judge. Not judged closely: whether any part is drawn two ways.
+
+## Cloud builds failed with the R2 keys set (2026-12-27)
+
+- Status: Released in 0.12.2. Two components that had failed then built through the real R2 and builder.
+- **Fault:** a component's preview build stopped with "add the R2 keys to .env" while PIVOT was using R2. The production build holds two copies of `storage.ts` that share one cached store, and the cloud build checked it with `instanceof R2Store`, which is false when the other copy made it. Which copy comes first depends on what is opened first, so it came and went.
+- **Fix:** the check reads the store's `kind`. A PIVOT that really keeps its files on this machine still gets the message.
+- Tests: a build through a store made by a second copy of the module (fails with the old check), and the message without R2 keys.
+- No behaviour changed, so SPEC stays as it is. `pivot-studio` 0.12.2.
+
+## Skills by job, and the console skill: Phase 2b, wave 1 (2026-12-27)
+
+The owner asked for separate skills by job that can be called alone and combined by kind of site, and pointed out that console sessions had no motion.
+
+- Status: Built on `feat/pivot-craft-rules`, together with step 1 below; the trial of a whole console is still open.
+- **Motion was off by PIVOT's own rule:** app screens defaulted to none, and 28 of 45 app sessions had none. They now default to the everyday set (`craft/motion.md`), with no motion skill needed; the check has two new errors, `no-motion` and `no-reduced-motion`.
+- **New skills:** `pivot:review`, `pivot:animate`, `pivot:polish`, `pivot:flow` (334 to 421 words each, one shared method in `craft/jobs.md`) and `pivot:console`. Descriptions stay under 60 words, since every session loads them.
+- **The check measures running pages** on this machine, looking only. Tried on four pages of a scratch PIVOT.
+- **Hover findings were wrong when the box around a control reacts** (a pill around a link). Fixed; checked with a real pointer on 47 older mockups: 186 of 191 right.
+- **Trial 1, a whole console from scratch** (a rental business, five screens, two roles; criteria written down before the run): one interactive version in 37 minutes. No open check error, every task done by hand, both roles right, 12 of 12 kinds of motion running, reduced motion respected, no sideways scroll at 390px. Failed: one serious axe finding (a malformed list).
+- **Trial 2, the job skills on faults planted in a copy of it** (5 of finish, 5 of flow, 5 of motion; the agents weren't told): `flow` 5 of 5, `animate` 5 of 5, `polish` 5 of 5, `review` 15 of 15 in its ten findings. `animate` and `polish` also fixed theirs, confirmed by measuring the files again. 4 to 12 minutes each. The faults were clear ones: this shows the skills look where they should, not that they find everything.
+- **What the job skills found that trial 1's judging missed,** all confirmed on the original: at 1280px a detail panel left 9px for the customer's name; a click beside a half-filled drawer dropped the note; a double press recorded a return twice. So:
+  - the check has a 1280px width, walks interactive versions there, measures each screen as it opens, and has a `cut-short` rule;
+  - `app.md` covers panels beside lists, typed words and double presses; `pivot:console` has the agent break its own prototype before the user sees it.
+- A second round with these fixed passed every criterion a machine can judge.
+- **The owner's corrections on it: three, the most the criteria allowed.** The focus ring drew a second line around fields; closing the detail panel left the list waiting and then jumping from 719 to 1167px in one frame; selects opened the system's own list. The rules said nothing about any of them. Now `core.md`, `app.md` and `motion.md` do, and the check finds all three on the version the owner saw (`double-focus`, `layout-jump`, `system-list`), plus `stretched`, after a mistake made while fixing them. A third round has them fixed.
+- **Two more corrections on the third round:** a bar with a notch where two pieces met, running past "today" for something that is late until now; and coloured stripes down the left of selected items, a tell of generated work. New checks `rounded-join` and `side-stripe`; `core.md` lists what gives a generated page away; `app.md` and the reviewer check drawings against their numbers, which no script can. On 47 older mockups the stripe rule finds five real ones. Counted over all rounds the owner sent back seven things, above the three the criteria allow: the rules, not the first result, are what this trial bought.
+- **A sixth, made by the third round's own fix:** after the panel closed, the table was drawn again and its last columns blinked. Opening and closing now touch the panel and one row. New check `flash`, which finds it on that version and on none of three others; `motion.md` says that what didn't change isn't drawn again.
+- **A seventh:** the page's main button lost its colour whenever a detail panel opened, to keep to "one primary action per screen". The owner chose to keep it filled. The rule now lets a panel have its own main button, and says that a button never changes its look because something else opened. New check `button-recolours`.
+- **Slips made while fixing by hand** (a dropdown stretched across the page, an explanation in the colour of an error): seen in the screenshots, not by the check at first. The first is now a rule (`stretched`).
+- **Asked for by the owner:** a design-system skill (`pivot:design-system`), and the rule that a part used twice is a shared component (`craft/components.md`).
+- Checks run and results: mcp-tools 446 tests pass; typecheck, lint, Prettier and `pnpm plugin:validate` pass. Core, CLI and extension code is unchanged.
+- Next step: the owner's corrections on the console, then a release, then tokens and time.
+
+## PIVOT's craft rules, Phase 2, step 1 (2026-12-27)
+
+[pivot-skills-plan.md](pivot-skills-plan.md), Phase 2.
+
+- Status: Written, wired in and compared on `feat/pivot-craft-rules`. PIVOT's rules won one pair and tied the other, so they become the recommended choice for app screens.
+- What it adds: `craft/core.md` (every surface) and `craft/app.md` (app screens), the screen contract in the brief, the `pivot:reviewer` agent, and `pivot:craft` as the recommended choice for app screens.
+- Order changed from the plan: shortening `SKILL.md` and `specialists.md` waits until after the comparison. Doing both at once wouldn't show which one made a round better or worse.
+- Sources: UI UX Pro Max and Emil Kowalski's skills (MIT), Impeccable (Apache 2.0), rewritten in PIVOT's words; `plugin/THIRD_PARTY_NOTICES.md`. Taste is not used here: its measuring idea was considered for Phase 1, whose script is PIVOT's own code.
+- Files changed: `plugin/skills/design/craft/`, `plugin/agents/reviewer.md`, `plugin/THIRD_PARTY_NOTICES.md`, `plugin/licenses/`, both skills and `specialists.md`, tests, SPEC #53. Plugin 0.15.0; npm: no release.
+- Checks run and results: mcp-tools 435 tests pass (6 new); typecheck, lint, Prettier and `pnpm plugin:validate` pass. Core, CLI and extension code is unchanged.
+- **Blind comparison (2026-12-27):** two past app-screen briefs whose feedback hadn't shaped the rules, each designed once with plugin 0.14.0's rules and once with these: same request, references, project code (from before the original redesign) and instructions, and the mockup check on both sides. The order was shuffled by a script and shown to the owner after they judged.
+  - An existing queue page, redesigned: **tie**. A new list page: **PIVOT's rules preferred**. No loss.
+  - Limits: two briefs, one version each. The preferred version was the only interactive one (the new rules ask for one when there is a flow), and its badge could be seen, so it may owe part of its win to that. The owner named one correction, on a page both versions share, so the plan's "fewer corrections" is not shown yet.
+  - **What the owner sent back:** a page whose content hugged the left (32px free on one side, 104px on the other). The check had said so on both sides, as something to look at, and both agents kept it as the app's own width limit. It is now an error for the frame that holds the page (`page-off-centre`), so keeping it needs a reason the owner reads; `core.md` says an inherited limit is no excuse on a new screen. A date cut off in its field on phones, seen in the same screenshots, is an error now too. On the 47 older mockups the first rule adds 6 errors.
+  - Cost of the new rules: 1.36 times the output tokens, 1.38 times the new input and 1.59 times the cached input; 11 and 25 minutes against 10 and 8. Both reviewers found 8 things to fix, all fixed before the round was ready.
+- Next step: count corrections on the next real app sessions, then shorten `SKILL.md` and `specialists.md`.
+
+## Mockup check, Phase 1 of PIVOT's own design skills (2026-12-27)
+
+[pivot-skills-plan.md](pivot-skills-plan.md), approved by the owner on 2026-12-27.
+
+- Status: Done (branch `feat/mockup-check`). The owner saw the numbers below, then asked for it to be wired in.
+- Existing functionality reused: PIVOT's Chromium, the network gate and the WebRTC guards of `motion-qa.mjs`; the page bar of `multi-page.html`.
+- Files changed: `plugin/skills/design/scripts/mockup-check.mjs` and `mockup-probe.mjs` (new), `packages/mcp-tools/src/mockup-report.ts` (new) and `write-tools.ts`, `apps/mcp/src/http-source.ts`, `plugin/server/server.js` rebuilt; `pivot:design` §7, its feedback guide and `pivot:redesign`; `mockup-check.test.mjs` and `mockup-report.test.ts` (new); SPEC #52, the plan, `CLAUDE.md`. Plugin 0.14.0; npm: no release (plugin only).
+- What it does: opens a version at 1800, 1440, 834 and 390px, on every page; measures fit, alignment, gaps, borders, radius, contrast; forces hover and focus on each kind of control; in an interactive version presses every distinct control and measures each screen, menu and dialog that opens.
+- Against past corrections: 15 corrections on app screens that a machine could measure were listed before the script was written. The first version found 5; after widening the screen to 1800px, walking the interactive screens and fixing rules it finds 11 (73%, the bar was 60%). The rules were improved knowing these 15, and 11 of them come from one session, so the figure is optimistic; new sessions are the real test.
+- False errors: on 47 first-round versions from sessions not used above, 7.7 errors per version, about 0.8 of them wrong (the bar was 2). Checked by eye on a random sample of 30, after which the two rules that caused most of the wrong ones were tightened; the "no hover" errors were checked with a real pointer (186 of 195 confirmed).
+- Time: under 1 second for a static version, about 26 (at most 40) for an interactive one.
+- Not found: "more space here", a button that opens the wrong thing, a richer hover, a bolder heading. These stay with the reviewer (Phase 2) and the owner.
+- Checks run and results: core 401, mcp-tools 429 (10 new) and cli 22 tests pass; typecheck, lint, Prettier and `pnpm plugin:validate` pass; the MCP bundle is rebuilt.
+- Found on the way: PIVOT's own controls that combine `outline-none` with `focus-visible:outline-2` draw no focus ring (Tailwind 4 keeps the outline style at none), in 16 files. Not fixed here.
+- Wired in: `save_design_mockups` refuses the round when a version has no current report or an open error, and says which command to run; the skills check, fix and look before every save.
+- Manual verification: on a scratch PIVOT through the bundled server, a past mockup was refused unchecked, refused with open errors, saved once each error had a reason, and refused again after an edit.
+- Next step: Phase 2, PIVOT's own rules for app screens.
+
 ## Polling no longer keeps the database awake (2026-12-24)
 
 The owner's Neon project ran out of its monthly quota (HTTP 402 on every query, so PIVOT answered 500). The session page asks PIVOT for the session every 5 seconds and for its preview's state every 2, and the agent's watcher asks every 4 for up to 4 hours; each request read the database, and after an approval the approved version's HTML too. Neon never got the 5 idle minutes after which it suspends.

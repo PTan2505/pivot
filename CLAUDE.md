@@ -6,10 +6,11 @@ Personal UI/UX resource library: pnpm monorepo with `apps/web` (Next.js 16 app +
 
 The reference-first plan ([docs/reference-first-plan.md](docs/reference-first-plan.md)) is done. Work now follows [docs/decisions-plan.md](docs/decisions-plan.md), which implements the approved decisions in [docs/PIVOT_DECISIONS.md](docs/PIVOT_DECISIONS.md): Part A (the `pivot:design` skill, MCP and the design workflow) and Part B (capture, the extension and the library).
 
-- In scope: references, sources, collections, search and filters, capture, the extension, MCP, the Claude Code plugin (`plugin/`) and its `pivot:design` and `pivot:redesign` skills. Skill packs, prompts, snippets, rules and checklists are frozen: keep them working, don't extend them.
+- In scope: references, sources, collections, search and filters, capture, the extension, MCP, the Claude Code plugin (`plugin/`) and its `pivot:*` skills. Skill packs, prompts, snippets, rules and checklists are frozen: keep them working, don't extend them.
 - Go phase by phase: audit → gaps → implement → test → report. Tick a decision as it is verified, not when it's written.
 - Also approved (2026-11-20): [docs/mockup-feedback-plan.md](docs/mockup-feedback-plan.md), feedback and pins on mockups in PIVOT, and a DESIGN.md drafted for projects that have none. Its phases are logged in that file.
 - Also approved (2026-12-13): [docs/design-quality-plan.md](docs/design-quality-plan.md): type, copy and icon rules, a reference's style read at capture, Canvas UI in `search_external`, a `copy` role in the skill stack, earlier project decisions in a new session, and tweaks on mockups. Its phases are logged in that file.
+- Also approved (2026-12-27): [docs/pivot-skills-plan.md](docs/pivot-skills-plan.md): mockups checked by a script before the owner sees them, PIVOT's own design rules (app and console first, third-party skills optional), corrections as project rules, and references by part.
 - Log each phase in [docs/decisions-progress.md](docs/decisions-progress.md) using the plan's report format.
 - Design workflow: no implementation before the user explicitly approves a design direction. Design briefs, decisions and session notes go into PIVOT, never into a target project's repo. Write-tool names and schemas wait for the approved proposal (plan Phase 5a).
 - Never delete or migrate away existing data, routes or APIs to simplify; stop and ask before destructive migrations, big architectural changes, or anything that conflicts with SPEC.
@@ -56,7 +57,7 @@ Changes to `plugin/` follow the same idea with the plugin's own version in `plug
 ```bash
 npm start              # install if needed, rebuild if code changed, serve on http://127.0.0.1:4321
 npm run dev            # Next.js dev server with the same env
-pnpm test              # core tests (PGlite in a temp dir; R2 path against s3rver)
+pnpm test              # every test; about 10 minutes here, so GitHub runs them for each PR (tests.yml)
 pnpm typecheck && pnpm lint
 pnpm format            # Prettier, whole repo (pnpm format:check to verify)
 pnpm check             # format:check + lint + typecheck + test
@@ -68,11 +69,11 @@ pnpm plugin:validate   # Claude Code's validator on plugin/ and .claude-plugin/m
 pnpm cli:build         # pack the app into apps/cli/dist for the npm package pivot-studio (see apps/cli/README.md)
 ```
 
-Run `pnpm check` (format check, lint, typecheck, tests) before saying a change is done. To try the app without touching the real Neon database, R2 bucket or data folder, start a scratch PIVOT: `node scripts/start.mjs --scratch <tmp dir>` (port 4400; it never reads `.env`, keeps its own data and Claude skill folders, refuses `~/.pivot` and port 4321), or the `pivot-scratch` launch configuration. Tests, demos and QA scripts never start or write to the real PIVOT: anything that writes to a PIVOT checks it first with `scripts/qa/scratch-guard.mjs`. Never start the `pivot` launch configuration for testing.
+Before saying a change is done, run `pnpm format:check`, `pnpm lint`, `pnpm typecheck` and the test files that cover it (`npx vitest run test/<file>` in its package). The whole suite runs on GitHub for every PR (`.github/workflows/tests.yml`), not on this machine: merge only when its `tests` check is green, and say so when it hasn't run yet. To try the app without touching the real Neon database, R2 bucket or data folder, start a scratch PIVOT: `node scripts/start.mjs --scratch <tmp dir>` (port 4400; it never reads `.env`, keeps its own data and Claude skill folders, refuses `~/.pivot` and port 4321), or the `pivot-scratch` launch configuration. Tests, demos and QA scripts never start or write to the real PIVOT: anything that writes to a PIVOT checks it first with `scripts/qa/scratch-guard.mjs`. Never start the `pivot` launch configuration for testing.
 
 ## Hooks
 
-See [HOOK.md](HOOK.md). A Claude Code `PostToolUse` hook formats every file you edit with Prettier and runs ESLint `--fix` on `apps/web` sources; when it reports lint errors, fix them before moving on. Git `pre-commit` (lefthook) blocks commits on `main`/`dev` and staged secrets and formats + lints staged files; `pre-push` runs typecheck, lint and tests. Don't bypass them (`LEFTHOOK=0`, `--no-verify`) unless the user asks.
+See [HOOK.md](HOOK.md). A Claude Code `PostToolUse` hook formats every file you edit with Prettier and runs ESLint `--fix` on `apps/web` sources; when it reports lint errors, fix them before moving on. Git `pre-commit` (lefthook) blocks commits on `main`/`dev` and staged secrets and formats + lints staged files; `pre-push` runs typecheck and lint. Don't bypass them (`LEFTHOOK=0`, `--no-verify`) unless the user asks.
 
 ## Conventions
 

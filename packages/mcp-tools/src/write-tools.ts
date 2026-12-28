@@ -32,6 +32,7 @@ import { cssVarsInput, undefinedCssVars } from "@pivot/core/css-vars";
 import { sessionStackLines } from "./stack-tools";
 import { tweakLine } from "@pivot/core/mockup-tweaks";
 import { missingDependencies, missingFilesLine, missingLocalFiles } from "@pivot/core/imports";
+import { checkLines, readCheck, type CheckedMockup } from "./mockup-report";
 import { inlineMockup, MockupRejected } from "./mockups";
 import { previewCheckData, previewCheckLines } from "./preview-check";
 import {
@@ -245,6 +246,27 @@ export function watchLine(source: { appUrl?: string; decisionWatcher?: string },
 
 // ---- save_design_mockups ----------------------------------------------------------------------------------------
 
+/** Every version's check report, or one error naming all that is missing and the command that fixes it. */
+async function requireChecks(
+  script: string,
+  mockups: { path?: string; html?: string; interactive?: boolean }[],
+): Promise<CheckedMockup[]> {
+  const checks: CheckedMockup[] = [];
+  const problems: string[] = [];
+  for (const [i, m] of mockups.entries()) {
+    const r = m.path
+      ? await readCheck(m.path, m.interactive === true)
+      : { problem: "save it as an .html file and give its path, so it can be checked" };
+    if ("problem" in r) problems.push(`Version ${i + 1}: ${r.problem}.`);
+    else checks.push(r);
+  }
+  if (!problems.length) return checks;
+  throw new ToolError(
+    "invalid_input",
+    `Nothing was saved: the user sees a round only after it passed the mockup check (pivot:design §7).\n${problems.join("\n")}\nRun \`node "${script}" <file.html …> --out <scratch folder>\` (interactive versions in their own run, with --interactive), fix the errors it lists, look at its screenshots, and save again. An error that is meant to stay needs its reason: --accept "<rule>: <why>".`,
+  );
+}
+
 const MOCKUP_BYTES = 2 * 1024 * 1024;
 
 const mockupsInput = {
@@ -327,7 +349,7 @@ const mockupsInput = {
 const saveDesignMockups: PivotTool<typeof mockupsInput> = {
   name: "save_design_mockups",
   title: "Save mockups to a design session",
-  description: `Stores a round of mockup versions in the design session, where the user compares them as tabs at desktop, tablet and phone width and can approve one with a note. Local stylesheets, images and fonts from the mockup's own folder are inlined (2 MB in all); a reference outside that folder fails the save and nothing is stored; scripts and remote files are removed (they don't load in PIVOT). A version marked interactive keeps its scripts: PIVOT's page shows it without them, and the user tries it in the interactive preview (scripts/preview.mjs), a separate browser locked to the stored, digest-checked versions. Each call is a new round; the same set again returns the same round. Only while the session is exploring. Returns the page's link. ${NOT_IN_REPO}`,
+  description: `Stores a round of mockup versions in the design session, where the user compares them as tabs at desktop, tablet and phone width and can approve one with a note. Local stylesheets, images and fonts from the mockup's own folder are inlined (2 MB in all); a reference outside that folder fails the save and nothing is stored; scripts and remote files are removed (they don't load in PIVOT). A version marked interactive keeps its scripts: PIVOT's page shows it without them, and the user tries it in the interactive preview (scripts/preview.mjs), a separate browser locked to the stored, digest-checked versions. Each file must have passed the design skill's mockup-check.mjs first (its report sits beside the file); otherwise nothing is saved and the error says what to run. Each call is a new round; the same set again returns the same round. Only while the session is exploring. Returns the page's link. ${NOT_IN_REPO}`,
   inputSchema: mockupsInput,
   async run(source, { sessionId, snapshotId, mockups, addressesFeedback, designSystemChange }) {
     const w = writer(source);
@@ -336,9 +358,11 @@ const saveDesignMockups: PivotTool<typeof mockupsInput> = {
     const skipped = new Set<string>();
     const unread = new Set<string>();
     const versions = [];
-    for (const [i, m] of mockups.entries()) {
+    for (const [i, m] of mockups.entries())
       if ((m.path == null) === (m.html == null))
         throw new ToolError("invalid_input", `Version ${i + 1}: give either path or html.`);
+    const checks = w.mockupCheck ? await requireChecks(w.mockupCheck, mockups) : [];
+    for (const [i, m] of mockups.entries()) {
       let html = m.html ?? "";
       if (m.path != null) {
         if (!m.path.startsWith("/") && !/^[a-z]:[\\/]/i.test(m.path))
@@ -405,6 +429,7 @@ const saveDesignMockups: PivotTool<typeof mockupsInput> = {
       unread.size
         ? `Tweaks the page never reads with var(), so moving them changes nothing: ${[...unread].join(", ")}. Declare them on :root and use them in the CSS.`
         : "",
+      ...checkLines(checks),
       watchLine(w, sessionId),
     ];
     return {
@@ -413,6 +438,7 @@ const saveDesignMockups: PivotTool<typeof mockupsInput> = {
         ...res,
         sessionId,
         url,
+        ...(checks.length ? { checks } : {}),
         dropped: [...dropped],
         missing: [...missing],
         skipped: [...skipped],
@@ -590,6 +616,11 @@ const groupedCandidates = (cs: DesignCandidateDTO[]) => {
 
 const proposeInput = {
   sessionId: z.string().regex(UUID).describe("The design session (exploring)."),
+  designing: z
+    .enum(["app_screen", "web_page", "component"])
+    .describe(
+      "What this session designs. app_screen: a console, dashboard, settings, form, anything used behind a sign-in. web_page: a public page.",
+    ),
   candidates: z
     .array(
       z.object({
@@ -599,7 +630,7 @@ const proposeInput = {
           .url()
           .optional()
           .describe(
-            "An external page you found and checked is real (a web search, a gallery, a component catalog): the page itself, never a search-results page.",
+            "An external page the user gave, or one you opened after they asked you to look outside the library: the page itself, never a search-results page.",
           ),
         title: z.string().max(200).optional().describe("Defaults to the reference's title, or the page's host."),
         source: z
@@ -613,6 +644,13 @@ const proposeInput = {
           .describe(
             'What it shows: "layout" for a whole page, site or design (a gallery site, a Dribbble shot, a saved page), "component" for a single component (React Bits, shadcn/ui, Magic UI, a saved snippet or UI library). PIVOT infers it when left out, from the library type or the catalog site; the session page and the list show the two groups apart.',
           ),
+        shows: z
+          .enum(["app_screen", "marketing_page", "docs_page", "other"])
+          .optional()
+          .describe(
+            "What its picture really shows, once you looked at it. A page that sells software is a marketing_page, even with product screenshots on it. Required for a layout when designing an app_screen.",
+          ),
+        namedByUser: z.boolean().optional().describe("The user gave or named this one themselves."),
         why: z.string().min(1).max(1000).describe("Why it fits this brief, from what you saw."),
         take: z.string().max(1000).optional().describe("What to take from it."),
         avoid: z.string().max(1000).optional().describe("What to leave or avoid."),
@@ -630,13 +668,28 @@ const proposeReferences: PivotTool<typeof proposeInput> = {
   title: "Propose references for the user to pick (gate 1)",
   description: `Puts the references you recommend on the design session's page in PIVOT, numbered, so the user can see them and pick: library references by id, and real external pages by URL. PIVOT captures its own preview of each external page (public http/https only) and returns those previews here so you can check each one is what you said; a page that can't be captured (blocked, login, timeout) is listed with the reason. 21st.dev pages are never captured (its terms forbid it): they show their name and link only, and the user opens them to review. External pages are NOT saved to the library (save_reference only if the user asks). Never invent a URL: propose only pages you found and opened. After this, show the user the numbered list with the session link and wait for their pick (gate 1); record it with select_references. ${NOT_IN_REPO}`,
   inputSchema: proposeInput,
-  async run(source, { sessionId, candidates }) {
+  async run(source, { sessionId, designing, candidates: given }) {
     const w = writer(source);
     if (!w.proposeReferences || !w.listCandidates)
       throw new ToolError(
         "not_supported",
         "This PIVOT app can't hold proposed references yet (update and restart it).",
       );
+    // the owner's rule (2026-12-27): a console learns nothing from the page that sells one
+    const wrong =
+      designing === "app_screen"
+        ? given.filter((c) => c.category !== "component" && !c.namedByUser && c.shows !== "app_screen")
+        : [];
+    if (wrong.length)
+      throw new ToolError(
+        "invalid_input",
+        `Nothing was proposed. For an app screen, a layout reference must show an app screen: ${wrong
+          .map((c) => `${c.title ?? c.url ?? c.resourceId} (${c.shows ?? "you didn't say what it shows"})`)
+          .join(
+            "; ",
+          )}. Look at each one and leave out what doesn't. When nothing is left, tell the user the library has no app screen for this yet and go on without references.`,
+      );
+    const candidates = given.map(({ shows: _shows, namedByUser: _named, ...c }) => c);
     const { candidates: added } = await w.proposeReferences(sessionId, candidates);
     const ids = new Set(added.map((c) => c.id));
     // wait for PIVOT to finish capturing the external pages, so the user and you see the same previews

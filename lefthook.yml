@@ -16,6 +16,7 @@ pre-commit:
       run: pnpm exec eslint --fix --no-warn-ignored {staged_files}
       stage_fixed: true
 
+# No tests here: every test runs on GitHub for each pull request (.github/workflows/tests.yml).
 pre-push:
   parallel: true
   commands:
@@ -23,5 +24,3 @@ pre-push:
       run: pnpm typecheck
     lint:
       run: pnpm lint
-    test:
-      run: pnpm test

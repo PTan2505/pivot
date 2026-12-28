@@ -10,6 +10,8 @@ import { runTool } from "../src/tools";
 import { WRITE_TOOLS } from "../src/write-tools";
 
 const ID = "11111111-2222-4333-8444-555555555555";
+/** The mockup check has its own test (mockup-report.test.ts); this one is about slow answers. */
+const unchecked = (source: HttpSource) => Object.assign(source, { mockupCheck: undefined });
 const saveMockups = WRITE_TOOLS.find((t) => t.name === "save_design_mockups")!;
 
 let server: http.Server;
@@ -54,7 +56,10 @@ const errorOf = async (p: ReturnType<typeof runTool>) =>
 describe("a PIVOT that is running but slow", () => {
   it("save_design_mockups says the round may already be saved, and never to start PIVOT", async () => {
     const err = await errorOf(
-      runTool(saveMockups, new HttpSource(base), { sessionId: ID, mockups: [{ title: "A", html: "<p>1</p>" }] }),
+      runTool(saveMockups, unchecked(new HttpSource(base)), {
+        sessionId: ID,
+        mockups: [{ title: "A", html: "<p>1</p>" }],
+      }),
     );
     expect(err?.code).toBe("app_timeout");
     expect(err?.message).toContain("is running but didn't answer within 70 seconds");

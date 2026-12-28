@@ -6,6 +6,7 @@
 import http from "node:http";
 import { findPreviewAsset } from "./component-preview";
 import { readAssetBytes, type AssetRow } from "./assets";
+import { withCentre } from "./preview-centre";
 import { hostname, LOCAL_HOSTS } from "./request-guard";
 
 export const PREVIEW_PATH = /^\/p\/([0-9a-f]{64})\.html$/;
@@ -111,12 +112,15 @@ export function previewHandler({
       if (!LOCAL_HOSTS.has(hostname(host)) || hostPort !== String(port)) return plain(res, 403, "Forbidden host");
       if (req.method !== "GET" && req.method !== "HEAD")
         return plain(res, 405, "Method not allowed", { Allow: "GET, HEAD" });
-      const pathname = (req.url ?? "").split("?")[0];
+      const [pathname, query] = (req.url ?? "").split("?");
       const m = PREVIEW_PATH.exec(pathname);
       const row = m ? await find(m[1]) : null;
       const bytes = row ? await read(row) : null;
       if (!bytes) return plain(res, 404, "Not found");
-      const body = Buffer.from(withGuard(bytes.toString("utf8")), "utf8");
+      const html = bytes.toString("utf8");
+      // a component page built before builds centred it (a saved design never asks: it lays out its own page)
+      const centre = new URLSearchParams(query).get("centre") === "1";
+      const body = Buffer.from(withGuard(centre ? withCentre(html) : html), "utf8");
       res.writeHead(200, { ...previewHeaders(appPort), "Content-Length": String(body.byteLength) });
       res.end(req.method === "HEAD" ? undefined : body);
     } catch (err) {
