@@ -7,31 +7,31 @@ description: Design or redesign an interface from the user's own PIVOT reference
 
 PIVOT is the user's library of saved UI references: screenshots of real websites (cover + full page) tagged with **page type**, **domain**, **style** and **pattern** facets, plus design **sources** (sites to browse) and **collections**. The `pivot` MCP server reads it, and stores the work of a design session:
 
-| Tool                     | Use it to                                                                                                                                                                                                        |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_facets`            | Learn the vocabulary once per task: which page types, domains, styles, patterns and collections exist.                                                                                                           |
-| `search_references`      | Find candidates by words and facets (by name), inside a collection or from a source.                                                                                                                             |
-| `get_reference`          | Read one candidate: link, description, the user's notes, facets, which screenshots exist.                                                                                                                        |
-| `get_reference_images`   | Look at it: the cover, and the full page in ~2,000-token slices (`fromSlice` to page on).                                                                                                                        |
-| `search_external`        | Free component catalogs outside the library: only when the user asks for it in their own words (§2).                                                                                                             |
-| `propose_references`     | Put the 6–10 references you recommend (library ids and real external pages) on the session's page, numbered and grouped as UI layouts or components; PIVOT captures previews of the external ones.               |
-| `select_references`      | Record the user's pick of those numbers, in their own words (gate 1).                                                                                                                                            |
-| `save_design_brief`      | Save the brief in PIVOT at a milestone (`initial` opens the session, `approved`, `major_change`).                                                                                                                |
-| `record_design_decision` | Record a change after approval, or a deviation found in QA. Never an approval.                                                                                                                                   |
-| `record_chat_approval`   | Record the user's approval given in this chat, with their words quoted exactly and the version's digest (§8).                                                                                                    |
-| `save_design_mockups`    | Put a round of mockups on the session's page in PIVOT, where the user compares them and can approve one; a round can answer the user's feedback and propose a DESIGN.md change ([feedback.md](feedback.md)).     |
-| `get_feedback_images`    | Look at the user's feedback notes: the area around each on the version's render, with its number and note; an element note gives the element outlined, its selector and its HTML.                                |
-| `record_design_qa`       | Record the QA report (slop check, specialist ledger, what stayed unverified) while building; `done` is refused without one.                                                                                      |
-| `set_design_status`      | Mark an approved session `building` when you start, and `done` when the build and QA are finished.                                                                                                               |
-| `get_design_session`     | Read a session (briefs, decisions, mockup rounds), to continue it or to read the user's approval made in PIVOT. Without an id, it lists this folder's project by repo.                                           |
-| `set_design_stack`       | Record the skills the user chose for this session at the options checkpoint (one per role, plus extras), with their words.                                                                                       |
-| `suggest_metadata`       | Suggest facets, a collection, a title or a visual description for a reference you looked at.                                                                                                                     |
-| `annotate_reference`     | Add a short, dated agent note to a reference (the user's notes stay as they are).                                                                                                                                |
-| `save_reference`         | Save a page to the library, only when the user asks for it.                                                                                                                                                      |
-| `get_saved_component`    | Before fetching a 21st.dev component's code: PIVOT's saved copy (files, dependencies, scan, review), no retrieval spent.                                                                                         |
-| `save_component`         | Keep 21st.dev's original of a picked component: by hand when the plugin didn't, and to note the build (§4, §9).                                                                                                  |
-| `save_my_design`         | Keep one of the owner's own designs in My designs with its exact files, versions, usage and screenshots, only when the owner asks ([Save to My designs](#save-a-design-to-my-designs-only-when-the-owner-asks)). |
-| `get_my_design`          | Rebuild one of the owner's saved designs: its files, usage, tokens, exact versions and install steps; `writeTo` writes them into the project byte for byte (§9).                                                 |
+| Tool                     | Use it to                                                                                                                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `list_facets`            | Learn the vocabulary once per task: which page types, domains, styles, patterns and collections exist.                                                                                                                   |
+| `search_references`      | Find candidates by words and facets (by name), inside a collection or from a source.                                                                                                                                     |
+| `get_reference`          | Read one candidate: link, description, the user's notes, facets, which screenshots exist.                                                                                                                                |
+| `get_reference_images`   | Look at it: the cover, and the full page in ~2,000-token slices (`fromSlice` to page on).                                                                                                                                |
+| `search_external`        | Free component catalogs outside the library: only when the user asks for it in their own words (§2).                                                                                                                     |
+| `propose_references`     | Put the 6–10 references you recommend (library ids and real external pages) on the session's page, numbered and grouped as UI layouts or components; PIVOT captures previews of the external ones.                       |
+| `select_references`      | Record the user's pick of those numbers, in their own words (gate 1).                                                                                                                                                    |
+| `save_design_brief`      | Save the brief in PIVOT at a milestone (`initial` opens the session, `approved`, `major_change`).                                                                                                                        |
+| `record_design_decision` | Record a change after approval, or a deviation found in QA. Never an approval.                                                                                                                                           |
+| `record_chat_approval`   | Record the user's approval given in this chat, with their words quoted exactly and the version's digest (§8).                                                                                                            |
+| `save_design_mockups`    | Put a round of mockups on the session's page in PIVOT, where the user compares them and can approve one; a round can answer the user's feedback and propose a DESIGN.md change ([feedback.md](feedback.md)).             |
+| `get_feedback_images`    | Look at the user's feedback notes: the area around each on the version's render, with its number and note; an element note gives the element outlined, its selector and its HTML.                                        |
+| `record_design_qa`       | Record the QA report (slop check, specialist ledger, what stayed unverified) while building; `done` is refused without one.                                                                                              |
+| `set_design_status`      | Mark an approved session `building` when you start, and `done` when the build and QA are finished.                                                                                                                       |
+| `get_design_session`     | Read a session (briefs, decisions, mockup rounds), to continue it or to read the user's approval made in PIVOT. Without an id, it lists this folder's project by repo.                                                   |
+| `set_design_stack`       | Record the skills the user chose for this session at the options checkpoint (one per role, plus extras), with their words.                                                                                               |
+| `suggest_metadata`       | Suggest facets, a collection, a title or a visual description for a reference you looked at.                                                                                                                             |
+| `annotate_reference`     | Add a short, dated agent note to a reference (the user's notes stay as they are).                                                                                                                                        |
+| `save_reference`         | Save a page to the library, only when the user asks for it.                                                                                                                                                              |
+| `get_saved_component`    | Before fetching a 21st.dev component's code: PIVOT's saved copy (files, dependencies, scan, review), no retrieval spent.                                                                                                 |
+| `save_component`         | Keep 21st.dev's original of a picked component: by hand when the plugin didn't, and to note the build (§4, §9).                                                                                                          |
+| `save_my_design`         | Keep one of the owner's own designs in My designs with its exact files, versions, usage and screenshots, only when the owner asks ([Save to My designs](build.md#save-a-design-to-my-designs-only-when-the-owner-asks)). |
+| `get_my_design`          | Rebuild one of the owner's saved designs: its files, usage, tokens, exact versions and install steps; `writeTo` writes them into the project byte for byte (§9).                                                         |
 
 The flow is **understand (the user answers the options) → search → inspect → shortlist (the user picks) → brief → design session → mockups (→ feedback → a new round) → approval → build → QA**, in that order:
 
@@ -224,6 +224,7 @@ Write this before any mockup and show it to the user in this shape, table includ
 **Goal:** <the surface's single job, for whom>
 **Constraints:** <design system, stack, breakpoints, required content>
 **Pages:** <several pages or screens only: each one, in order; every direction shows all of them>
+**Request, line by line:** <app screens only: each task, rule and role the user named → the screen and control that does it, or "not this round" and why; a rule with two readings is an open question>
 **Screens:** <app screens only: the screen contract of craft/app.md for each one: who uses it, what leads, roles, controls, states, way in and out, data>
 **Component API:** <a component only: props, variants and states; which existing component or primitive it extends, or why it is new>
 **Project decisions:** <what this design keeps from earlier approved sessions of this project, each with its session id; any departure, and why>
@@ -249,11 +250,11 @@ Write this before any mockup and show it to the user in this shape, table includ
 
 **Screens is not optional for app screens.** A mockup with a missing state, a control that opens nothing or no way back is the most common reason a round comes back. Write the contracts from the project's code and API, ask the user only what those can't answer and only when it changes the design, and mark what the product can't do yet as new. A component inside an app gets one contract, for itself.
 
-Leave out the **Component API** line for a page, the **Screens** block for a surface that isn't an app screen, the **Pages** line when the surface is a single page or component, the **Project decisions** line when §1 found none, and a references table with nothing in it. When the motion level isn't none, add the **Motion** block from motion.md §4 (each item tagged essential or detail) and mark each reference's motion evidence in its Inspected cell (motion.md §3).
+Leave out the **Component API** line for a page, the **Request** and **Screens** blocks for a surface that isn't an app screen, the **Pages** line when the surface is a single page or component, the **Project decisions** line when §1 found none, and a references table with nothing in it. When the motion level isn't none, add the **Motion** block from motion.md §4 (each item tagged essential or detail) and mark each reference's motion evidence in its Inspected cell (motion.md §3).
 
 **Type, copy and icons** are where generated work shows first, so the brief decides them instead of leaving them to defaults:
 
-- **Type:** use the project's typefaces when its DESIGN.md or code sets them. A new design with none chooses one on purpose, from a reference's style (`get_reference` gives the fonts a captured page really uses) or the user's words. Never fall back to a default the project didn't choose (Inter, Geist, Roboto, Arial, the system stack). A new font needs a licence that allows the use: Google Fonts and Fontshare (ITF Free Font License) are free for commercial work; check any other font's own page.
+- **Type:** use the project's typefaces when its DESIGN.md or code sets them. A new design with none chooses one on purpose, from a reference's style (`get_reference` gives the fonts a captured page really uses) or the user's words. Never fall back to a default the project didn't choose (Inter, Geist, Roboto, Arial, the system stack); the face a house style brings is a choice once the brief names the style. A new font needs a licence that allows the use: Google Fonts and Fontshare (ITF Free Font License) are free for commercial work; check any other font's own page.
 - **Copy:** read the references' headlines, buttons and first screens, and say which patterns the copy follows: one idea per screen, plain verbs, the product's own nouns. Real copy from the user or the project wins; placeholder copy in a mockup is marked as such. The `copy` skill, when the session has one, writes these rules (`specialists.md` §2).
 - **Icons:** use the project's icon set. With none, pick one open-licence set in one style (Lucide, Tabler, Phosphor, or an Iconify pack) and use it as SVG. Never draw icons yourself, and never mix two sets.
 
@@ -278,7 +279,7 @@ Mockups are **temporary design prototypes**, not the implementation.
   - Build each version from [viewer/multi-page.html](viewer/multi-page.html): one file per direction, a page bar on top, a `<section>` per page. The bar switches pages with CSS alone (radio inputs and labels, no scripts or `#` links), so it works in PIVOT, in the local viewer and opened alone. Keep its markup and styles, and the same page names and ids in every version.
   - Give the design's own top bar `position: sticky`, not `fixed`, so it never covers the page bar.
   - Each version stays under the 2 MB limit with all its pages. If the pages times the directions get too heavy to do well, make fewer directions (say why) rather than drop pages; ask before leaving a page out.
-- **How many:** **2–3 genuinely different** directions by default, or the number the user asked for. "Different" means a different structure or emphasis, not colourways.
+- **How many:** **2–3 genuinely different** directions by default, or the number the user asked for. "Different" means another idea: another thing leading, another main picture, another arrangement. Shrunk to thumbnails without colour, no two look alike.
   - Go to 4–5 only when the task gains from broader exploration (a new public page whose look is wide open, or the user wants many options), and say why.
   - Make fewer rather than padding the count; say why.
   - "Just build it" or "skip mockups" means one.
@@ -298,7 +299,7 @@ Mockups are **temporary design prototypes**, not the implementation.
   - **Leave them out** only when the user said they don't want tweaks (quote them), or for a version with truly nothing left open (a one-line copy fix): say why in one line.
   - The user sends the values they chose as feedback (§8, [feedback.md](feedback.md)); tell them in the gate-2 message that each version has tweaks in full screen.
 - **Check every version before the user sees it, and fix what you find.** The user shouldn't have to point out a crooked edge. Every round, feedback rounds included:
-  1. **Run** `node "${CLAUDE_SKILL_DIR}/scripts/mockup-check.mjs" <file.html …> --out <scratch folder>`; interactive versions in their own run, with `--interactive` (up to a minute each: it presses every control and measures every screen that opens). It measures alignment, gaps, borders, radius, fit, contrast, hover and focus at 1800, 1440, 1280, 834 and 390px, on every page.
+  1. **Run** `node "${CLAUDE_SKILL_DIR}/scripts/mockup-check.mjs" <file.html …> --out <scratch folder>`; interactive versions in their own run, with `--interactive` (up to a minute each: it presses every control and measures every screen that opens). `NOT FINISHED` is not a pass: run it again with `--minutes 3`, then try what is still left by hand. It measures alignment, gaps, borders, radius, fit, contrast, hover and focus at 1800, 1440, 1280, 834 and 390px, on every page.
   2. **Fix every `ERROR`,** in the design, not by hiding it. Read each `look` line and fix the ones that are right: they are often what the user would have sent back.
   3. **Look at the screenshots** in `--out`, every width and page, as the user will: does the main thing lead, is anything cramped or lost, does it hold what the brief and the feedback asked for? Fix that too.
   4. **App screens: send the reviewer.** Start the `pivot:reviewer` agent once per round, after the errors are fixed, with a handoff folder in your scratchpad and absolute paths only: the screenshots, the brief (with its screen contracts), `${CLAUDE_SKILL_DIR}/craft/core.md`, `craft/app.md` and `craft/motion.md`, `craft/house.md` when the look starts from it, the project's design-system notes, the mockup files and their `.check.json`, and the user's feedback this round answers. Give it no opinion of yours and don't tell it what you fixed. Do every `must`; do each `should`, or say in one line why not. When the agent isn't in this session, go through its questions yourself (`agents/reviewer.md` in this plugin) and say it was you who looked.
@@ -353,96 +354,9 @@ Mockups are **temporary design prototypes**, not the implementation.
 - A change the user makes to an approved decision is `kind: "change"`.
 - **A major change after approval goes back here.** If the build needs a different structure, hierarchy or direction from what was approved, stop and ask, with what changed and why. Save the changed brief as `major_change`; the session then needs approving again, in PIVOT or in the chat. Small adjustments inside the approved direction (spacing, a wrapped label, a state the mockup didn't show) don't need a new approval.
 
-## 9. Build
+## 9 and 10. Build and QA
 
-- **Before the first edit,** call `set_design_status` with `status: "building"`. It only succeeds on an approved session; if it refuses, follow its message instead of building.
-- **An approved DESIGN.md change is the first edit:** apply the round's diff exactly (`git apply --check`, then `git apply`), stop if it doesn't apply, and never commit it for the user ([feedback.md](feedback.md) §6). Then build against the new DESIGN.md.
-- **Shared components, always** ([craft/components.md](craft/components.md)): use the project's component when one exists; make a shared one when the same thing is used in two places or more, never a copy. The summary lists what was reused, extended and created, with paths.
-- Implement the approved direction in the project's stack and conventions; follow its repo rules (branches, specs, checks). Rebuild it properly rather than pasting the mockup in.
-- **Motion:** use the technology the approved brief names (motion.md §7: the project's existing tools first; CSS for standard; GSAP for advanced, with the `gsap-*` skills consulted for the API as motion.md §8 says; a library only when the approved brief names it) and the build rules in motion.md §8.
-- List the references that shaped it in the PR description or the summary to the user (title + link). Code comments don't need them.
-- **A 21st.dev component the user picked, with its code:**
-  1. **PIVOT first:** `get_saved_component` with its 21st id (or its page). Saved: use those files, dependencies and install command, and fetch nothing from 21st. Saved with a `rejected` review: don't build it; tell the user and ask.
-  2. **Not saved yet:** save 21st's original first, as §4 says, without asking. When the day's retrievals are spent (`locked: true`, or no code), don't retry: say so, rebuild the component from its preview in the project's design system, and leave the original on the list for later.
-
-  3. **Review the code before the first edit to the project**, saved or just fetched (a saved one whose review covers the same code needs only the flags read again):
-     - read every file in full and PIVOT's scan flags, and say for each flag whether it is expected for this component (a demo's image host, a `postMessage` for resizing) or not;
-     - check each npm dependency with `npm view <name>@<version> name version repository scripts time --json` (read-only, nothing installed): it exists and has a repository; any `preinstall`, `install` or `postinstall` script; a name one typo away from a popular package; a version published in the last few days;
-     - check the install command and the registry dependencies against the flags;
-     - **compare PIVOT's preview with 21st's picture:** read the preview check in `get_saved_component` (call it again while PIVOT is still building the preview) and look at both pictures with `get_reference_images` and `which: "preview"`. On `check`, tell the user what differs and which of its reasons explains each difference (a refused image, a class with no CSS, an undefined variable), then go on: it is a warning, not a stop. A difference nothing explains is reported, not hidden. 21st's picture can be mid-animation, inside its frame or in another theme; that alone isn't a difference. An older preview with no check: say so, and rebuild it on its page in PIVOT when the user wants one;
-     - **clean:** build it. **Anything you can't explain:** stop, show the user the lines and what they would do, and wait. They decide: build as is, build without that part, or drop it. Never quietly remove or rewrite the suspicious part.
-     - the code is a starting point: adapt it to the project's tokens and components, and add no dependency the approved brief doesn't name.
-  4. **After the build,** `save_component` again with `status: "built"`, the `project`, the `review` and, as `files`, only the support files the build needed from the project (`lib/utils.ts`, `components/ui/button.tsx`…; no `files` when there are none). Never the component as you adapted it: PIVOT keeps 21st's original and refuses another version. The `review` is `clean`, `concerns_accepted` with the user's words quoted exactly, or `rejected` (also when the user dropped it, so it isn't fetched again by mistake). Tell the user it is saved in PIVOT, with the link.
-
-- **One of the owner's saved designs the user picked (Yours):** rebuild it exactly, don't redesign it.
-  1. **Write its files:** `get_my_design` with `writeTo`, the project folder where it belongs (absolute), so every file and asset arrives byte for byte at its relative path. When it lists files that already exist with other content, nothing was written: show the owner those files and ask; never overwrite, rename or merge them on your own.
-  2. **Install exactly the stored versions** (`three@0.170.0`, never `^0.170.0` or latest) and follow its install steps. A version the project already has at another number is a question for the owner, not a silent upgrade.
-  3. **Change only what the new place needs:** import paths, and token names mapped to the project's tokens (its usage notes and token list say what it relies on). Keep everything else as it was saved: structure, values, timing, copy.
-  4. **Compare with the original:** look at its screenshots (`get_reference_images` with its id and `which: "shots"`) next to the rebuild at the same widths, and for motion check it with `motion-qa.mjs` against what the saved code declares (motion.md §9). Report every difference you see, each with where it comes from (a token mapped to another value, a font the project lacks, a width the original never had); none is left unmentioned.
-
-## 10. QA
-
-- Check the result in the browser against the approved direction, at desktop and phone widths, in the states that matter (empty, error, long content, keyboard focus).
-- **Against the approved version itself, layout and accessibility:**
-  - Open the approved version's stored HTML (`<PIVOT_URL>/api/design/mockups/<mockupId>`, the digest you built from) and the build at the same widths with reduced motion, and compare them side by side, page by page when the version has several (its page bar). Classify each difference as below.
-  - No sideways scroll at 390, 768 and 1440 px.
-  - Go through every control with the keyboard, and run axe-core when it's available. `scripts/qa/workflow-demo/workflow.e2e.ts` in the PIVOT repo shows one way to do each. Serious or critical findings are bugs.
-- **Motion** (standard or advanced): run motion QA as motion.md §9 says: a plan from the approved Motion block (its M-numbers), `scripts/motion-qa.mjs` against the build, then by hand what the script doesn't cover. Report each essential item as Pass, Fail or Not Verified with the report's path; the overall status is Pass only when every essential item passed. What you couldn't trigger or measure is Not Verified, never a pass; reduced motion checked by the script is browser emulation, and a real device is unverified unless the user checked it.
-- Fix what is a bug.
-- **Classify every other difference** by comparing it with the approved brief, the mockup and the approval's `direction` and `details`. A responsive adjustment can fall into any of the first three classes, so don't judge by how small it looks.
-
-  | Difference                                                                                                                                                                    | What to do                                                                                                                                  |
-  | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-  | **Refinement within the approved scope.** The approved design needs it to work: a wrap, a breakpoint, a state the mockup didn't show. It changes nothing the approval states. | List it in the implementation/QA summary. Not a `deviation`.                                                                                |
-  | **Departure from an approved requirement or design detail.** Something the brief, mockup or approval states, done differently.                                                | Tell the user what differs and why, and record it with `record_design_decision` (`kind: "deviation"`). Don't quietly redefine the decision. |
-  | **Material change to the approved direction, scope or behaviour.**                                                                                                            | Stop and go back to §8 for a new approval.                                                                                                  |
-  | **Pre-existing or unrelated defect.**                                                                                                                                         | Report it as a separate finding and suggest a follow-up. Not a `deviation`, and not a reason to widen the scope.                            |
-
-- **Slop check.** Every design, and Minor or Major redesign, gets one, whatever the specialist checkpoint said. Generic, templated output can pass every functional check.
-  1. **Detector:** when `impeccable` is installed, run its `detect` on the changed UI files, as `specialists.md` §4 says (a resolved binary, files not URLs). It is static, local and makes no API calls. Not installed: say so, and do steps 2–3 anyway.
-  2. **Checklist,** against the after screenshots and the project's `DESIGN.md`:
-     - values hard-coded where a token exists;
-     - more than one primary action per screen;
-     - spacing off the project's scale;
-     - an icon set or radius that doesn't match the rest of the project;
-     - an icon drawn by the agent, or icons from two sets;
-     - a default typeface (Inter, Geist, Roboto, Arial, the system stack) that the project's DESIGN.md and the brief didn't choose;
-     - decorative gradients, glows, glass or shadows the design system doesn't use;
-     - generic or placeholder copy;
-     - copy that reads as AI-written: "it's not X, it's Y" reveals, "no X, no Y, no Z" lists, stacked superlatives, vague verbs ("unlock", "elevate", "seamless", "supercharge"), or one idea stretched over several lines;
-     - a departure from the brief's **Project decisions** that the brief doesn't state;
-     - everything given the same weight, so nothing leads.
-  3. **Critique, for new designs and Major redesigns:** read `impeccable`'s `reference/critique.md`. Judge the after screenshots against its criteria, as text only: never its `critique-storage write`.
-  - Findings from all three follow the classes above: fix a bug, and report a refinement, a departure or a pre-existing issue as such.
-- **App screens (`pivot:console`):** the QA audit is the `pivot:reviewer` agent on the build: screenshots of every screen and state at desktop and phone widths, the approved brief and version, the craft rules. For step 3 of the slop check, judge against `craft/core.md` and `craft/app.md` when `impeccable` isn't installed. In the QA report, list `pivot:console` for the brief phase and `pivot:reviewer` for the qa phase, both `consulted`, with what they found; `unavailable` when the agent couldn't run.
-- **The QA specialist checkpoint (see top).** For a new design or a Major redesign, run the session's `qa` skill's audit through `pivot:specialist` after the slop check: its handoff folder holds the changed files' paths, the after screenshots and the detector's output (`specialists.md` §1). Further audits are optional and only add to these checks (`specialists.md` §3–§4).
-  - Report functional defects and aesthetic findings separately.
-  - Propose anything outside the approved scope; don't build it.
-- **Report the evidence as it is.**
-  - Keep apart three groups:
-    - screenshots you generated;
-    - the ones you actually looked at;
-    - what you hand to the user.
-  - Say which results come from your own checks and which from a tool's or someone else's report.
-  - A check that was blocked or not run is **unverified**, never a pass.
-  - Don't present a width or a state you didn't look at.
-- **Record the QA** with `record_design_qa` once the checks above are done: `level` (`new` for this skill), the slop check as it really went (the detector's result or why it didn't run, the checklist's findings, the critique), the specialist ledger with run labels (the design-stage specialist and, for new designs and Major redesigns, the `impeccable` audit; `none` only with the user's words), and every check left **unverified**. PIVOT refuses a report with a part missing; record what you did, never what you meant to do.
-- **Close the session:** when the build and its QA are finished, the QA is recorded and nothing is left for the user to decide, call `set_design_status` with `status: "done"`. It refuses `done` until a QA report is recorded after the current approval. Leave it `building`, and say why, in either case:
-  - a departure waits for the user's decision;
-  - you stopped for a new approval (§8).
-
-## Save a design to My designs (only when the owner asks)
-
-When the owner asks to keep a design ("lưu cái 3D logo này vào PIVOT", "save this hero to My designs"), made by them or by you, save it so a later session can rebuild it exactly. Never save one on your own, and never as part of another task.
-
-1. **Find every file it needs**, starting from its entry file and following its imports: the component, its demo page (an `index.html` for three.js, GSAP or plain HTML work), the CSS and token files it reads, the helpers it imports, and its non-code files (SVG, fonts, models, images). Leave out what belongs to the rest of the project (the app shell, unrelated pages). Environment files, keys and anything holding a credential are refused, so a design that needs a secret takes it from configuration, never from the code.
-2. **Read the exact versions** of its npm dependencies from the lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`), or from `node_modules/<name>/package.json`; a range from `package.json` is a last resort, said as such.
-3. **Write the usage notes:** where it mounts, the DOM and CSS context it needs (a sized parent, fonts, z-index, a canvas), its props or options, the tokens it relies on with their values here, and what to change when it moves to another project.
-4. **Screenshots in its own browser:** desktop (1440 wide) and phone (390 wide), named so the viewport shows (`hero-desktop.png`, `hero-mobile.png`), in your scratchpad. When it moves, a short video (MP4 or WebM, a few seconds).
-5. **Call `save_my_design`** with `root` (the project folder, absolute) and every file by its path: the MCP server reads them from disk, so never paste or retype code. Add `sessionId` and `mockupId` when it came out of a PIVOT design session.
-6. **Tell the owner what was saved:** the list the tool returns (code files, versions, non-code files, screenshots, video), the PIVOT link, the scan flags, and anything that failed.
-
-A save refused with a conflict means PIVOT holds different code for that design: tell the owner, and pass `replaceCode: true` only when they ask to replace it.
+**Once a direction is approved, read [build.md](build.md) before the first edit** and follow it to the end: §9 the build, §10 the QA that `done` needs. It also says how to [save a design to My designs](build.md#save-a-design-to-my-designs-only-when-the-owner-asks), only when the owner asks. Nothing in it is needed before the approval.
 
 ## Helping the library (optional)
 

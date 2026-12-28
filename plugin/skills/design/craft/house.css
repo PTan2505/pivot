@@ -14,6 +14,7 @@
   --ink-2: #55554f; /* labels, secondary text */
   --line: rgb(20 20 18 / 0.09);
   --edge: #8a8a83; /* the outline of a field */
+  --solid-over: var(--panel); /* what it takes on under the pointer; var(--ink) when it has a colour */
   --solid: #141413; /* the primary action */
   --on-solid: #ffffff;
   --accent: #2b59d9; /* the one figure or bar that matters, links */
@@ -39,6 +40,7 @@
   --ink-2: #a9a9a3;
   --line: rgb(255 255 255 / 0.08);
   --edge: #74747b;
+  --solid-over: var(--panel);
   --solid: #f4f4f1;
   --on-solid: #141413;
   --accent: #86a8ff;
@@ -52,7 +54,8 @@
   --float: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 24px 48px -12px rgb(0 0 0 / 0.7);
 }
 :root {
-  --font: "Geist", "Inter Tight", "Inter", system-ui, sans-serif; /* embed one: a fallback is not the look */
+  --font:
+    "Geist", "Inter Tight", "Inter", system-ui, sans-serif; /* scripts/house-style.mjs puts it in the sheet: a fallback is not the look */
   --r-panel: 16px;
   --r-card: 14px;
   --r-field: 10px;
@@ -352,7 +355,8 @@ body {
   box-shadow: none;
 }
 .btn.primary:hover {
-  background: color-mix(in srgb, var(--solid) 86%, var(--panel));
+  /* a black button lifts toward the page. A coloured one goes toward the ink, or its text fades */
+  background: color-mix(in srgb, var(--solid) 86%, var(--solid-over));
 }
 .btn.quiet {
   background: transparent;
