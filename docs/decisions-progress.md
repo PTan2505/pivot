@@ -2,6 +2,26 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## A page of fixed pieces fills the window (2026-12-28)
+
+- Status: Built on `feat/fixed-pages-fill-the-window`. Plugin 0.20.1.
+- **The owner's rule:** a page whose layout is fixed, such as a dashboard that shows set figures and doesn't grow with its data, shares out the full height. They had said it once of a sample dashboard; the skill then got one sentence, for dashboards only, that nothing measured, and the next trials left the foot of the window empty again.
+- **Now:** `craft/app.md` says it for every page of fixed pieces, the reviewer looks for it, and the check measures it: `short-page` (an error when more than 12% of the window stands empty under the last piece; a warning when a list ends the page) and `hollow-card` (a card more than 40% empty at its foot, so that stretching isn't the way out).
+- Tried on 90 past mockups at 1800x1000 and 1440x900: nine of them end early, among them two pages of a console from the last trials and one of our own samples; the dashboard the owner had us correct passes, also at 1920x1300.
+- npm: no release. SPEC #52 updated.
+
+## Four trials on real projects (2026-12-28)
+
+- Status: Built on `fix/skill-after-real-projects`. Plugin 0.20.0.
+- **The trials:** copies of three real projects, with and without references, with and without a design system. A person answered as an ordinary user who doesn't know code, gave one round of feedback, and approved nothing. Criteria and the user's answers were written before the runs.
+- **What held:** the right skill was picked from plain words in all four; each run read the project's rules and kept those that were tried; the look came from the trade when there was no reference; an existing design system won over a reference in other colours, and the agent said why. Finish faults found by hand: 2, 2, 1 and 0. Each case ran once, and the person who played the user also judged.
+- **Questions:** five to eight at the start, always one about `pivot:console`, once one about CSS or GSAP. Now at most four, once, in the user's words; the rest is decided and said in one line.
+- **What the check missed:** the mark behind a tab standing 288px from the chosen one (`marker-off`), and words on the edge of a schedule's block (`tight-text`). The first was on a page the check never really opened: it set the page bar's radio without pressing it, so a page drawn by a script stayed on the page before. It is pressed now.
+- **The mockup's own bar** pushed side menus 36px down, so their foot was cut in two of the four (`foot-cut`). The bar has one height, `--pv-bar`, and the skill says to leave it room.
+- **Time:** 60 and 68 minutes for the two consoles of four pages, the wait for answers included. Much of it went into walking the whole console again after each small fix, up to three minutes a time. `--quick` measures the same three consoles in 6 to 11 seconds; the whole walk is for before the reviewer and for the end.
+- Tried on 70 past mockups: the three rules speak on 15 of them; the ones looked at are real, a few of them slight.
+- Not tried yet: a new design session with these rules. npm: no release. SPEC #28, #44, #52 and §23 updated.
+
 ## Fix: the WebRTC test that failed on a busy machine, and a reset that could end a script (2026-12-27)
 
 - Status: Done on `fix/webrtc-backstop-flake`.

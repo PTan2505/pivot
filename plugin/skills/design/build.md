@@ -8,6 +8,7 @@ The second half of [the design workflow](SKILL.md), from the approval to `done`.
 - **An approved DESIGN.md change is the first edit:** apply the round's diff exactly (`git apply --check`, then `git apply`), stop if it doesn't apply, and never commit it for the user ([feedback.md](feedback.md) §6). Then build against the new DESIGN.md.
 - **Shared components, always** ([craft/components.md](craft/components.md)): use the project's component when one exists; make a shared one when the same thing is used in two places or more, never a copy. The summary lists what was reused, extended and created, with paths.
 - Implement the approved direction in the project's stack and conventions; follow its repo rules (branches, specs, checks). Rebuild it properly rather than pasting the mockup in.
+- **The note is only feedback.** An empty note is a complete approval: build the version as shown. A note says what the user wants different; everything it doesn't name stays exactly as shown.
 - **The build looks and behaves exactly like the approved version.** The user approved what they saw, not an interpretation of it. Take the layout, sizes, spacing, colours, type, copy, images, 3D scenes, states and motion values from the approved version's stored HTML (`<PIVOT_URL>/api/design/mockups/<mockupId>`), not from memory or the brief's prose; reuse its assets, shaders and scripts where the stack allows. Change something visible only when:
   - the user's note asks for it;
   - the mockup has placeholder or sample content that real data replaces;

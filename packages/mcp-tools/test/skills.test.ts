@@ -110,7 +110,7 @@ describe("mockups in PIVOT and the decision watcher", () => {
   });
   it("approving asks for no text: the version is approved and built exactly as shown, its motion included", () => {
     const motion = read("plugin/skills/design/motion.md");
-    expect(d).toContain("**Never ask the user to paste or write anything to approve:**");
+    expect(d).toContain("**The user writes nothing to approve:**");
     expect(d).toContain("**The build looks and behaves exactly like the approved version.**");
     expect(motion).toContain("**The user writes nothing about motion.**");
     for (const t of [d, motion]) expect(t).not.toContain("Motion: …");
@@ -773,6 +773,10 @@ describe("pivot:design: several pages are one direction per version (L1, text on
       expect(tpl, `label rule ${n}`).toContain(`body:has(#pv-p${n}:checked) label[for="pv-p${n}"]`);
     }
     expect(tpl).toMatch(/id="pv-p1" checked/);
+    // the bar has one known height, so a side menu can leave room for it
+    expect(tpl).toMatch(/--pv-bar: 36px/);
+    expect(tpl).toMatch(/height: var\(--pv-bar\)/);
+    expect(d).toContain("calc(100dvh - var(--pv-bar))");
   });
 });
 
@@ -784,6 +788,16 @@ describe("pivot:design: options checkpoint after step 1 (L1, text only)", () => 
     expect(d).toMatch(/end your turn/);
     for (const o of ["Motion level", "Directions", "Screen priority", "Pages", "Specialists"])
       expect(d, o).toMatch(new RegExp(`\\| ${o}\\s+\\|`));
+  });
+  it("asks four things at most, once, in words a person who never saw code can answer", () => {
+    expect(d).toMatch(/\*\*At most four questions, asked once:\*\*/);
+    expect(d).toMatch(/Never the name of a skill, tool, library, level or file/);
+    expect(d).toMatch(/`Decided for you: /);
+    expect(d).toMatch(/\| Motion level\s+\|[^|]*\|\s*an app screen: decide\. Another surface: ask/);
+    expect(d).toMatch(/\| Specialists\s+\|[^|]*\|\s*an app screen: decide, it is `pivot:console`/);
+    expect(read("plugin/skills/console/SKILL.md")).toContain("**Decided, not asked:**");
+    expect(r).toMatch(/four questions, once, in the user's words/);
+    expect(specialists).toContain("except on an app screen, where it is decided");
   });
   it("skips what the request already says, records the answers and doesn't ask again on resume", () => {
     expect(d).toMatch(/\*\*Skip what is already settled:\*\*/);
@@ -922,11 +936,17 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
 
   it("stay short: rules nobody reads don't help", () => {
     expect(words(core)).toBeLessThanOrEqual(1090);
-    expect(words(app)).toBeLessThanOrEqual(2080);
+    expect(words(app)).toBeLessThanOrEqual(2100);
     expect(words(look)).toBeLessThanOrEqual(750);
     expect(words(house)).toBeLessThanOrEqual(780);
     expect(words(read("plugin/skills/design/SKILL.md"))).toBeLessThanOrEqual(10_000);
     expect(words(motionCraft)).toBeLessThanOrEqual(900);
+  });
+
+  it("a page of fixed pieces fills the window (the owner's rule)", () => {
+    expect(app).toContain("**A page of fixed pieces fills the window:**");
+    expect(app).toMatch(/Only a list that grows with its data may end early/);
+    expect(read("plugin/agents/reviewer.md")).toMatch(/fixed pieces/);
   });
 
   it("are what app screens use, in both skills, with no third-party skill needed", () => {

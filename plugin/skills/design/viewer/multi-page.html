@@ -11,7 +11,8 @@
 
   The bar is mockup chrome, not part of the design: keep it small and neutral, and don't restyle it per direction.
   It sits above the pages and scrolls away with them; give the design's own top bar `position: sticky` (not `fixed`)
-  so it never covers the page bar.
+  so it never covers the page bar. It is --pv-bar high: anything as high as the screen (a side menu, an app shell) is
+  calc(100dvh - var(--pv-bar)), or its foot falls below the screen.
 -->
 <html lang="en">
   <head>
@@ -20,14 +21,21 @@
     <title>Direction name</title>
     <style>
       /* ---- mockup chrome: page bar (leave as is) ---- */
+      :root {
+        --pv-bar: 36px;
+      }
       .pv-bar {
+        box-sizing: border-box;
+        height: var(--pv-bar);
+        overflow-x: auto;
+        scrollbar-width: none;
+        white-space: nowrap;
         position: relative;
         z-index: 2147483000;
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
         gap: 4px;
-        padding: 6px 8px;
+        padding: 0 8px;
         background: #111;
         color: #eee;
         font:
