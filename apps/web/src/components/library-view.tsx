@@ -471,7 +471,7 @@ export function LibraryView({
           <button
             type="button"
             aria-label={`${filtersLabel}: sort, layout and facets`}
-            className="relative ml-auto grid size-11 shrink-0 place-items-center rounded-full text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent-text [&_svg]:size-5"
+            className="relative ml-auto grid size-11 shrink-0 place-items-center rounded-full text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent-text focus-visible:outline-solid [&_svg]:size-5"
           >
             <SlidersHorizontal aria-hidden />
             {params.tags.length > 0 && (
