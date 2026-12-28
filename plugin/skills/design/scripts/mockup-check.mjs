@@ -45,7 +45,11 @@ export const WIDTHS = {
 };
 const KINDS = 60; // kinds of control looked at per version
 /** How far an interactive version is walked, all its pages together: every distinct control once, up to these limits. */
-const WALK = { clicks: 120, ms: 60_000, alike: 6 }; // clicks and ms are per minute asked for (--minutes)
+// clicks and ms are per minute asked for (--minutes); `alike` is how many of one kind of control are pressed at most, and
+// after `dull` of them opened nothing new the rest wait until everything else has had its turn
+const WALK = { clicks: 360, ms: 60_000, alike: 6, dull: 2 };
+/** Pages that walk side by side, each in its own context: a third of the machine at most. */
+const WALKERS = Math.min(4, Math.max(1, Math.floor(os.cpus().length / 3)));
 /** Findings that say the same thing about many controls: one line per version. */
 const ONE_LINE = new Set(["touch-target", "does-nothing"]);
 const sha256 = (data) => crypto.createHash("sha256").update(data).digest("hex");
@@ -62,12 +66,13 @@ function markControls(max) {
   for (const el of document.querySelectorAll(
     "button, a[href], select, [role=button], [role=tab], [role=menuitem], [role=option], summary, [data-act], .btn",
   )) {
-    if (el.closest(".pv-bar, [data-mockup-note], [disabled], [aria-disabled=true]")) continue;
+    if (el.closest(".pv-bar, [data-mockup-note], [disabled], [aria-disabled=true], [aria-busy=true]")) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2 || r.right <= 0 || r.bottom + scrollY <= 0) continue;
+    if (r.bottom <= 0 && getComputedStyle(el).position === "fixed") continue; // a skip link that waits above a scrolled page
     if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const on = el.matches(
-      "[aria-current]:not([aria-current=false]), [aria-selected=true], [aria-pressed=true], .on, .active, .selected, .cur, .current",
+      "[aria-current]:not([aria-current=false]), [aria-selected=true], [aria-pressed=true], .on, .active, .selected, .sel, .cur, .current",
     );
     const act = (el.dataset.act ?? "").split(":")[0];
     const kind = [el.tagName, [...el.classList].sort().join("."), el.getAttribute("role") ?? "", act].join("|");
@@ -78,6 +83,7 @@ function markControls(max) {
     found.push({
       id,
       on,
+      inUse: el.contains(document.activeElement),
       kind,
       name,
       tag: el.tagName,
@@ -140,6 +146,7 @@ function look(id) {
     "filter",
     "fill",
     "stroke",
+    "strokeWidth",
     "visibility",
     "display",
   ];
@@ -151,14 +158,32 @@ function look(id) {
   return near.flatMap((e) => [read(e), read(e, "::before"), read(e, "::after")]).join("|");
 }
 
-/** Everything drawn on the page now, cheaply: text, sizes and states. A click that changes none of it did nothing. In the page. */
-function scene() {
+/**
+ * Everything drawn on the page now, cheaply: text, sizes and states. A click that changes none of it did nothing.
+ * `ticking` names the places that change by themselves (a clock, a countdown), which are left out; with `places` it
+ * returns what is drawn at each place instead. A place is an element's tag, id and classes under three ancestors'. In the page.
+ */
+function scene({ ticking = [], places = false } = {}) {
+  const skip = new Set(ticking);
+  const own = new Map();
+  const step = (e) => {
+    if (!own.has(e)) own.set(e, `${e.tagName}${e.id ? `#${e.id}` : ""}.${e.getAttribute("class") ?? ""}`);
+    return own.get(e);
+  };
+  const place = (el) => {
+    let path = "";
+    for (let e = el, i = 0; e && e !== document.body && i < 4; e = e.parentElement, i++) path = `${step(e)}>${path}`;
+    return path;
+  };
+  const by = {};
   const parts = [scrollY, location.hash, document.activeElement?.tagName === "INPUT"];
   for (const el of document.body.querySelectorAll("*")) {
     if (!el.checkVisibility()) continue;
+    const at = places || skip.size ? place(el) : "";
+    if (skip.has(at)) continue;
     const r = el.getBoundingClientRect();
     const c = getComputedStyle(el);
-    parts.push(
+    const drawn = [
       el.tagName,
       r.width | 0,
       r.height | 0,
@@ -169,9 +194,19 @@ function scene() {
       c.opacity,
       c.transform,
       el.childElementCount ? "" : el.textContent,
-    );
+    ];
+    if (places) by[at] = `${by[at] ?? ""}${drawn.join(",")};`;
+    else parts.push(...drawn);
   }
-  return parts.join(",");
+  return places ? by : parts.join(",");
+}
+
+/** The places of a page nobody touches that change all the same: a clock's text, a countdown's bar. */
+async function tickingPlaces(page) {
+  const was = await page.evaluate(scene, { places: true });
+  await page.waitForTimeout(1200);
+  const now = await page.evaluate(scene, { places: true });
+  return [...new Set([...Object.keys(was), ...Object.keys(now)])].filter((k) => was[k] !== now[k]);
 }
 
 /** Whether the page answers with motion: read before the check stills it. In the page. */
@@ -471,6 +506,8 @@ async function readStates(page, controls, known, at) {
     const { root } = await cdp.send("DOM.getDocument", { depth: 0 });
     for (const k of controls) {
       if (k.on || known.has(k.kind) || known.size >= KINDS) continue;
+      // a control the page put the focus in is already drawn in use: another of its kind can say how it rests
+      if (k.inUse) continue;
       known.add(k.kind);
       const { nodeId } = await cdp.send("DOM.querySelector", {
         nodeId: root.nodeId,
@@ -616,11 +653,11 @@ async function readTyping(page, done, at) {
 }
 
 /** What is on the screen once it stops changing: a page may leave before the next one is there. Half a second at most. */
-async function settled(page) {
-  let last = await page.evaluate(scene);
+async function settled(page, ticking) {
+  let last = await page.evaluate(scene, { ticking });
   for (let same = 0, i = 0; same < 2 && i < 12; i++) {
     await page.waitForTimeout(40);
-    const now = await page.evaluate(scene);
+    const now = await page.evaluate(scene, { ticking });
     same = now === last ? same + 1 : 0;
     last = now;
   }
@@ -628,97 +665,161 @@ async function settled(page) {
 }
 
 /**
- * Walks an interactive version: presses each distinct control once and measures every new screen, menu and dialog that
- * opens, and the controls found there in turn. `open` brings the version back to its first screen.
+ * Walks an interactive version: presses each distinct control and measures every new screen, menu and dialog that
+ * opens, and the controls found there in turn. `visitors` are pages that each show the version by themselves, with an
+ * `open` that brings it back to its first screen; they share one list of what is left to press. The kinds pressed least
+ * come first, so when the time runs out it has seen some of everything.
  */
-async function walk(page, open, at, { clicks: most, ms }) {
+async function walk(visitors, at, { clicks: most, ms }) {
   const findings = [];
   const shifts = new Map(); // presses that add or take away something big, one of each kind
   const known = new Set();
-  const pressed = new Map(); // kind → names already pressed
+  const planned = new Map(); // kind → names already pressed or waiting
+  const tried = new Map(); // kind → how many were pressed
+  const dull = new Map(); // kind → how many of them opened nothing with a new control in it
   const scenes = new Set();
   const typed = new Set(); // fields already typed in
   const focused = new Set(); // kinds of field already seen in use
   const until = Date.now() + ms;
-  const left = new Set(); // what the time or the clicks didn't reach, in the user's words
   let clicks = 0;
-  const press = async (step) => {
-    const k = (await page.evaluate(markControls, 400)).find((c) => c.kind === step.kind && c.name === step.name);
-    if (!k) return false;
-    await page.locator(`[data-check-id="${k.id}"]`).click({ timeout: 800 });
-    await page.waitForTimeout(80);
-    await page.mouse.move(0, 0);
-    return true;
+  const label = (k) => k.name || k.kind.split("|")[1];
+  const trailOf = (steps) => steps.map(label).join('" › "');
+  const isNew = (k) => {
+    if (k.leaves || k.tag === "SELECT") return false;
+    const names = planned.get(k.kind);
+    return !names || (!names.has(k.name) && names.size < WALK.alike);
   };
-  const replay = async (steps) => {
-    await open();
-    for (const step of steps) if (!(await press(step).catch(() => false))) return false;
-    return true;
+  const screens = [[]]; // opened, with something not pressed yet
+  const presses = []; // { steps, k }
+  const isDull = (kind) => (dull.get(kind) ?? 0) >= WALK.dull;
+  const next = () => {
+    if (screens.length) return { steps: screens.shift() };
+    let best = -1;
+    const rank = ({ k }) => (tried.get(k.kind) ?? 0) + (isDull(k.kind) ? 1000 : 0);
+    for (let i = 0; i < presses.length; i++) if (best < 0 || rank(presses[i]) < rank(presses[best])) best = i;
+    return best < 0 ? null : presses.splice(best, 1)[0];
   };
-  const queue = [[]];
-  while (queue.length && clicks < most && Date.now() < until) {
-    const steps = queue.shift();
-    if (!(await replay(steps))) continue;
-    const trail = steps.map((s) => s.name || s.kind.split("|")[1]).join('" › "');
-    const where = steps.length ? `${at}, after "${trail}"` : at;
-    let before = steps.length ? await settled(page) : await page.evaluate(scene);
-    scenes.add(before);
-    const controls = await page.evaluate(markControls, 400);
-    findings.push(...(await readStates(page, controls, known, where)));
-    const tables = await page.evaluate(columns);
-    const big = await page.evaluate(bigThings);
-    for (const k of controls) {
-      if (k.leaves || k.tag === "SELECT") continue;
-      const names = pressed.get(k.kind) ?? new Set();
-      if (names.has(k.name) || names.size >= WALK.alike) continue;
-      if (clicks >= most || Date.now() > until) {
-        left.add([trail, k.name || k.kind.split("|")[1]].filter(Boolean).join('" › "'));
-        continue;
+  const ticking = await tickingPlaces(visitors[0].page);
+
+  const visit = async ({ page, open }) => {
+    let here = null; // the steps this page has taken, when nothing was pressed since
+    let before;
+    let tables;
+    let big;
+    const press = async (step) => {
+      const k = (await page.evaluate(markControls, 400)).find((c) => c.kind === step.kind && c.name === step.name);
+      if (!k) return false;
+      await page.locator(`[data-check-id="${k.id}"]`).click({ timeout: 800 });
+      await page.waitForTimeout(80);
+      await page.mouse.move(0, 0);
+      return true;
+    };
+    const go = async (steps) => {
+      if (here === steps) return true;
+      here = null;
+      await open();
+      for (const step of steps) if (!(await press(step).catch(() => false))) return false;
+      before = await settled(page, ticking);
+      tables = await page.evaluate(columns);
+      big = await page.evaluate(bigThings);
+      here = steps;
+      return true;
+    };
+    const lookAt = async (steps) => {
+      if (!(await go(steps))) return;
+      scenes.add(before);
+      const controls = await page.evaluate(markControls, 400);
+      for (const k of controls) {
+        if (!isNew(k)) continue;
+        planned.set(k.kind, (planned.get(k.kind) ?? new Set()).add(k.name));
+        presses.push({ steps, k });
       }
-      pressed.set(k.kind, names.add(k.name));
+      findings.push(
+        ...(await readStates(page, controls, known, steps.length ? `${at}, after "${trailOf(steps)}"` : at)),
+      );
+    };
+    const tryOne = async ({ steps, k }) => {
+      const trail = trailOf(steps);
+      const where = steps.length ? `${at}, after "${trail}"` : at;
+      tried.set(k.kind, (tried.get(k.kind) ?? 0) + 1);
       clicks++;
+      if (!(await go(steps))) return;
+      const mine = before;
       if (!(await press(k).catch(() => false))) {
-        if (!(await replay(steps))) break; // covered by something else: the screenshot shows what
-        continue;
+        here = null; // covered by something else: the screenshot shows what
+        return;
       }
-      let after = await page.evaluate(scene).catch(() => null);
-      if (after !== before && after !== null) after = await settled(page).catch(() => null);
+      let after = await page.evaluate(scene, { ticking }).catch(() => null);
+      if (after !== mine && after !== null) after = await settled(page, ticking).catch(() => null);
       // what closes may leave a moment later, once it has faded
       if (!shifts.has(k.kind) && /close|dismiss|hide|collapse|back|cancel/i.test(k.name))
         await page.waitForTimeout(350);
       if (!shifts.has(k.kind) && shifts.size < 8 && (await page.evaluate(bigThings).catch(() => big)) !== big)
         shifts.set(k.kind, { steps, k });
-      if (after === before) {
+      if (after === mine) {
         if (!k.on) findings.push(finding(k, "does-nothing", "warning", "a click changes nothing on the screen", where));
-        continue;
+        return;
       }
-      if (after !== null && !scenes.has(after)) {
-        scenes.add(after);
-        queue.push([...steps, { kind: k.kind, name: k.name }]);
-        // measured while it is open: the clicks may run out before this screen's own turn comes
-        const opened = `${at}, after "${[trail, k.name || k.kind.split("|")[1]].filter(Boolean).join('" › "')}"`;
-        findings.push(...(await page.evaluate(probe, {}).catch(() => [])).map((f) => ({ ...f, at: opened })));
-        // the same table under another filter or tab keeps its columns where they were
-        for (const t of await page.evaluate(columns).catch(() => [])) {
-          const was = tables.find((o) => o.length === t.length && o.every(([h], i) => h === t[i][0]));
-          if (!was || was[0][1] !== t[0][1]) continue;
-          const moved = t.map(([h, x], i) => [h || "the last", Math.abs(x - was[i][1])]).filter(([, d]) => d > 3);
-          if (moved.length) {
-            const list = moved.slice(0, 3).map(([h, d]) => `${h} by ${d}px`);
-            findings.push(
-              finding(k, "columns-jump", "warning", `it moves the table's columns (${list.join(", ")})`, where),
-            );
-          }
+      here = null;
+      const seen = after === null || scenes.has(after);
+      const fresh = !seen && (await page.evaluate(markControls, 400).catch(() => [])).some(isNew);
+      if (!fresh) dull.set(k.kind, (dull.get(k.kind) ?? 0) + 1);
+      if (seen) return;
+      scenes.add(after);
+      if (fresh) screens.push([...steps, { kind: k.kind, name: k.name }]);
+      // measured while it is open: the time may run out before this screen's own turn comes
+      const opened = `${at}, after "${[trail, label(k)].filter(Boolean).join('" › "')}"`;
+      findings.push(
+        ...(await page.evaluate(probe, {}).catch(() => []))
+          .filter((f) => f.rule !== "only-rows") // said of the first screen: a list may well be a page of its own
+          .map((f) => ({ ...f, at: opened })),
+      );
+      // the same table under another filter or tab keeps its columns where they were
+      for (const t of await page.evaluate(columns).catch(() => [])) {
+        const was = tables.find((o) => o.length === t.length && o.every(([h], i) => h === t[i][0]));
+        if (!was || was[0][1] !== t[0][1]) continue;
+        const moved = t.map(([h, x], i) => [h || "the last", Math.abs(x - was[i][1])]).filter(([, d]) => d > 3);
+        if (moved.length) {
+          const list = moved.slice(0, 3).map(([h, d]) => `${h} by ${d}px`);
+          findings.push(
+            finding(k, "columns-jump", "warning", `it moves the table's columns (${list.join(", ")})`, where),
+          );
         }
-        findings.push(...(await readFields(page, opened, focused).catch(() => [])));
-        findings.push(...(await readTyping(page, typed, opened).catch(() => []))); // last: it changes the screen
       }
-      if (!(await replay(steps))) break;
-      before = await page.evaluate(scene);
-    }
-  }
-  for (const steps of queue) left.add(steps.map((s) => s.name || s.kind.split("|")[1]).join('" › "'));
-  return { findings, clicks, screens: scenes.size, left: [...left], shifts: [...shifts.values()] };
+      findings.push(...(await readFields(page, opened, focused).catch(() => [])));
+      findings.push(...(await readTyping(page, typed, opened).catch(() => []))); // last: it changes the screen
+    };
+    return { lookAt, tryOne };
+  };
+
+  let busy = 0;
+  await Promise.all(
+    visitors.map(async (visitor) => {
+      const { lookAt, tryOne } = await visit(visitor);
+      while (Date.now() < until && clicks < most) {
+        const task = next();
+        if (!task) {
+          if (!busy) return;
+          await new Promise((done) => setTimeout(done, 40)); // another page may still open something
+          continue;
+        }
+        busy++;
+        try {
+          await (task.k ? tryOne(task) : lookAt(task.steps));
+        } finally {
+          busy--;
+        }
+      }
+    }),
+  );
+  // the time ran out: what nobody has seen the like of, apart from more of what was pressed and opened nothing new
+  const left = [];
+  let similar = 0;
+  for (const { steps, k } of presses)
+    if (isDull(k.kind)) similar++;
+    else left.push([trailOf(steps), label(k)].filter(Boolean).join('" › "'));
+  for (const steps of screens) left.push(trailOf(steps));
+  return { findings, clicks, screens: scenes.size, left, similar, shifts: [...shifts.values()] };
 }
 
 /** The same thing found on several elements, widths or pages is one finding with a count. */
@@ -774,33 +875,38 @@ export async function checkFile(browser, file, { interactive = false, minutes = 
   const live = isUrl(file);
   const findings = [];
   const shots = [];
-  let walked = { clicks: 0, screens: 0, complete: true, left: [], ms: 0 };
+  let walked = { clicks: 0, screens: 0, complete: true, left: [], similar: 0, ms: 0 };
   const most = { clicks: WALK.clicks * minutes, ms: WALK.ms * minutes };
   const loaded = new Set();
   const name = live ? slug(file) : path.basename(file, path.extname(file));
   for (const [width, viewport] of Object.entries(WIDTHS)) {
-    const context = await browser.newContext({
-      viewport,
-      javaScriptEnabled: interactive || live,
-      reducedMotion: "reduce",
-      ...(live ? { bypassCSP: true, ...(storage ? { storageState: storage } : {}) } : {}),
-    });
-    try {
+    const contexts = [];
+    let moves = null;
+    /** Another page showing the version by itself: what one page stores or presses never reaches the next. */
+    const visitor = async () => {
+      const context = await browser.newContext({
+        viewport,
+        javaScriptEnabled: interactive || live,
+        reducedMotion: "reduce",
+        ...(live ? { bypassCSP: true, ...(storage ? { storageState: storage } : {}) } : {}),
+      });
+      contexts.push(context);
       await guardContext(context);
       // the gate can't see a method inside TLS: refuse writes here too
       if (live) await context.route("**/*", (r) => (SAFE_METHODS.has(r.request().method()) ? r.continue() : r.abort()));
       const page = await context.newPage();
       page.setDefaultTimeout(15_000);
       page.on("request", (r) => r.url().startsWith("file:") && loaded.add(fileURLToPath(r.url().split(/[?#]/)[0])));
-      let moves = null;
       const open = async (n) => {
         await page.goto(live ? file : pathToFileURL(file).href, { waitUntil: "load" });
         if (live) await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => {});
         await page.evaluate(() => document.fonts.ready.then(() => true)).catch(() => {});
-        // as most people see it: the rest of the check asks for reduced motion
-        await page.emulateMedia({ reducedMotion: "no-preference" });
-        moves = await page.evaluate(motionOf);
-        await page.emulateMedia({ reducedMotion: "reduce" });
+        if (!moves) {
+          // as most people see it: the rest of the check asks for reduced motion
+          await page.emulateMedia({ reducedMotion: "no-preference" });
+          moves = await page.evaluate(motionOf);
+          await page.emulateMedia({ reducedMotion: "reduce" });
+        }
         await page.evaluate((css) => {
           document.head.append(Object.assign(document.createElement("style"), { textContent: css }));
         }, still);
@@ -809,6 +915,10 @@ export async function checkFile(browser, file, { interactive = false, minutes = 
         if (n)
           await page.evaluate((i) => (document.querySelectorAll(".pv-bar input[type=radio]")[i].checked = true), n);
       };
+      return { page, open };
+    };
+    try {
+      const { page, open } = await visitor();
       await open(0);
       const pages = Math.max(1, await page.locator(".pv-bar input[type=radio]").count());
       for (let n = 0; n < pages; n++) {
@@ -849,13 +959,17 @@ export async function checkFile(browser, file, { interactive = false, minutes = 
             const left = pages - n;
             const share = { clicks: Math.ceil((most.clicks - walked.clicks) / left), ms: (most.ms - walked.ms) / left };
             const began = Date.now();
-            const { findings: more, shifts, ...rest } = await walk(page, () => open(n), at, share);
+            const others = await Promise.all(Array.from({ length: WALKERS - 1 }, visitor));
+            const visitors = [{ page, open }, ...others].map((v) => ({ page: v.page, open: () => v.open(n) }));
+            const { findings: more, shifts, ...rest } = await walk(visitors, at, share);
+            await Promise.all(contexts.splice(1).map((c) => c.close()));
             findings.push(...more, ...(await watchShifts(browser, file, shifts, n)));
             walked = {
               clicks: walked.clicks + rest.clicks,
               screens: walked.screens + rest.screens,
               complete: walked.complete && !rest.left.length,
               left: [...walked.left, ...rest.left],
+              similar: walked.similar + rest.similar,
               ms: walked.ms + Date.now() - began,
             };
           }
@@ -863,7 +977,7 @@ export async function checkFile(browser, file, { interactive = false, minutes = 
         findings.push(...found.map((f) => ({ ...f, at })));
       }
     } finally {
-      await context.close();
+      await Promise.all(contexts.map((c) => c.close()));
     }
   }
   return {
@@ -914,6 +1028,9 @@ const unfinished = ({ clicks, screens, left }) =>
     .join(
       ", ",
     )}${left.length > 8 ? "…" : ""}. Run it again with --minutes 3 (10 at most), or try these by hand and say so`;
+/** What the time didn't reach but was tried on its like: said once, and no reason to run again. */
+const skipped = ({ similar }) =>
+  similar ? [`  ${similar} more controls of kinds that had opened nothing new were left when the time ran out`] : [];
 
 export function describe(report) {
   const open = report.findings.filter((f) => f.level === "error" && !f.accepted);
@@ -922,6 +1039,7 @@ export function describe(report) {
   return [
     `${isUrl(report.file) ? report.file : path.basename(report.file)}: ${open.length} open error${open.length === 1 ? "" : "s"}, ${report.findings.filter((f) => f.level === "warning").length} to look at`,
     ...(report.walked && !report.walked.complete ? [unfinished(report.walked)] : []),
+    ...(report.walked ? skipped(report.walked) : []),
     ...report.findings.map(line),
   ].join("\n");
 }
