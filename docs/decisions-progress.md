@@ -9,9 +9,47 @@ Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 - **Why:** it is a race the script can't win. Full Chromium runs a sandboxed frame in its own process, and attaches a `srcdoc` one without pausing it (`waitingForDebugger: false` in the protocol log), though Playwright asks for every frame to be paused. Its content, and any frame inside it, may run before the script arrives. A frame with a URL is paused: nested in one of those, the script held in 28 of 28 rounds.
 - **Not made reliable, on purpose.** Turning off the separate process (`IsolateSandboxedIframes`) works (24 of 24), but the preview window shares these launch options, and a mockup would then run in the same process as the window's controls. A CSP `webrtc 'block'` has no effect in either binary.
 - **What the test asserts now:** on full Chromium, the init script alone is no longer held to zero on that one vector (the plain `srcdoc` frame was already excepted). A new vector, a sandboxed frame inside one with a URL, keeps it tested on nested frames. The switches alone and both guards together are still held to zero on every vector, and the headless shell on all of them.
-- **The unhandled `read ECONNRESET`** was a bug in the gate, not in the test: a `CONNECT` socket had no error listener while the gate decided, nor after a refusal. Full Chromium's own background requests are refused there, and when the browser closes while the machine is slow, the refusal is written to a closed connection and comes back as a reset. It would have ended `motion-qa`, `mockup-check` or `preview`. With the event loop stalled on purpose, closing real browsers raised it 4 times in 44 launches before the fix and never in 51 after. A new test covers it without a browser.
-- Files changed: `plugin/skills/design/scripts/motion-qa.mjs`, `motion.md`, `motion-qa.test.mjs`, SPEC (motion QA). Plugin 0.18.1; npm: `pivot-studio` 0.12.4, since the package includes `motion-qa.mjs`.
+- **The unhandled `read ECONNRESET`** was a bug in the gate, not in the test: a `CONNECT` socket had no error listener while the gate decided, nor after a refusal. Full Chromium's own background requests are refused there, and when the browser closes while the machine is slow, the refusal is written to a closed connection and comes back as a reset. It would have ended `motion-qa`, `mockup-check` or `preview`. With the event loop stalled on purpose, closing real browsers raised it 4 times in 44 launches before the fix and never in 51 after. A client that leaves while the gate decides, by a reset or a plain close, is now connected nowhere. A new test covers 24 ways to leave, without a browser.
+- **Three sessions had fixed parts of this side by side.** This branch holds the best of each: the 24 cases from `fix/qa-gate-socket-error`, and from `fix/webrtc-guard-test` five more measurements of both guards on the two frames where only the switches hold.
+- Files changed: `plugin/skills/design/scripts/motion-qa.mjs`, `motion.md`, `motion-qa.test.mjs`, SPEC (motion QA). Plugin 0.19.2; npm: `pivot-studio` 0.12.4, since the package includes `motion-qa.mjs`.
 - Checks run and results: the WebRTC test passes on both binaries in 3 of 3 runs at load 20 to 25, where it failed in 2 of 3 before. `pnpm check` and `pnpm plugin:validate` pass.
+
+## The mockup check reaches the whole console (2026-12-28)
+
+- Status: Built on `fix/check-walk-speed`. Plugin 0.19.1.
+- **The complaint,** from the agents of the last trials: a console of four screens wasn't walked through in three minutes, and a ticking clock made every screen look new.
+- **Now:** up to four pages walk side by side, sharing one list; a screen with no new control in it isn't visited again; the kinds pressed least go first; what changes while nobody touches the page is left out of the comparison.
+- **Measured on six consoles:** in one minute 168 to 278 presses instead of 94 to 107 on the four that were run both ways, with every kind of fault the old walk found still found. Five of the six leave nothing new untried in about a minute (on two of them 31 and 116 more of kinds that had opened nothing new were left), the largest in two (460 presses; before, three minutes left 90 controls untried).
+- **False alarms fixed:** the bars of a chart as `mixed-height` or `off-line`; a control the page had put the focus in as `no-focus`; a skip link above a scrolled page; a chosen marker on a map; a busy button that does nothing; `only-rows` said of any list, now only of the first screen.
+- npm: no release. SPEC #52 updated.
+
+## Blind, without the skill was better (2026-12-28)
+
+- Status: Rules rewritten on `fix/skill-after-swim-trial` (plugin 0.19.0). The second blind round is judged: the skill's version won both pairs.
+- **The test:** two fresh agents, the same page of text from a lift-maintenance firm, one with the skill and one with nothing. The files were shuffled and stripped of what gives a side away. An agent that didn't know the sides judged them against twelve criteria written before the runs, and the owner chose without knowing either.
+- **The result:** the owner chose the one **without** the skill, for looks and for daily use: more colour, more kinds of component; the other was all data and might bewilder. The judge chose the same, about 75% sure. On the criteria the skill's version was slightly ahead (10 met against 9). It took 35 minutes against 28.
+- **Why, measured:** both first screens hold the same number of words (409 and 413). In the skill's version 0.8% of the pixels had colour, against 10.4%, and about 70% of the words sat in rows with nothing drawn. Its three looks were one arrangement in three dressings.
+- **The rules asked for exactly that:** "the same content in every version", "each version is another of the house styles", "little colour, on purpose", a long section on tables and none on anything else.
+- **Now:** `craft/look.md` starts from the trade (what leads, the questions people ask, what the trade already looks at, where the colour comes from) and the house styles come after, as parts to build with; versions differ in idea, lead, main picture and arrangement. `craft/app.md` has "Show it as what it is": for each question, the form that answers it, a table being one of nine. The check says when a first screen is only words in rows (`only-rows`, a warning): it speaks on all three looks of that trial and on neither the version the owner chose nor the swim school's.
+- **Shorter:** build and QA moved out of the main file into `plugin/skills/design/build.md`, read after the approval. What every session reads went from about 12,000 words to 9,800.
+- **From here on,** a change to the design rules is judged blind against no skill, not by whether its result passes our own check.
+- **The second round, with the new rules:** two pairs, the same lift firm again and a regional blood bank the rules had never seen. The owner chose the skill's version in both, without knowing the sides: easier on the eye on every page of the blood bank; type, colour and tables on the lifts.
+- **What that doesn't prove:** two pairs, one judge. All four agents could see the owner's comments on the first round, so the side without the skill knew their taste too; a clean run needs a session of its own. Nobody checked the second round against the criteria. The skill's runs took about 40 and 43 minutes against 26 and 25, partly for the look round.
+- **Still open, from the agents' reports:** the check's walk doesn't finish a console of four screens in three minutes, a ticking clock makes every screen look new to it, and it calls data bars `mixed-height`.
+- **Not fair in that round:** the prompt for the side without the skill said the result would be judged on its looks; the other prompt didn't. In the second round both say it.
+- npm: no release. SPEC #52, #53 and #54 updated.
+
+## A console from business rules alone, and four corrections (2026-12-28)
+
+- Status: Built on `fix/skill-after-swim-trial`. Plugin 0.19.0.
+- **Trial:** can the released skill (0.18.0) make a good console when there is nothing but the business? A swim school, one page of text: who works there, limits, waiting list, payments. No references, no brand, no sample console to look at. 24 minutes, about 365,000 tokens, nothing touched by hand before judging.
+- **Held:** three clearly different looks, a detail of the trade's own (places in a group drawn as floats on a lane rope), and every rule that was tried by clicking: group limits, the 24-hour offer, one catch-up in the same level, certificates, no check-in while unpaid, no income at the desk.
+- **Failed:** four things the client's text implies have no control (reporting sickness, moving a lesson, moving up a level, the owner's view); a rule with two readings was settled without asking; all three looks shared one typeface.
+- **Typefaces:** the skill forbade Geist as a default while `house.css` defaulted to it, and no font came with it. Each style now brings its own open face, and `scripts/house-style.mjs` writes a style as one sheet with the face inside, Vietnamese included. They are under the SIL Open Font License, kept beside them.
+- **Hover:** a primary button in a brand colour was mixed with the page's cream under the pointer, and its text fell from 4.96:1 to 3.97:1 in Warm. It now goes toward the ink (`--solid-over`). The check reads contrast under the pointer too (`hover-contrast`), and a test holds every style to it.
+- **Every line of the request lands somewhere:** the brief lists its tasks, rules and roles with the control that does each, or says it is left out; the reviewer starts there.
+- **The walk said nothing when it ran out of time.** On this console it pressed 105 controls and never reached 78. It now says `NOT FINISHED` with their names, takes `--minutes`, and the save repeats it.
+- npm: no release. SPEC #52 and #53 updated.
 
 ## A house style for app screens (2026-12-28)
 

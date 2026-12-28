@@ -168,7 +168,7 @@ If the write tools fail or the connection is read-only, say so in one line and s
 - Follow the project's repo rules. List the references that shaped it in the PR description or summary (title + link).
 - **A 21st.dev component in the approved direction** is built as `pivot:design` §9 says: `get_saved_component` first, 21st's original saved when PIVOT lacks it, the code review before the first edit, and `save_component` again once built.
 - **One of the owner's saved designs in the approved direction** is rebuilt exactly as `pivot:design` §9 says: `get_my_design` with `writeTo`, the stored versions installed, only import paths and token names changed, and every difference from its screenshots reported. A redesign that changes the saved design itself is new work: save it again only when the owner asks.
-- **Saving the result to My designs** happens only when the owner asks, as `pivot:design` says ([Save to My designs](../design/SKILL.md#save-a-design-to-my-designs-only-when-the-owner-asks)).
+- **Saving the result to My designs** happens only when the owner asks, as `pivot:design` says ([Save to My designs](../design/build.md#save-a-design-to-my-designs-only-when-the-owner-asks)).
 
 ## 6. Verification by risk
 

@@ -47,6 +47,7 @@ export function probe({ phone = false } = {}) {
     if (r.width < 1 || r.height < 1) return false;
     if (r.width <= 2 && r.height <= 2) return false; // kept for screen readers only
     if (r.right <= 0 || r.bottom + scrollY <= 0) return false; // a skip link waiting for focus
+    if (r.bottom <= 0 && cs(el).position === "fixed") return false; // the same, above a scrolled page
     if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
     const c = cs(el);
     return !(c.clip !== "auto" && c.position === "absolute") && c.clipPath !== "inset(50%)";
@@ -321,6 +322,18 @@ export function probe({ phone = false } = {}) {
 
   // ---- alignment and spacing ----------------------------------------------------------------------------------------
   const near = (d) => d >= 1 && d <= 4;
+  /** The bars of a chart among these: like things that stand on one line (or hang from it), three heights or more. */
+  const barsIn = (els) => {
+    const kinds = new Map();
+    for (const el of els) kinds.set(sig(el), [...(kinds.get(sig(el)) ?? []), { el, r: el.getBoundingClientRect() }]);
+    const bars = new Set();
+    for (const like of kinds.values()) {
+      const level = (side) => like.every(({ r }) => Math.abs(r[side] - like[0].r[side]) < 1);
+      const heights = new Set(like.map(({ r }) => Math.round(r.height)));
+      if (heights.size >= 3 && (level("bottom") || level("top"))) for (const { el } of like) bars.add(el);
+    }
+    return bars;
+  };
   for (const parent of all.concat(document.body)) {
     const c = cs(parent);
     const items = kids(parent).filter((k) => inFlow(k) && cs(k).transform === "none");
@@ -333,9 +346,10 @@ export function probe({ phone = false } = {}) {
       const boxes = items
         .map((el, i) => ({ el, r: rects[i] }))
         .filter(({ el }) => boxed(el) || el.matches("input, select, img"));
+      const bars = barsIn(items);
       for (let i = 1; i < boxes.length; i++) {
         const [a, b] = [boxes[i - 1], boxes[i]];
-        if (Math.abs(a.r.height - b.r.height) > 12) continue;
+        if (Math.abs(a.r.height - b.r.height) > 12 || (bars.has(a.el) && bars.has(b.el))) continue;
         const off = Math.abs(a.r.top + a.r.height / 2 - (b.r.top + b.r.height / 2));
         if (near(off))
           add(
@@ -661,7 +675,9 @@ export function probe({ phone = false } = {}) {
   }
   for (const [, group] of rowsOf) {
     const mid = (el) => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
+    const bars = barsIn(group);
     for (const el of group) {
+      if (bars.has(el)) continue;
       const beside = group.filter((k) => k !== el && Math.abs(mid(k) - mid(el)) < 6 && boxed(k) && !iconOnly(k));
       if (!boxed(el) || iconOnly(el) || !beside.length) continue;
       const h = el.getBoundingClientRect().height;
@@ -939,6 +955,47 @@ export function probe({ phone = false } = {}) {
         add("invisible-text", "warning", el, "its text has the colour of what is behind it");
     } else if (ratio < (large ? 3 : 4.5) - 0.005)
       add("contrast", "error", el, `text contrast ${ratio.toFixed(2)}:1, needs ${large ? 3 : 4.5}:1`);
+  }
+  // ---- a first screen that is only words in rows (craft/app.md, "Show it as what it is") --------------------------
+  if (!phone && W >= 1280) {
+    const first = (el) => {
+      const r = el.getBoundingClientRect();
+      return r.top + scrollY < innerHeight && r.bottom + scrollY > 0;
+    };
+    const kind = (el) => `${el.tagName}.${el.classList[0] ?? ""}`;
+    const inRow = new Set();
+    for (const el of all) {
+      const kids = [...el.children].filter((k) => visible.has(k) && first(k));
+      const same = kids.filter((k) => {
+        const r = k.getBoundingClientRect();
+        return kind(k) === kind(kids[0]) && r.width >= 240 && r.height <= 110;
+      });
+      const stacked = same.length >= 4 && new Set(same.map((k) => Math.round(k.getBoundingClientRect().top))).size >= 4;
+      if (stacked) for (const k of same) inRow.add(k);
+    }
+    let [words, rows] = [0, 0];
+    for (const el of all) {
+      if (!first(el)) continue;
+      const text = [...el.childNodes].map((n) => (n.nodeType === 3 ? n.data : "")).join(" ");
+      const n = text.split(/\s+/).filter(Boolean).length;
+      words += n;
+      for (let e = el; n && e; e = e.parentElement)
+        if (inRow.has(e)) {
+          rows += n;
+          break;
+        }
+    }
+    const drawn = [...document.querySelectorAll("svg, canvas, img, picture, video")].some((el) => {
+      const r = el.getBoundingClientRect();
+      return seen(el) && first(el) && !el.closest(".pv-bar, [data-mockup-note]") && r.width >= 120 && r.height >= 80;
+    });
+    if (words >= 150 && rows / words >= 0.5 && !drawn)
+      add(
+        "only-rows",
+        "warning",
+        document.body,
+        `${Math.round((100 * rows) / words)}% of the first screen's words sit in rows and nothing is drawn: is a table the best answer to each question here?`,
+      );
   }
   if (phone)
     for (const el of all.filter((e) => e.matches("button, select, input, [role=button], [role=tab], a.btn, nav a"))) {
