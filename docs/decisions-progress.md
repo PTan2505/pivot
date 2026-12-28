@@ -2,6 +2,18 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Fix: the WebRTC test that failed on a busy machine, and a reset that could end a script (2026-12-27)
+
+- Status: Done on `fix/webrtc-backstop-flake`.
+- **The failure:** the init script that removes the WebRTC constructors, measured alone on full Chromium, let packets out of a sandboxed frame inside a sandboxed `srcdoc` frame. Reproduced under load: 11 of 28 rounds at load 17 to 19. Nothing got past the switches, or both guards together (what `runPlan` uses): 0 packets from any vector at load 25, including rounds where the init script had missed the frame.
+- **Why:** it is a race the script can't win. Full Chromium runs a sandboxed frame in its own process, and attaches a `srcdoc` one without pausing it (`waitingForDebugger: false` in the protocol log), though Playwright asks for every frame to be paused. Its content, and any frame inside it, may run before the script arrives. A frame with a URL is paused: nested in one of those, the script held in 28 of 28 rounds.
+- **Not made reliable, on purpose.** Turning off the separate process (`IsolateSandboxedIframes`) works (24 of 24), but the preview window shares these launch options, and a mockup would then run in the same process as the window's controls. A CSP `webrtc 'block'` has no effect in either binary.
+- **What the test asserts now:** on full Chromium, the init script alone is no longer held to zero on that one vector (the plain `srcdoc` frame was already excepted). A new vector, a sandboxed frame inside one with a URL, keeps it tested on nested frames. The switches alone and both guards together are still held to zero on every vector, and the headless shell on all of them.
+- **The unhandled `read ECONNRESET`** was a bug in the gate, not in the test: a `CONNECT` socket had no error listener while the gate decided, nor after a refusal. Full Chromium's own background requests are refused there, and when the browser closes while the machine is slow, the refusal is written to a closed connection and comes back as a reset. It would have ended `motion-qa`, `mockup-check` or `preview`. With the event loop stalled on purpose, closing real browsers raised it 4 times in 44 launches before the fix and never in 51 after. A client that leaves while the gate decides, by a reset or a plain close, is now connected nowhere. A new test covers 24 ways to leave, without a browser.
+- **Three sessions had fixed parts of this side by side.** This branch holds the best of each: the 24 cases from `fix/qa-gate-socket-error`, and from `fix/webrtc-guard-test` five more measurements of both guards on the two frames where only the switches hold.
+- Files changed: `plugin/skills/design/scripts/motion-qa.mjs`, `motion.md`, `motion-qa.test.mjs`, SPEC (motion QA). Plugin 0.19.2; npm: `pivot-studio` 0.12.4, since the package includes `motion-qa.mjs`.
+- Checks run and results: the WebRTC test passes on both binaries in 3 of 3 runs at load 20 to 25, where it failed in 2 of 3 before. `pnpm check` and `pnpm plugin:validate` pass.
+
 ## The mockup check reaches the whole console (2026-12-28)
 
 - Status: Built on `fix/check-walk-speed`. Plugin 0.19.1.

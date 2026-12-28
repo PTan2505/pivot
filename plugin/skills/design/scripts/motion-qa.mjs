@@ -201,6 +201,10 @@ export async function startGate({ decide, allowWrites = false, blocked, blockedW
     req.pipe(up);
   });
   const tunnel = async (target, socket, head, firstBytes) => {
+    // From here on the HTTP server no longer listens for this socket's errors. The browser may reset it at any moment
+    // (it closes while the gate decides, or right after a refusal), and an error nobody listens for ends the process.
+    let up;
+    socket.on("error", () => up?.destroy());
     const m = /^\[?([^\]]+?)\]?:(\d+)$/.exec(target);
     const d = m ? await decide(m[1], Number(m[2])) : { ok: false, reason: String(target) };
     if (!d.ok) {
@@ -208,7 +212,12 @@ export async function startGate({ decide, allowWrites = false, blocked, blockedW
       socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
       return;
     }
-    const up = hold(
+    // The client left while `decide` ran (a reset, or a plain close, which only ends the readable side): connect nowhere.
+    if (socket.destroyed || socket.readableEnded) {
+      socket.destroy();
+      return;
+    }
+    up = hold(
       net.connect(Number(m[2]), d.host, () => {
         if (firstBytes) up.write(firstBytes);
         else socket.write("HTTP/1.1 200 Connection Established\r\n\r\n");
@@ -218,7 +227,6 @@ export async function startGate({ decide, allowWrites = false, blocked, blockedW
       }),
     );
     up.on("error", () => socket.destroy());
-    socket.on("error", () => up.destroy());
   };
   server.on("connect", (req, socket, head) => tunnel(req.url, socket, head));
   // A WebSocket sent as a plain proxied request (ws:// by absolute URL): same rule, then the request goes through.
@@ -273,8 +281,14 @@ export function launchOptions(gateServer) {
 /**
  * Backstop for the WebRTC switches, added as an init script: removes the WebRTC constructors before the page's own
  * scripts. Observed on 156.0.8078.4: in the headless shell it held in the page, same-origin and sandboxed frames (src,
- * srcdoc, data: URL, nested) and a constructor taken from a loaded same-origin frame; in full Chromium it did not reach
- * sandboxed srcdoc frames (the viewer's mockup frame is one), so there the switches are the only guard for those.
+ * srcdoc, data: URL, nested) and a constructor taken from a loaded same-origin frame.
+ *
+ * Full Chromium runs a sandboxed frame in its own process and doesn't pause a srcdoc one for Playwright (CDP attaches
+ * it with `waitingForDebugger: false`; a frame with a URL is paused). So the script doesn't reach a sandboxed srcdoc
+ * frame there (the viewer's mockup frame is one), and it races with any frame inside it: on a busy machine that frame
+ * often runs first. For those frames the switches are the only guard. Two ways around it were tried: a CSP
+ * `webrtc 'block'` has no effect, and keeping sandboxed frames in the page's process (`IsolateSandboxedIframes` off)
+ * works but would put a mockup in the same process as the preview window's controls, so it isn't used.
  */
 export function noWebRtc() {
   for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel"]) delete globalThis[name];
