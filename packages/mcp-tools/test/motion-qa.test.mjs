@@ -902,13 +902,24 @@ document.getElementById("go").addEventListener("click", () => {
           "sandboxed srcdoc frame": `<iframe sandbox="allow-scripts" srcdoc="${attr(`<script>${connect("window")}</script>`)}"></iframe>`,
           "sandboxed frame": `<iframe sandbox="allow-scripts" src="/child"></iframe>`,
           "nested sandboxed frame": `<iframe sandbox="allow-scripts" srcdoc="${attr(`<iframe sandbox="allow-scripts" src="/child"></iframe>`)}"></iframe>`,
+          "sandboxed frame nested in one with a URL": `<iframe sandbox="allow-scripts" src="/nest"></iframe>`,
           "constructor from a loaded same-origin frame": `<iframe id="f" src="/empty"></iframe><script>document.getElementById("f").onload = () => { ${connect('document.getElementById("f").contentWindow')} };</script>`,
         };
         const names = Object.keys(vectors);
+        // Where the init script alone guarantees nothing. Full Chromium 156 doesn't pause a sandboxed srcdoc frame for
+        // Playwright (waitingForDebugger: false), so the script reaches it only after the frame's own scripts have run,
+        // and a frame nested in one races that delay: measured on macOS (2026-12-28), the script came too late in 79 of
+        // 79 rounds for the first and 77 of 79 for the second, and in none of 18 for the second when its response was
+        // held back 500 ms. A frame with a URL is paused, so the vector nested in one of those keeps the script tested
+        // on nested frames. The switches are the guard in the two frames below, so the switches alone and both guards
+        // must still hold there, and both guards are measured again on them.
+        const initTooLate = channel ? ["sandboxed srcdoc frame", "nested sandboxed frame"] : [];
         const page = (body) => `<!doctype html><title>rtc</title><div id="box">x</div>${body}`;
         const site = http.createServer((req, res) => {
           res.setHeader("content-type", "text/html");
           if (req.url === "/child") return res.end(`<!doctype html><script>${connect("window")}</script>`);
+          if (req.url === "/nest")
+            return res.end(`<!doctype html><iframe sandbox="allow-scripts" src="/child"></iframe>`);
           if (req.url === "/empty") return res.end("<!doctype html><title>empty</title>");
           const i = /^\/v\/(\d+)$/.exec(req.url)?.[1];
           res.end(page(i != null ? vectors[names[i]] : Object.values(vectors).join("\n")));
@@ -922,16 +933,16 @@ document.getElementById("go").addEventListener("click", () => {
           blockedWrites: new Set(),
         });
         // Packets per vector, one fresh context each, in one browser launched with `launch` and prepared by `guard`.
-        const measure = async (launch, guard) => {
+        const measure = async (launch, guard, only = names) => {
           const browser = await chromium.launch({ ...launch, ...(channel ? { channel } : {}) });
           const counts = {};
           try {
-            for (const [i, name] of names.entries()) {
+            for (const name of only) {
               const context = await browser.newContext();
               try {
                 if (guard) await guard(context);
                 const before = packets;
-                await (await context.newPage()).goto(`${base}/v/${i}`);
+                await (await context.newPage()).goto(`${base}/v/${names.indexOf(name)}`);
                 await new Promise((r) => setTimeout(r, 1500));
                 counts[name] = packets - before;
               } finally {
@@ -955,11 +966,13 @@ document.getElementById("go").addEventListener("click", () => {
           for (const name of names) expect(switches[name], `the switches alone, ${name}`).toBe(0);
           const init = await measure(gateOnly, qa.guardContext);
           for (const name of names)
-            // Measured on full Chromium 156: the init script doesn't reach sandboxed srcdoc frames there.
-            if (!(channel && name === "sandboxed srcdoc frame"))
-              expect(init[name], `the init script alone, ${name}`).toBe(0);
+            if (!initTooLate.includes(name)) expect(init[name], `the init script alone, ${name}`).toBe(0);
           const both = await measure(qa.launchOptions(gate.server), qa.guardContext);
           for (const name of names) expect(both[name], `both guards, ${name}`).toBe(0);
+          for (let round = 1; initTooLate.length && round <= 5; round++) {
+            const again = await measure(qa.launchOptions(gate.server), qa.guardContext, initTooLate);
+            for (const name of initTooLate) expect(again[name], `both guards, ${name}, repeat ${round}`).toBe(0);
+          }
 
           // Real runs, on the page and as an interactive mockup in the viewer's sandboxed srcdoc frame. The watched
           // Playwright shows runPlan launched with launchOptions and guarded every context before its first page.

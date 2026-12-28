@@ -314,9 +314,11 @@ intended, what was observed running, what is inferred or unverified, and what de
      UDP only through the gate (which carries none), and an init script that removes the WebRTC constructors. How
      each layer holds depends on the binary, and the report names the one that ran. Measured on Chromium 156: the
      headless shell motion QA starts by default obeys one switch name and full Chromium the other, so both are
-     passed; the init script reached every frame tested in the headless shell but not sandboxed `srcdoc` frames in
-     full Chromium. With both layers, a test sees no STUN packet reach another address of the machine from the page
-     or any tested frame, on each binary installed. That is evidence for those builds, not a guarantee for others.
+     passed; the init script held in every frame tested in the headless shell, but in full Chromium it came too late
+     for sandboxed `srcdoc` frames, which Chromium doesn't pause for it, and, in most runs, for frames nested in them:
+     only the switches hold there. With both layers, a test sees no STUN packet reach another address of the machine
+     from the page or any tested frame, on each binary installed. That is evidence for those builds, not a guarantee
+     for others.
      The browser is set to resolve no host name itself, and the gate resolves what it lets through; that the browser
      made no DNS lookup at all wasn't measured. A preview that needs WebRTC can't be observed here.
      `--allow-origin <origin>` adds another local origin the preview

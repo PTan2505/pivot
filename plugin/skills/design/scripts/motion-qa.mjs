@@ -273,8 +273,12 @@ export function launchOptions(gateServer) {
 /**
  * Backstop for the WebRTC switches, added as an init script: removes the WebRTC constructors before the page's own
  * scripts. Observed on 156.0.8078.4: in the headless shell it held in the page, same-origin and sandboxed frames (src,
- * srcdoc, data: URL, nested) and a constructor taken from a loaded same-origin frame; in full Chromium it did not reach
- * sandboxed srcdoc frames (the viewer's mockup frame is one), so there the switches are the only guard for those.
+ * srcdoc, data: URL, nested) and a constructor taken from a loaded same-origin frame.
+ *
+ * Full Chromium pauses a sandboxed frame with a URL until Playwright has added the script, but not a sandboxed srcdoc
+ * frame (CDP attaches it with `waitingForDebugger: false`; the viewer's mockup frame is one). The script reached those
+ * only after their own scripts had run, and a frame nested in one usually too late as well (a race), so there the
+ * switches are the only guard for both.
  */
 export function noWebRtc() {
   for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel"]) delete globalThis[name];
