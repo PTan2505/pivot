@@ -1072,6 +1072,92 @@ export function probe({ phone = false } = {}) {
         `${Math.round((100 * rows) / words)}% of the first screen's words sit in rows and nothing is drawn: is a table the best answer to each question here?`,
       );
   }
+  // a page of fixed pieces (a dashboard) that ends above the window's foot, or fills it with a card around nothing
+  if (W >= 1200 && scrollY === 0) {
+    const H = innerHeight;
+    const over = document.querySelector(".pv-bar")?.getBoundingClientRect().height ?? 0;
+    const scrolls =
+      doc.scrollHeight > H + over + 2 ||
+      all.some(
+        (el) =>
+          /auto|scroll/.test(cs(el).overflowY) && el.clientHeight > H * 0.5 && el.scrollHeight > el.clientHeight + 2,
+      );
+    const menus = all.filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.left < W * 0.05 && r.width < W * 0.35 && r.height > H * 0.75;
+    });
+    const page = all.filter(
+      (el) => !menus.some((m) => m.contains(el)) && !el.closest("dialog, [role=dialog]") && cs(el).position !== "fixed",
+    );
+    const big = page.filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width >= 160 && r.height >= 90 && r.height < H * 0.92 && boxed(el) && !el.matches("svg, img, canvas");
+    });
+    const cards = big.filter((el) => !big.some((k) => k !== el && el.contains(k)));
+    const beside = cards.some((x) =>
+      cards.some((y) => {
+        const [p, q] = [x.getBoundingClientRect(), y.getBoundingClientRect()];
+        return x !== y && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 40;
+      }),
+    );
+    const pictures = [...document.querySelectorAll("svg, canvas, img, picture")].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return seen(el) && !el.closest(".pv-bar, [data-mockup-note]") && r.width >= 120 && r.height >= 80;
+    });
+    const holds = (el) => {
+      const own = [el, ...el.querySelectorAll("*")].filter((k) => visible.has(k));
+      return [
+        ...own.flatMap(textRects),
+        ...own
+          .filter((k) => k.matches("input, select, textarea, button, img, canvas"))
+          .map((k) => k.getBoundingClientRect()),
+        ...own.filter((k) => !k.childElementCount && filled(k)).map((k) => k.getBoundingClientRect()),
+        ...[...el.querySelectorAll("svg")].filter(seen).map((k) => k.getBoundingClientRect()),
+      ];
+    };
+    const LIST = "table, ul, ol, [role=list], [role=table], [role=grid]";
+    if (!scrolls && beside) {
+      // pieces that stay the same however much data there is: a drawing, a chart, one large panel that isn't a list
+      const fixed =
+        pictures.length > 0 ||
+        page.some((el) => el.childElementCount >= 4 && barsIn(kids(el)).size >= 4) ||
+        big.some((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width * r.height > W * H * 0.2 && !el.querySelector(LIST);
+        });
+      const ends = [
+        ...cards.map((el) => ({ el, bottom: el.getBoundingClientRect().bottom })),
+        ...page
+          .filter((el) => ownText(el) || el.matches("input, select, textarea, button"))
+          .map((el) => ({ el, bottom: el.getBoundingClientRect().bottom })),
+        ...pictures.map((el) => ({ el, bottom: el.getBoundingClientRect().bottom })),
+      ].sort((x, y) => y.bottom - x.bottom);
+      const free = H - ends[0].bottom;
+      const rows = !!ends[0].el.closest(LIST); // rows that come from data may end where they end
+      if (free > Math.max(96, H * 0.12))
+        add(
+          "short-page",
+          fixed && !rows ? "error" : "warning",
+          ends[0].el,
+          `is the last thing on the page and ${Math.round(free)}px under it stand empty at ${W}×${H}: let the rows of a fixed page share the window's height`,
+        );
+    }
+    if (beside)
+      for (const el of cards) {
+        const r = el.getBoundingClientRect();
+        const inside = holds(el);
+        if (!inside.length || el.querySelector("nav, aside, main")) continue; // a small drawing of a whole screen
+        const top = Math.min(...inside.map((q) => q.top)) - r.top;
+        const free = r.bottom - Math.max(...inside.map((q) => q.bottom));
+        if (free > 110 && free > r.height * 0.4 && free > top * 2.5)
+          add(
+            "hollow-card",
+            "warning",
+            el,
+            `${Math.round(free)}px of its ${Math.round(r.height)}px stand empty under its content: give it more to show, or the room to its neighbour`,
+          );
+      }
+  }
   if (phone)
     for (const el of all.filter((e) => e.matches("button, select, input, [role=button], [role=tab], a.btn, nav a"))) {
       // a bare input is tapped through its label or the box around it
