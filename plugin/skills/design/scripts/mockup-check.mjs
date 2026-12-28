@@ -50,13 +50,14 @@ const WALK = { clicks: 120, ms: 60_000, alike: 6 };
 const ONE_LINE = new Set(["touch-target", "does-nothing"]);
 const sha256 = (data) => crypto.createHash("sha256").update(data).digest("hex");
 const still =
-  "*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;caret-color:transparent!important}";
+  "*:not(#a#b#c),*:not(#a#b#c)::before,*:not(#a#b#c)::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;caret-color:transparent!important}";
 
 /**
  * Marks the page's controls and says what each is. `kind` is its tag, classes, role and action; two controls of a kind
  * look alike, so states are read on the first one only. In the page.
  */
 function markControls(max) {
+  for (const old of document.querySelectorAll("[data-check-id]")) old.removeAttribute("data-check-id");
   const found = [];
   for (const el of document.querySelectorAll(
     "button, a[href], select, [role=button], [role=tab], [role=menuitem], [role=option], summary, [data-act], .btn",
@@ -293,54 +294,71 @@ const finding = (k, rule, level, what, at) => ({
   at,
 });
 
-/** One text field of each kind, marked, with whether it draws its own border. In the page. */
+/** One text field of each kind, marked, with whether it draws a border itself or sits in a box that does. In the page. */
 function markFields() {
+  for (const old of document.querySelectorAll("[data-check-id]")) old.removeAttribute("data-check-id");
+  const bordered = (el) => {
+    const c = getComputedStyle(el);
+    return parseFloat(c.borderTopWidth) > 0 && c.borderTopStyle !== "none" && c.borderTopColor !== "rgba(0, 0, 0, 0)";
+  };
   const kinds = new Map();
   for (const el of document.querySelectorAll("input, textarea")) {
     if (el.closest(".pv-bar, [data-mockup-note], [disabled]") || !el.checkVisibility({ opacityProperty: true }))
       continue;
     if (/^(hidden|checkbox|radio|range|file|color|button|submit|reset)$/.test(el.type)) continue;
-    const key = `${el.tagName}.${[...el.classList].sort().join(".")}`;
+    // the boxes around it are part of the kind: a bare input looks different in a form, a toolbar and a dialog
+    const kind = (x) => (x ? `${x.tagName}.${[...x.classList].sort().join(".")}` : "");
+    const key = [el, el.parentElement, el.parentElement?.parentElement].map(kind).join("<");
     if (kinds.has(key)) continue;
     const id = `f${kinds.size}`;
     el.setAttribute("data-check-id", id);
     const r = el.getBoundingClientRect();
-    const c = getComputedStyle(el);
+    // the box drawn around an icon and a bare input: no taller than a field, so not a card
+    const around = [el.parentElement, el.parentElement?.parentElement].find(
+      (x) => x && bordered(x) && x.getBoundingClientRect().height <= Math.max(64, r.height + 24),
+    );
     kinds.set(key, {
       id,
+      key,
       name: el.getAttribute("aria-label") || el.labels?.[0]?.innerText.trim() || el.placeholder || "",
       selector: el.tagName.toLowerCase() + (el.id ? `#${el.id}` : ""),
       box: { x: Math.round(r.left), y: Math.round(r.top + scrollY), w: Math.round(r.width), h: Math.round(r.height) },
-      bordered:
-        parseFloat(c.borderTopWidth) > 0 && c.borderTopStyle !== "none" && c.borderTopColor !== "rgba(0, 0, 0, 0)",
+      bordered: bordered(el),
+      boxed: !bordered(el) && !!around,
     });
   }
   return [...kinds.values()].slice(0, 12);
 }
 
 /** Fields in use: a ring that stands off a border draws two lines around the same box. */
-async function readFields(page, at) {
+async function readFields(page, at, known = new Set()) {
   const findings = [];
-  const fields = await page.evaluate(markFields);
+  const fields = (await page.evaluate(markFields)).filter((f) => (f.bordered || f.boxed) && !known.has(f.key));
+  if (!fields.length) return findings;
   const cdp = await page.context().newCDPSession(page);
   try {
     await cdp.send("DOM.enable");
     await cdp.send("CSS.enable");
     const { root } = await cdp.send("DOM.getDocument", { depth: 0 });
-    for (const f of fields.filter((x) => x.bordered)) {
+    for (const f of fields) {
+      known.add(f.key);
       const q = { nodeId: root.nodeId, selector: `[data-check-id="${f.id}"]` };
       const { nodeId } = await cdp.send("DOM.querySelector", q);
       if (!nodeId) continue;
       await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: ["focus", "focus-visible"] });
       const ring = await page.evaluate((id) => {
         const c = getComputedStyle(document.querySelector(`[data-check-id="${id}"]`));
-        return c.outlineStyle === "none" ? null : [parseFloat(c.outlineWidth), parseFloat(c.outlineOffset)];
+        return c.outlineStyle === "none" || c.outlineColor === "rgba(0, 0, 0, 0)"
+          ? null
+          : [parseFloat(c.outlineWidth), parseFloat(c.outlineOffset)];
       }, f.id);
       await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] });
-      if (ring && ring[0] >= 1 && ring[1] >= 1)
-        findings.push(
-          finding(f, "double-focus", "error", `in use it has two edges: its border, and a ring ${ring[1]}px away`, at),
-        );
+      if (ring && ring[0] >= 1 && (f.boxed || ring[1] >= 1)) {
+        const second = f.boxed
+          ? "the border of its box, and a ring inside it"
+          : `its border, and a ring ${ring[1]}px away`;
+        findings.push(finding(f, "double-focus", "error", `in use it has two edges: ${second}`, at));
+      }
     }
   } finally {
     await cdp.detach().catch(() => {});
@@ -386,6 +404,9 @@ function watchWidths() {
     return r.width >= 240 && r.height >= 120 && !el.closest(".pv-bar") && el.checkVisibility();
   });
   const seen = list.slice(0, 60).map((el) => ({ el, w: [el.getBoundingClientRect().width] }));
+  // another page fades in as a whole, and may name some of the same things: that is no blink
+  const title = () => [...document.querySelectorAll("main h1")].find((h) => h.checkVisibility())?.textContent;
+  const page = title();
   const words = new Map(); // text and which one of its kind → [clearest so far, palest since, now]
   const clear = (el) => {
     let o = 1;
@@ -426,7 +447,7 @@ function watchWidths() {
         .sort((a, b) => b.all - a.all)[0];
       const blinked = [...words].filter(([, w]) => w.top && w.dip < 0.5 && w.last > 0.85).map(([t]) => t.split("#")[0]);
       done({
-        flash: blinked.length >= 3 ? { words: blinked.length, first: blinked[0] } : null,
+        flash: blinked.length >= 3 && title() === page ? { words: blinked.length, first: blinked[0] } : null,
         jump: worst && {
           from: Math.round(worst.from),
           to: Math.round(worst.to),
@@ -554,6 +575,18 @@ async function readTyping(page, done, at) {
   return [];
 }
 
+/** What is on the screen once it stops changing: a page may leave before the next one is there. Half a second at most. */
+async function settled(page) {
+  let last = await page.evaluate(scene);
+  for (let same = 0, i = 0; same < 2 && i < 12; i++) {
+    await page.waitForTimeout(40);
+    const now = await page.evaluate(scene);
+    same = now === last ? same + 1 : 0;
+    last = now;
+  }
+  return last;
+}
+
 /**
  * Walks an interactive version: presses each distinct control once and measures every new screen, menu and dialog that
  * opens, and the controls found there in turn. `open` brings the version back to its first screen.
@@ -565,6 +598,7 @@ async function walk(page, open, at, { clicks: most, ms }) {
   const pressed = new Map(); // kind → names already pressed
   const scenes = new Set();
   const typed = new Set(); // fields already typed in
+  const focused = new Set(); // kinds of field already seen in use
   const until = Date.now() + ms;
   let clicks = 0;
   const press = async (step) => {
@@ -586,7 +620,7 @@ async function walk(page, open, at, { clicks: most, ms }) {
     if (!(await replay(steps))) continue;
     const trail = steps.map((s) => s.name || s.kind.split("|")[1]).join('" › "');
     const where = steps.length ? `${at}, after "${trail}"` : at;
-    let before = await page.evaluate(scene);
+    let before = steps.length ? await settled(page) : await page.evaluate(scene);
     scenes.add(before);
     const controls = await page.evaluate(markControls, 400);
     findings.push(...(await readStates(page, controls, known, where)));
@@ -603,7 +637,8 @@ async function walk(page, open, at, { clicks: most, ms }) {
         if (!(await replay(steps))) break; // covered by something else: the screenshot shows what
         continue;
       }
-      const after = await page.evaluate(scene).catch(() => null);
+      let after = await page.evaluate(scene).catch(() => null);
+      if (after !== before && after !== null) after = await settled(page).catch(() => null);
       // what closes may leave a moment later, once it has faded
       if (!shifts.has(k.kind) && /close|dismiss|hide|collapse|back|cancel/i.test(k.name))
         await page.waitForTimeout(350);
@@ -631,6 +666,7 @@ async function walk(page, open, at, { clicks: most, ms }) {
             );
           }
         }
+        findings.push(...(await readFields(page, opened, focused).catch(() => [])));
         findings.push(...(await readTyping(page, typed, opened).catch(() => []))); // last: it changes the screen
       }
       if (!(await replay(steps))) break;

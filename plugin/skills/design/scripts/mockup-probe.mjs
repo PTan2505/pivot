@@ -252,7 +252,9 @@ export function probe({ phone = false } = {}) {
       .toLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, " ")
       .trim();
-  for (const el of all.filter((k) => k.matches("button[aria-label], a[aria-label], [role=button][aria-label]"))) {
+  // a drop-down shows its value and is named by its label, as a <select> is
+  const NAMED = ":is(button, a, [role=button])[aria-label]:not([role=combobox])";
+  for (const el of all.filter((k) => k.matches(NAMED))) {
     const first = [el, ...el.querySelectorAll("*")].find((k) => visible.has(k) && /\p{L}{3}/u.test(words(k)));
     if (!first || first.closest("[aria-hidden=true]")) continue;
     const shown = plain(words(first));
@@ -516,7 +518,9 @@ export function probe({ phone = false } = {}) {
         !steppers.includes(c) &&
         (OPENS.test(label(c)) || (c.hasAttribute("aria-haspopup") && DATED.test(label(c)))),
     );
-    if (!picker)
+    // the arrows of an open calendar: the days are right there
+    const days = [...group.querySelectorAll("button, td, [role=gridcell]")].filter((d) => /^\d{1,2}$/.test(words(d)));
+    if (!picker && days.length < 20)
       add(
         "no-date-picker",
         /month|tháng/i.test(label(el)) ? "warning" : "error",
@@ -585,6 +589,55 @@ export function probe({ phone = false } = {}) {
           widest.after.h,
           `${Math.round(widest.px)}px of nothing after this column, about ${Math.round(usual)}px after the others: share the spare width between the columns`,
         );
+    }
+
+  // a title stands over its own column: figures on the right have theirs on the right too, to the pixel. An arrow
+  // that is drawn beside it counts, one that only keeps its place while hidden doesn't
+  if (!phone)
+    for (const table of all) {
+      if (table.tagName !== "TABLE" || !visible.has(table)) continue;
+      const heads = [...(table.tHead?.rows[0]?.cells ?? [])];
+      const rows = [...table.querySelectorAll("tbody tr")]
+        .filter((r) => r.cells.length === heads.length && visible.has(r))
+        .slice(0, 40);
+      if (rows.length < 3) continue;
+      const ends = (cell) => {
+        const q = [cell, ...cell.querySelectorAll("*")].flatMap((n) => [...textRects(n)]).filter((t) => t.width > 0);
+        return q.length ? { left: Math.min(...q.map((t) => t.left)), right: Math.max(...q.map((t) => t.right)) } : null;
+      };
+      const spread = (list) => Math.max(...list) - Math.min(...list);
+      heads.forEach((h, c) => {
+        const cells = rows.map((r) => ends(r.cells[c])).filter(Boolean);
+        const own = ends(h);
+        const figures = rows.filter((r) => /^[^\p{L}]*\d/u.test(r.cells[c].innerText.trim()));
+        if (!own || cells.length < 3 || figures.length < cells.length * 0.6) return;
+        if (spread(cells.map((q) => q.right)) > 2 || spread(cells.map((q) => q.left)) < 4) return;
+        const drawn = [...h.querySelectorAll("svg")].filter((g) =>
+          g.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+        );
+        const right = Math.max(own.right, ...drawn.map((g) => g.getBoundingClientRect().right));
+        const off = cells[0].right - right;
+        if (Math.abs(off) > 4)
+          add(
+            "title-off-column",
+            "error",
+            h,
+            `its figures end ${Math.round(Math.abs(off))}px ${off > 0 ? "to the right of" : "before"} it: a title ends where its figures end`,
+          );
+      });
+      const first = rows.map((r) => ends(r.cells[0])).filter(Boolean);
+      let card = table.parentElement;
+      while (card && card !== document.body && !px(cs(card).borderTopLeftRadius)) card = card.parentElement;
+      if (card && card !== document.body && first.length >= 3 && innerWidth >= 1024) {
+        const room = Math.min(...first.map((q) => q.left)) - card.getBoundingClientRect().left;
+        if (room >= 0 && room < 16)
+          add(
+            "tight-table",
+            "warning",
+            table,
+            `its first column starts ${Math.round(room)}px from the card's edge: 20 reads calmer`,
+          );
+      }
     }
 
   const pen = document.createElement("canvas").getContext("2d");
@@ -839,10 +892,29 @@ export function probe({ phone = false } = {}) {
     b: top.b * top.a + under.b * (1 - top.a),
     a: 1,
   });
+  /** A piece drawn under the children of `e` by its ::before or ::after (a marker that slides to the chosen tab), where it lies behind `el`. */
+  const pieces = (e, el) => {
+    if (cs(e).position === "static") return [];
+    const [t, o] = [el.getBoundingClientRect(), e.getBoundingClientRect()];
+    return ["::before", "::after"].flatMap((which) => {
+      const p = getComputedStyle(e, which);
+      const fill = rgba(p.backgroundColor);
+      if (p.content === "none" || p.position !== "absolute" || !(Number(p.zIndex) < 0) || !fill?.a) return [];
+      if (p.transform !== "none" || p.backgroundImage !== "none" || Number(p.opacity) < 1) return [];
+      const x = o.left + e.clientLeft - e.scrollLeft + px(p.left);
+      const y = o.top + e.clientTop - e.scrollTop + px(p.top);
+      const inside =
+        t.left >= x - 1 && t.right <= x + px(p.width) + 1 && t.top >= y - 1 && t.bottom <= y + px(p.height) + 1;
+      return inside ? [fill] : [];
+    });
+  };
   const ground = (el) => {
     const layers = [];
     for (let e = el; e; e = e.parentElement) {
       const c = cs(e);
+      const under = pieces(e, el);
+      layers.push(...under);
+      if (under.some((p) => p.a === 1)) break;
       if (c.backgroundImage !== "none" || Number(c.opacity) < 1 || c.mixBlendMode !== "normal") return null; // judged by eye
       const b = rgba(c.backgroundColor);
       if (b?.a) layers.push(b);
