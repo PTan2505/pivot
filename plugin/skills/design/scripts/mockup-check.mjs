@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // Mockup check: measures a mockup before the owner sees it, in PIVOT's own Chromium (docs/pivot-skills-plan.md).
 //
-//   node mockup-check.mjs <mockup.html …> [--out <folder>] [--interactive [--minutes <1-10>]] [--accept "<rule>[ <selector>]: <reason>"] [--json]
+//   node mockup-check.mjs <mockup.html …> [--out <folder>] [--interactive [--minutes <1-10>] | --quick] [--accept "<rule>[ <selector>]: <reason>"] [--json]
 //   node mockup-check.mjs <http://localhost:3000/page …> --out <folder> [--storage <state.json>] [--allow-origin <origin>]
 //
 // Each version is opened at five widths, from a wide desktop to a phone, on every page of a multi-page version, and read by
 // mockup-probe.mjs: alignment, gaps, fit, borders, radius, contrast. Hover and keyboard focus are then forced on one of
 // each kind of control to see whether anything changes; in an interactive version each kind is also clicked, to find
 // the ones that do nothing.
+//
+// --quick is for the fixing in between: an interactive version runs, and every page is measured as it opens, but nothing
+// is pressed. It takes seconds instead of minutes, and a round can't be saved on it.
 //
 // Errors are fixed, or accepted with a reason the owner reads. Warnings are for the agent to look at. What a script
 // can't judge (whether it is good) stays with the agent and the owner: the screenshots in --out are for that.
@@ -51,7 +54,7 @@ const WALK = { clicks: 360, ms: 60_000, alike: 6, dull: 2 };
 /** Pages that walk side by side, each in its own context: a third of the machine at most. */
 const WALKERS = Math.min(4, Math.max(1, Math.floor(os.cpus().length / 3)));
 /** Findings that say the same thing about many controls: one line per version. */
-const ONE_LINE = new Set(["touch-target", "does-nothing"]);
+const ONE_LINE = new Set(["touch-target", "does-nothing", "tight-text"]);
 const sha256 = (data) => crypto.createHash("sha256").update(data).digest("hex");
 const still =
   "*:not(#a#b#c),*:not(#a#b#c)::before,*:not(#a#b#c)::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;caret-color:transparent!important}";
@@ -255,8 +258,7 @@ async function watchShifts(browser, file, shifts, n) {
         const page = await context.newPage();
         page.setDefaultTimeout(5000);
         await page.goto(pathToFileURL(file).href, { waitUntil: "load" });
-        if (n)
-          await page.evaluate((i) => (document.querySelectorAll(".pv-bar input[type=radio]")[i].checked = true), n);
+        if (n) await page.evaluate((i) => document.querySelectorAll(".pv-bar input[type=radio]")[i].click(), n);
         const find = async (s) =>
           (await page.evaluate(markControls, 400)).find((c) => c.kind === s.kind && c.name === s.name);
         for (const s of steps) {
@@ -871,7 +873,11 @@ export function localUrl(target) {
 }
 
 /** Opens one mockup, or one running page, at every width and page, and returns its grouped findings. */
-export async function checkFile(browser, file, { interactive = false, minutes = 1, out = null, storage = null } = {}) {
+export async function checkFile(
+  browser,
+  file,
+  { interactive = false, quick = false, minutes = 1, out = null, storage = null } = {},
+) {
   const live = isUrl(file);
   const findings = [];
   const shots = [];
@@ -886,7 +892,7 @@ export async function checkFile(browser, file, { interactive = false, minutes = 
     const visitor = async () => {
       const context = await browser.newContext({
         viewport,
-        javaScriptEnabled: interactive || live,
+        javaScriptEnabled: interactive || quick || live,
         reducedMotion: "reduce",
         ...(live ? { bypassCSP: true, ...(storage ? { storageState: storage } : {}) } : {}),
       });
@@ -910,10 +916,9 @@ export async function checkFile(browser, file, { interactive = false, minutes = 
         await page.evaluate((css) => {
           document.head.append(Object.assign(document.createElement("style"), { textContent: css }));
         }, still);
-        if (interactive) await page.waitForTimeout(150);
-        // the page bar's radios (multi-page.html) are set as a click on their label would
-        if (n)
-          await page.evaluate((i) => (document.querySelectorAll(".pv-bar input[type=radio]")[i].checked = true), n);
+        if (interactive || quick) await page.waitForTimeout(150);
+        // the page bar's radios (multi-page.html), pressed: a version that draws its pages with a script hears it too
+        if (n) await page.evaluate((i) => document.querySelectorAll(".pv-bar input[type=radio]")[i].click(), n);
       };
       return { page, open };
     };
@@ -1038,6 +1043,7 @@ export function describe(report) {
     `  ${f.level === "error" ? (f.accepted ? "accepted" : "ERROR") : "look"}  ${f.rule}: ${f.what} · ${f.selector} at ${f.box.x},${f.box.y}${f.count > 1 ? ` · ${f.count} places` : ""} (${f.at.slice(0, 3).join("; ")}${f.at.length > 3 ? "…" : ""})${f.accepted ? ` · ${f.accepted}` : ""}`;
   return [
     `${isUrl(report.file) ? report.file : path.basename(report.file)}: ${open.length} open error${open.length === 1 ? "" : "s"}, ${report.findings.filter((f) => f.level === "warning").length} to look at`,
+    ...(report.quick ? ["  QUICK  nothing was pressed: run the whole check before saving the round"] : []),
     ...(report.walked && !report.walked.complete ? [unfinished(report.walked)] : []),
     ...(report.walked ? skipped(report.walked) : []),
     ...report.findings.map(line),
@@ -1049,6 +1055,7 @@ async function main(argv) {
   const accept = [];
   let out = null;
   let interactive = false;
+  let quick = false;
   let minutes = 1;
   let json = false;
   let storage = null;
@@ -1057,6 +1064,7 @@ async function main(argv) {
     if (argv[i] === "--out") out = path.resolve(argv[++i] ?? "");
     else if (argv[i] === "--accept") accept.push(argv[++i] ?? "");
     else if (argv[i] === "--interactive") interactive = true;
+    else if (argv[i] === "--quick") quick = true;
     else if (argv[i] === "--minutes") {
       minutes = Number(argv[++i]);
       if (!(minutes >= 1 && minutes <= 10)) throw new Error("--minutes takes 1 to 10");
@@ -1068,7 +1076,7 @@ async function main(argv) {
   }
   if (!files.length)
     throw new Error(
-      'Usage: mockup-check.mjs <mockup.html …> [--out <folder>] [--interactive] [--accept "<rule>: <reason>"]',
+      'Usage: mockup-check.mjs <mockup.html …> [--out <folder>] [--interactive | --quick] [--accept "<rule>: <reason>"]',
     );
   const reasons = accept.map((a) => {
     const m = /^([a-z-]+)(?:\s+([^:]+))?:\s*(\S.{4,})$/.exec(a);
@@ -1078,13 +1086,22 @@ async function main(argv) {
   const live = files.some(isUrl);
   if (live && !files.every(isUrl)) throw new Error("Check files and running pages in separate runs");
   if (live && !out) throw new Error("A running page needs --out, a folder for its report and screenshots");
+  if (quick && interactive) throw new Error("--quick presses nothing: leave out --interactive, or run the whole check");
   if (live && interactive)
     throw new Error("A running page is only looked at: no control is pressed there (leave out --interactive)");
   if (!live) for (const f of files) fs.accessSync(f, fs.constants.R_OK);
   if (storage) fs.accessSync(storage, fs.constants.R_OK);
   if (out) fs.mkdirSync(out, { recursive: true });
   const save = (file, body) => {
-    const report = { tool: "mockup-check", version: VERSION, file, interactive, at: new Date().toISOString(), ...body };
+    const report = {
+      tool: "mockup-check",
+      version: VERSION,
+      file,
+      interactive,
+      ...(quick ? { quick } : {}),
+      at: new Date().toISOString(),
+      ...body,
+    };
     fs.writeFileSync(reportFile(file, out), JSON.stringify(report, null, 2));
     return report;
   };
@@ -1099,7 +1116,7 @@ async function main(argv) {
         Array.from({ length: Math.min(3, files.length, os.availableParallelism()) }, async () => {
           while (next < files.length) {
             const i = next++;
-            const r = await checkFile(browser, files[i], { interactive, minutes, out, storage });
+            const r = await checkFile(browser, files[i], { interactive, quick, minutes, out, storage });
             for (const f of r.findings) {
               const why = reasons.find((a) => a.rule === f.rule && (!a.selector || f.selector.includes(a.selector)));
               if (f.level === "error" && why) f.accepted = why.reason;
