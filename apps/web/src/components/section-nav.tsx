@@ -85,7 +85,8 @@ type PanelKey = SectionId;
 
 const item =
   "relative flex h-9 shrink-0 items-center rounded-full text-[15px] font-medium whitespace-nowrap text-ink transition-colors duration-150 pointer-fine:hover:bg-ink/7";
-const focus = "outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent-text";
+const focus =
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-accent-text";
 
 /**
  * Library · Sources (plus Knowledge and Skills when "Other resource types" is on) in the top bar's capsule. The name
@@ -270,7 +271,11 @@ export function SectionNav() {
           key={s.id}
           data-key={s.id}
           data-active={shown === s.id || undefined}
-          className={item}
+          // the inverse pill covers the chevron and its ring, so the current section's ring goes around the pill
+          className={cn(
+            item,
+            "data-active:has-[[data-panel-trigger]:focus-visible]:outline-2 data-active:has-[[data-panel-trigger]:focus-visible]:outline-offset-3 data-active:has-[[data-panel-trigger]:focus-visible]:outline-accent-text",
+          )}
           onPointerEnter={(e) => {
             // a mouse opens a section's panel by pointing at it; touch and pen keep the chevron
             if (e.pointerType !== "mouse") return;
@@ -428,7 +433,7 @@ function OptionGrid({ options, onPick }: { options: PanelOption[]; onPick: () =>
             onClick={onPick}
             aria-current={o.current ? "page" : undefined}
             className={cn(
-              "flex items-start gap-3 rounded-[12px] p-2.5 transition-colors duration-100 outline-none hover:bg-surface focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-accent-text",
+              "flex items-start gap-3 rounded-[12px] p-2.5 transition-colors duration-100 outline-none hover:bg-surface focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-accent-text focus-visible:outline-solid",
               o.current && "bg-surface",
             )}
           >

@@ -31,7 +31,8 @@ import { api, useCollections, useCounts, useInvalidate, useShowOther } from "@/l
 import { cn } from "@/lib/utils";
 
 const LIBRARY_ROUTES = /^\/($|collections\/|trash$)/;
-const focus = "outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent-text";
+const focus =
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-accent-text";
 const wide = () => window.matchMedia("(min-width: 64rem)").matches;
 
 /**
