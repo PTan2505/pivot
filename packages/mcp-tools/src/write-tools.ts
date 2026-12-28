@@ -616,6 +616,11 @@ const groupedCandidates = (cs: DesignCandidateDTO[]) => {
 
 const proposeInput = {
   sessionId: z.string().regex(UUID).describe("The design session (exploring)."),
+  designing: z
+    .enum(["app_screen", "web_page", "component"])
+    .describe(
+      "What this session designs. app_screen: a console, dashboard, settings, form, anything used behind a sign-in. web_page: a public page.",
+    ),
   candidates: z
     .array(
       z.object({
@@ -625,7 +630,7 @@ const proposeInput = {
           .url()
           .optional()
           .describe(
-            "An external page you found and checked is real (a web search, a gallery, a component catalog): the page itself, never a search-results page.",
+            "An external page the user gave, or one you opened after they asked you to look outside the library: the page itself, never a search-results page.",
           ),
         title: z.string().max(200).optional().describe("Defaults to the reference's title, or the page's host."),
         source: z
@@ -639,6 +644,13 @@ const proposeInput = {
           .describe(
             'What it shows: "layout" for a whole page, site or design (a gallery site, a Dribbble shot, a saved page), "component" for a single component (React Bits, shadcn/ui, Magic UI, a saved snippet or UI library). PIVOT infers it when left out, from the library type or the catalog site; the session page and the list show the two groups apart.',
           ),
+        shows: z
+          .enum(["app_screen", "marketing_page", "docs_page", "other"])
+          .optional()
+          .describe(
+            "What its picture really shows, once you looked at it. A page that sells software is a marketing_page, even with product screenshots on it. Required for a layout when designing an app_screen.",
+          ),
+        namedByUser: z.boolean().optional().describe("The user gave or named this one themselves."),
         why: z.string().min(1).max(1000).describe("Why it fits this brief, from what you saw."),
         take: z.string().max(1000).optional().describe("What to take from it."),
         avoid: z.string().max(1000).optional().describe("What to leave or avoid."),
@@ -656,13 +668,28 @@ const proposeReferences: PivotTool<typeof proposeInput> = {
   title: "Propose references for the user to pick (gate 1)",
   description: `Puts the references you recommend on the design session's page in PIVOT, numbered, so the user can see them and pick: library references by id, and real external pages by URL. PIVOT captures its own preview of each external page (public http/https only) and returns those previews here so you can check each one is what you said; a page that can't be captured (blocked, login, timeout) is listed with the reason. 21st.dev pages are never captured (its terms forbid it): they show their name and link only, and the user opens them to review. External pages are NOT saved to the library (save_reference only if the user asks). Never invent a URL: propose only pages you found and opened. After this, show the user the numbered list with the session link and wait for their pick (gate 1); record it with select_references. ${NOT_IN_REPO}`,
   inputSchema: proposeInput,
-  async run(source, { sessionId, candidates }) {
+  async run(source, { sessionId, designing, candidates: given }) {
     const w = writer(source);
     if (!w.proposeReferences || !w.listCandidates)
       throw new ToolError(
         "not_supported",
         "This PIVOT app can't hold proposed references yet (update and restart it).",
       );
+    // the owner's rule (2026-12-27): a console learns nothing from the page that sells one
+    const wrong =
+      designing === "app_screen"
+        ? given.filter((c) => c.category !== "component" && !c.namedByUser && c.shows !== "app_screen")
+        : [];
+    if (wrong.length)
+      throw new ToolError(
+        "invalid_input",
+        `Nothing was proposed. For an app screen, a layout reference must show an app screen: ${wrong
+          .map((c) => `${c.title ?? c.url ?? c.resourceId} (${c.shows ?? "you didn't say what it shows"})`)
+          .join(
+            "; ",
+          )}. Look at each one and leave out what doesn't. When nothing is left, tell the user the library has no app screen for this yet and go on without references.`,
+      );
+    const candidates = given.map(({ shows: _shows, namedByUser: _named, ...c }) => c);
     const { candidates: added } = await w.proposeReferences(sessionId, candidates);
     const ids = new Set(added.map((c) => c.id));
     // wait for PIVOT to finish capturing the external pages, so the user and you see the same previews

@@ -591,6 +591,7 @@ describe("gate 1: propose_references and select_references", () => {
     };
     const r = await tool("propose_references").run(s, {
       sessionId: ID,
+      designing: "web_page",
       candidates: [
         { url: "https://example.com/1", why: "a" },
         { url: "https://reactbits.dev/x", category: "component", why: "b" },
@@ -610,6 +611,41 @@ describe("gate 1: propose_references and select_references", () => {
       ]),
     ).toBe(true);
     expect(out).toMatch(/two groups, UI layouts then components/);
+  });
+
+  it("refuses a marketing page for an app screen unless the user named it, and sends PIVOT only what it knows", async () => {
+    const { source, calls } = writerSource();
+    const s = {
+      ...source,
+      proposeReferences: async (...args: unknown[]) => {
+        calls.push({ method: "proposeReferences", args });
+        return { candidates: [cand(1, { previewStatus: "ready" })] };
+      },
+      listCandidates: async () => [cand(1, { previewStatus: "ready" })],
+    };
+    const propose = (candidates: unknown[]) =>
+      tool("propose_references").run(s, { sessionId: ID, designing: "app_screen", candidates });
+    await expect(
+      propose([
+        { url: "https://a.com/", title: "Rental software", shows: "marketing_page", why: "x" },
+        { url: "https://b.com/", title: "Unlooked", why: "x" },
+        { url: "https://c.com/", title: "Real console", shows: "app_screen", why: "x" },
+      ]),
+    ).rejects.toMatchObject({
+      code: "invalid_input",
+      message: expect.stringMatching(/Rental software \(marketing_page\); Unlooked \(you didn't say what it shows\)\./),
+    });
+    expect(calls).toEqual([]);
+    await propose([
+      { url: "https://c.com/", shows: "app_screen", why: "x" },
+      { url: "https://a.com/", shows: "marketing_page", namedByUser: true, why: "y" },
+      { url: "https://d.com/", category: "component", why: "z" },
+    ]);
+    expect(calls[0].args[1]).toEqual([
+      { url: "https://c.com/", why: "x" },
+      { url: "https://a.com/", why: "y" },
+      { url: "https://d.com/", category: "component", why: "z" },
+    ]);
   });
 
   it("waits for PIVOT's previews, returns them as images, and points the user at the session page", async () => {
@@ -633,6 +669,7 @@ describe("gate 1: propose_references and select_references", () => {
     };
     const r = await tool("propose_references").run(s, {
       sessionId: ID,
+      designing: "web_page",
       candidates: [
         { url: "https://example.com/1", why: "fits 1" },
         { url: "https://example.com/2", why: "fits 2" },
@@ -665,7 +702,11 @@ describe("gate 1: propose_references and select_references", () => {
     expect(got).toEqual([[ID, { numbers: [2], userWords: "just 2" }]]);
     expect(r.content[0].type === "text" && r.content[0].text).toMatch(/Recorded the user's pick: "just 2"/);
     await expect(
-      tool("propose_references").run(source, { sessionId: ID, candidates: [{ url: "https://e.com/", why: "x" }] }),
+      tool("propose_references").run(source, {
+        sessionId: ID,
+        designing: "web_page",
+        candidates: [{ url: "https://e.com/", why: "x" }],
+      }),
     ).rejects.toMatchObject({ code: "not_supported" });
   });
 });

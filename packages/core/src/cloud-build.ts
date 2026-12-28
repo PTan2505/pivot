@@ -19,7 +19,7 @@ import {
   type WireResult,
 } from "./build-page";
 import { PreviewError } from "./preview-error";
-import { R2Store, writeStore } from "./storage";
+import { writeStore, type R2Store } from "./storage";
 import type { FidelityReport } from "./types";
 
 export interface CloudConfig {
@@ -135,11 +135,13 @@ export interface CloudBuildOutput {
 
 function r2Store(): R2Store {
   const store = writeStore();
-  if (!(store instanceof R2Store))
+  // by kind, not instanceof: the built app has several copies of storage.ts sharing one cached store, so the R2 store
+  // may be another copy's class
+  if (store.kind !== "r2")
     throw new PreviewError(
       "Cloud builds pass the job through Cloudflare R2: add the R2 keys to .env, or remove PIVOT_BUILD_REPO to build on this machine.",
     );
-  return store;
+  return store as R2Store;
 }
 
 function dispatchError(status: number, cfg: CloudConfig, body: string) {

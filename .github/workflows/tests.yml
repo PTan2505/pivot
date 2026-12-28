@@ -1,0 +1,89 @@
+# Every test, on GitHub's machines. The Git hooks on a developer's machine run no tests (HOOK.md), so this is the only
+# place where all of them run: a pull request is merged when the "tests" job is green.
+#
+# No secrets: the database is PGlite or a PostgreSQL started by the test, and R2 is s3rver.
+
+name: Tests
+
+on:
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: format, types, lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm lint
+
+  suite:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The slow files that drive a browser have their own jobs; the last one takes every other file, new ones too.
+          - { name: "core, capture flow", run: "pnpm --filter @pivot/core exec vitest run test/capture-flow" }
+          - {
+              name: "core, recordings",
+              run: "pnpm --filter @pivot/core exec vitest run test/motion-track test/record-page test/capture-scroll test/capture.test",
+            }
+          - {
+              name: "core, the rest",
+              run: "pnpm --filter @pivot/core exec vitest run --exclude test/capture-flow.test.ts --exclude test/motion-track.test.ts --exclude test/record-page.test.ts --exclude test/capture-scroll.test.ts --exclude test/capture.test.ts",
+            }
+          - {
+              name: "plugin, extension, cli",
+              run: "pnpm --filter @pivot/mcp-tools --filter extension --filter pivot-studio test",
+            }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Chromium, headless and full
+        run: pnpm --filter @pivot/core exec playwright install --with-deps chromium
+      # The tests against a real PostgreSQL skip themselves when they can't find initdb: put it on the path, and stop
+      # here when it is missing rather than skip them in silence.
+      - name: PostgreSQL's programs
+        run: |
+          bin=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)
+          test -x "$bin/initdb"
+          echo "$bin" >> "$GITHUB_PATH"
+      - run: ${{ matrix.run }}
+
+  tests:
+    name: tests
+    needs: [static, suite]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Did everything pass?
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done

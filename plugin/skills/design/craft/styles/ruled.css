@@ -1,0 +1,172 @@
+/* Ruled: one white page divided by hairlines, edge to edge. No shadows, small corners, figures in a monospace, a
+   sidebar with levels, dense tables. Loaded after ../house.css, which holds the parts and the motion. */
+:root,
+[data-theme="light"] {
+  --ground: #fafbfa;
+  --panel: #ffffff;
+  --tint: #fafbfa;
+  --card: #ffffff;
+  --raised: #e8eeeb;
+  --sunken: #f1f4f2;
+  --hover: #f6f8f7;
+  --wash: rgb(18 40 34 / 0.06);
+  --ink: #12181a;
+  --ink-2: #566064;
+  --line: #e0e5e3;
+  --edge: #868f8e;
+  --solid: #17594a; /* here the primary action has the brand's colour, and focus with it */
+  --on-solid: #ffffff;
+  --accent: #17594a;
+  --lift: 0 0 0 0 transparent;
+}
+[data-theme="dark"] {
+  --ground: #0b0f10;
+  --panel: #0f1415;
+  --tint: #12181a;
+  --card: #0f1415;
+  --raised: #212b2d;
+  --sunken: #192123;
+  --hover: #151c1e;
+  --wash: rgb(255 255 255 / 0.07);
+  --ink: #eef3f1;
+  --ink-2: #9fabaa;
+  --line: #263133;
+  --edge: #6f7d7e;
+  --solid: #8edcc2;
+  --on-solid: #0b1f18;
+  --accent: #8edcc2;
+  --lift: 0 0 0 0 transparent;
+}
+:root {
+  --font: "Geist", "Inter Tight", system-ui, sans-serif;
+  --font-figures: "Geist Mono", ui-monospace, monospace;
+  --r-panel: 0px;
+  --r-card: 0px;
+  --r-field: 7px;
+  --r-item: 6px;
+  --r-press: 7px;
+  --ctl: 34px;
+  --gap: 0px;
+}
+.app {
+  padding: 0;
+}
+.app h1 {
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.figure,
+.table td.num,
+.nav .count,
+.id {
+  font-family: var(--font-figures);
+}
+.figure {
+  font-size: 26px;
+  letter-spacing: -0.06em;
+}
+.table td.num,
+.id {
+  font-size: 13px;
+  letter-spacing: -0.02em;
+}
+.seg {
+  padding: 2px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.seg button,
+.seg::before {
+  border-radius: 5px;
+}
+/* a state is a dot and a word, not a filled pill */
+.chip {
+  gap: 6px;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+}
+.chip:is(.good, .warn, .bad) {
+  background: none;
+  color: var(--ink);
+}
+.chip::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--edge);
+}
+.chip.good::before {
+  background: var(--good);
+}
+.chip.warn::before {
+  background: var(--warn);
+}
+.chip.bad::before {
+  background: var(--bad);
+}
+.card {
+  padding: 18px 24px;
+  box-shadow: none;
+}
+.list,
+.list-body {
+  box-shadow: none;
+}
+.list-bar {
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.list-foot {
+  padding: 10px 24px;
+  border-top: 1px solid var(--line);
+}
+.table th {
+  height: 34px;
+}
+.table td {
+  height: 44px;
+}
+.table :is(th, td) + :is(th, td) {
+  border-left: 1px solid var(--line);
+}
+/* a setting is a line of the page: the question on the left, the answer on the right */
+.setting {
+  box-shadow: none;
+  border-bottom: 1px solid var(--line);
+}
+.setting > footer {
+  border-top: 0;
+  background: none;
+}
+.setting.danger > footer {
+  background: none;
+}
+.float {
+  border-radius: 10px;
+}
+@media (min-width: 901px) {
+  .side {
+    width: 244px;
+    padding: 0 12px 10px;
+    border-right: 1px solid var(--line);
+  }
+  .side.folded {
+    width: 57px;
+  }
+  .sheet {
+    padding: 0 0 32px;
+    box-shadow: none;
+  }
+  /* the pages of a place hang from a line under it */
+  .nav.sub::after {
+    content: "";
+    position: absolute;
+    top: -2px;
+    bottom: 0;
+    left: 18px;
+    width: 1px;
+    background: var(--line);
+  }
+}

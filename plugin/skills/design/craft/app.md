@@ -32,14 +32,17 @@ Then walk it as a user: press each control in your head. If you can't say what a
 - The current place shows in the navigation. Each item has an icon and a word, or none has an icon.
 - **Breadcrumb or title, not both** saying the same thing. A deep page has a way back at the top left.
 - **Levels stay apart:** where you are (workspace, project), what you look at (section), how you look at it (tabs, filters). A section with many pages of its own swaps the sidebar and offers Back, rather than nesting a third level.
+- **A sidebar folds:** a button (and a key) takes it down to its icons, each with its name on hover, and the choice is remembered. It starts folded where the work needs the width, under about 1280px. On a phone it is a drawer. Two or three places may sit in a top bar instead: then that bar has the same care, with its current item, search and account.
+- The current item's marker slides to the new place; folding moves as [motion.md](motion.md) says.
 - Account, theme and other rare choices fold into one menu.
 - Tabs switch views of the same thing. They look the same everywhere, and switching one never moves the frame around them.
 
 ## Tables and lists
 
 - **One column, one meaning.** Split "status" from "action", "who" from "when".
-- The name comes first and is the link. Numbers go right. Actions go last, in a column wide enough for them.
+- The name comes first and is the link. Numbers go right, their title with them, to the pixel. Search, first column and count start on one line, 20px from the card's edge. Actions go last, in a column wide enough for them.
 - **Columns keep their place** when a filter, tab or page changes: set widths, don't let content choose them.
+- **Widths follow the content, and the spare room is shared.** Give each column what its longest usual value needs, plus the same air. On a wide screen the rest goes to all of them in proportion, never to one: a hole after the name breaks the line the eye follows. Nothing wraps in one column while another stands half empty.
 - **A row has one click:** its detail. Everything else sits in a menu at the end of the row; the most used one or two may be buttons. Say which part of the row does what, and show it on hover.
 - Status is a badge with a word, one style in the whole product.
 - Search, filters and the count sit together above the list. Active filters can be seen and cleared one by one and all at once. The count doesn't push them around.
@@ -50,10 +53,11 @@ Then walk it as a user: press each control in your head. If you can't say what a
 ## Dashboards and charts
 
 - **What needs a decision comes first,** then what changed, then totals. Setup guides fold away, and leave when done.
+- **It fills the window it opens in:** the main chart takes the spare height. No card stretches around nothing: show its last weeks as small bars.
 - Each figure says what it counts, over which period, compared with what, and leads to the list behind it.
 - **A chart needs a question.** Change over time: a line. Comparing things: bars. Parts of a whole, five at most: a stacked bar. No question: a number, or nothing.
 - Label axes and units; put values on the chart when there are few. If someone must ask what a bar means, replace it with words and a number.
-- **What is drawn is true to the pixel.** Take two marks and check them against their numbers: a bar for "late" stops at now, not at the end of today; the same moment sits at the same place in the header, the bar and the line; what is over looks different from what is planned.
+- **What is drawn is true to the pixel.** Take two marks and check them against their numbers: a bar for "late" stops at now, not at the end of today; the same moment sits at the same place in the header, the bar and the line; a curve reaches its last value, so add the end point after sampling; what is over looks different from what is planned.
 - **Pieces that touch are one shape:** only the outer ends are round. The line for "now" lies above the bars.
 - Six cards of the same size mean nobody chose. Give the lead more room.
 
@@ -61,8 +65,9 @@ Then walk it as a user: press each control in your head. If you can't say what a
 
 - Labels above fields, always visible. A placeholder is an example, not a label.
 - **Design the list, not only the closed box.** A select that opens the system's own list breaks the look at the moment people look closest. Use one shared listbox: the same surface as the menus, the chosen item marked, arrow keys, typing to find, Escape. On phones the system's picker is the better one: keep it there.
+- **A date opens a calendar.** Arrows and "Today" are for the next day; the date itself is a button that opens a month to pick from, drawn like the menus, with the days that hold something marked. Typing works too. A period picks its two ends in one calendar, with the usual ones (this week, last 30 days) beside it.
 - One column, in the order people think; short related fields may share a row. A field is as wide as its answer.
-- Help and rules before the mistake, the error right under the field after leaving it, and what was typed is kept.
+- Help and rules before the mistake, the error right under the field after leaving it, and what was typed is kept: a choice that redraws the form leaves the words in their field, where people see them, not only in the data.
 - **Say how it saves:** at once with a confirmation in place, or with one Save that shows there are changes. Never both on one page.
 - Dangerous actions sit apart at the end, name what is lost, and prefer Undo to a question. Ask for typed confirmation only when nothing can bring it back.
 
