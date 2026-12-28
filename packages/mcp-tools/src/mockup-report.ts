@@ -21,6 +21,7 @@ interface Report {
   tool?: unknown;
   files?: unknown;
   interactive?: unknown;
+  quick?: unknown;
   failed?: unknown;
   findings?: unknown;
   walked?: unknown;
@@ -51,6 +52,7 @@ export async function readCheck(file: string, interactive: boolean): Promise<Che
     if (!now || sha256(now) !== digest) return { problem: `${name} changed after it was checked` };
   }
   if (typeof report.failed === "string") return { accepted: [], warnings: 0, unverified: str(report.failed, 300) };
+  if (report.quick === true) return { problem: "it only had a quick check, where nothing is pressed" };
   if ((report.interactive === true) !== interactive)
     return {
       problem: interactive

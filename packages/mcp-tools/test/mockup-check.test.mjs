@@ -253,6 +253,53 @@ describe("mockup-check", () => {
     });
   });
 
+  it(
+    "sees a sliding mark that stopped beside the chosen tab, on a page a script draws",
+    { timeout: 60_000 },
+    async () => {
+      const css = (left) => `.seg{position:relative;isolation:isolate;display:flex;width:300px;background:#ddd}
+      .seg::before{content:"";position:absolute;z-index:-1;left:0;top:0;width:150px;height:44px;background:#fff;transform:translateX(${left}px)}
+      .seg button{width:150px;height:44px;border:0;background:none}`;
+      const tabs = `<h1>Stock</h1><div class="seg"><button aria-pressed="true">To order</button><button aria-pressed="false">All</button></div>`;
+      // the second page is drawn only when its radio says it changed, as a prototype's own script does
+      const drawn = (left) =>
+        page(
+          `<nav class="pv-bar" style="height:36px"><input type="radio" name="p" id="a" checked><label for="a">One</label><input type="radio" name="p" id="b"><label for="b">Two</label></nav>
+         <main style="padding:24px"><h1>Stock</h1><p>Nothing here yet.</p></main>
+         <script>document.getElementById("b").addEventListener("change",()=>{document.querySelector("main").innerHTML=${JSON.stringify(tabs)}})</script>`,
+          css(left),
+        );
+      await check.withBrowser(async (browser) => {
+        const quick = (name, left) => check.checkFile(browser, write(name, drawn(left)), { quick: true });
+        const [off, right] = await Promise.all([quick("mark-off.html", 150), quick("mark-on.html", 0)]);
+        expect(off.findings.find((f) => f.rule === "marker-off")?.what).toContain("To order");
+        expect(off.walked).toBeUndefined();
+        expect(rules(right)).not.toContain("marker-off");
+      });
+    },
+  );
+
+  it(
+    "sees a side menu whose foot the page bar pushed away, and words on the edge of a block",
+    { timeout: 60_000 },
+    async () => {
+      const menu = (h, pad) =>
+        page(`<nav class="pv-bar" style="height:36px"></nav><div style="display:flex;align-items:flex-start">
+      <aside style="position:sticky;top:0;width:200px;height:${h};background:#eee;display:flex;flex-direction:column;justify-content:space-between;padding:16px"><button>Orders</button><button>Account</button></aside>
+      <main style="flex:1;padding:24px"><h1>Orders</h1><div style="background:#cde;width:160px;height:60px;padding:8px ${pad}px">Ann Lee</div></main></div>`);
+      await check.withBrowser(async (browser) => {
+        const [bad, good] = await Promise.all([
+          check.checkFile(browser, write("foot.html", menu("100vh", 4))),
+          check.checkFile(browser, write("foot-ok.html", menu("calc(100vh - 36px)", 12))),
+        ]);
+        expect(rules(bad, "error")).toContain("foot-cut");
+        expect(rules(bad, "warning")).toContain("tight-text");
+        expect(rules(good)).not.toContain("foot-cut");
+        expect(rules(good)).not.toContain("tight-text");
+      });
+    },
+  );
+
   it("asks for motion: controls that ease, and a calmer version for people who ask", { timeout: 60_000 }, async () => {
     const body = `<main style="padding:24px"><button>One</button> <button>Two</button> <button>Three</button></main>`;
     const ease = "button{transition:background 120ms,transform 120ms}";

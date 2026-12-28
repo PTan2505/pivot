@@ -765,6 +765,10 @@ describe("pivot:design: several pages are one direction per version (L1, text on
       expect(tpl, `label rule ${n}`).toContain(`body:has(#pv-p${n}:checked) label[for="pv-p${n}"]`);
     }
     expect(tpl).toMatch(/id="pv-p1" checked/);
+    // the bar has one known height, so a side menu can leave room for it
+    expect(tpl).toMatch(/--pv-bar: 36px/);
+    expect(tpl).toMatch(/height: var\(--pv-bar\)/);
+    expect(d).toContain("calc(100dvh - var(--pv-bar))");
   });
 });
 
@@ -776,6 +780,16 @@ describe("pivot:design: options checkpoint after step 1 (L1, text only)", () => 
     expect(d).toMatch(/end your turn/);
     for (const o of ["Motion level", "Directions", "Screen priority", "Pages", "Specialists"])
       expect(d, o).toMatch(new RegExp(`\\| ${o}\\s+\\|`));
+  });
+  it("asks four things at most, once, in words a person who never saw code can answer", () => {
+    expect(d).toMatch(/\*\*At most four questions, asked once:\*\*/);
+    expect(d).toMatch(/Never the name of a skill, tool, library, level or file/);
+    expect(d).toMatch(/`Decided for you: /);
+    expect(d).toMatch(/\| Motion level\s+\|[^|]*\|\s*an app screen: decide\. Another surface: ask/);
+    expect(d).toMatch(/\| Specialists\s+\|[^|]*\|\s*an app screen: decide, it is `pivot:console`/);
+    expect(read("plugin/skills/console/SKILL.md")).toContain("**Decided, not asked:**");
+    expect(r).toMatch(/four questions, once, in the user's words/);
+    expect(specialists).toContain("except on an app screen, where it is decided");
   });
   it("skips what the request already says, records the answers and doesn't ask again on resume", () => {
     expect(d).toMatch(/\*\*Skip what is already settled:\*\*/);

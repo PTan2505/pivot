@@ -446,7 +446,68 @@ export function probe({ phone = false } = {}) {
       else add("not-centred", "warning", el, what);
     }
   }
+  // a sliding mark that stopped somewhere else than on the chosen item
+  const CHOSEN = "[aria-pressed=true], [aria-selected=true], [aria-current]:not([aria-current=false])";
+  for (const el of all) {
+    if (cs(el).position === "static") continue;
+    const on = [...el.querySelectorAll(CHOSEN)].filter((k) => visible.has(k));
+    if (on.length !== 1) continue;
+    const items = [...el.querySelectorAll("button, a, [role=tab]")].filter((k) => visible.has(k));
+    if (items.length < 2 || !items.includes(on[0])) continue;
+    const r = el.getBoundingClientRect();
+    const o = on[0].getBoundingClientRect();
+    const marks = [];
+    for (const side of ["::before", "::after"]) {
+      const c = getComputedStyle(el, side);
+      if (["none", "normal"].includes(c.content) || c.position !== "absolute" || c.display === "none") continue;
+      const fill = rgba(c.backgroundColor);
+      if (px(c.opacity) < 0.1 || (!(fill?.a > 0.02) && c.backgroundImage === "none")) continue;
+      const at = ["left", "top", "width", "height"].map((k) => parseFloat(c[k]));
+      if (at.some(Number.isNaN)) continue;
+      const m = new DOMMatrix(c.transform === "none" ? "" : c.transform);
+      const left = r.left + el.clientLeft - el.scrollLeft + at[0] + m.e;
+      const top = r.top + el.clientTop - el.scrollTop + at[1] + m.f;
+      marks.push({ left, top, width: at[2] * m.a, height: at[3] * m.d });
+    }
+    for (const k of el.children)
+      if (visible.has(k) && cs(k).position === "absolute" && !k.innerText?.trim() && !k.childElementCount && filled(k))
+        marks.push(k.getBoundingClientRect());
+    const row = items.every((k) => Math.abs(k.getBoundingClientRect().top - items[0].getBoundingClientRect().top) < 4);
+    const [start, size] = row ? ["left", "width"] : ["top", "height"];
+    for (const m of marks) {
+      // as long as an item, roughly: a rule under the whole group or a small dot is something else
+      if (m[size] < o[size] * 0.4 || m[size] > o[size] * 1.6 || m[size] > r[size] * 0.9) continue;
+      const off = Math.abs(m[start] + m[size] / 2 - o[start] - o[size] / 2);
+      if (off <= Math.max(6, o[size] * 0.15)) continue;
+      add("marker-off", "error", on[0], `is the chosen one, but the mark behind it sits ${r1(off)}px away`);
+      break;
+    }
+  }
+  // the mockup's own page bar pushes a side menu as high as the screen off its foot
+  const bar = document.querySelector(".pv-bar")?.getBoundingClientRect();
+  if (bar?.height && scrollY === 0)
+    for (const el of all) {
+      const r = el.getBoundingClientRect();
+      if (r.width > W * 0.35 || r.height < innerHeight * 0.75 || r.top < bar.bottom - 1) continue;
+      if (r.bottom <= innerHeight + 2 || r.bottom - bar.height > innerHeight + 2) continue;
+      if (!["sticky", "fixed"].includes(cs(el).position) && !el.matches("nav, aside")) continue;
+      const last = Math.max(0, ...[...el.querySelectorAll("a, button")].map((k) => k.getBoundingClientRect().bottom));
+      if (last <= innerHeight - 4) continue;
+      add(
+        "foot-cut",
+        "error",
+        el,
+        `its foot is ${r1(r.bottom - innerHeight)}px below the screen: the mockup's page bar takes that room, so subtract it (100dvh - var(--pv-bar))`,
+      );
+      break;
+    }
   // text or an icon against the edge of its box
+  const deepText = (el) => [
+    ...textRects(el),
+    ...kids(el)
+      .filter((k) => !boxed(k))
+      .flatMap(deepText),
+  ];
   for (const el of all) {
     if (
       !boxed(el) ||
@@ -472,6 +533,20 @@ export function probe({ phone = false } = {}) {
         break;
       }
     }
+    // a block of a schedule or a tile, with its words almost on its left edge; centred words fill what there is
+    if (
+      r.width < 40 ||
+      r.height < 32 ||
+      r.height > 240 ||
+      label(el).length < 3 ||
+      out.at(-1)?.selector === selector(el)
+    )
+      continue;
+    if (cs(el).textAlign === "center" || /center|space/.test(cs(el).justifyContent)) continue;
+    const rects = deepText(el);
+    const left = Math.min(...rects.map((q) => q.left)) - r.left;
+    if (rects.length && left > -1 && left < 6)
+      add("tight-text", "warning", el, `its words start ${r1(Math.max(0, left))}px from its left edge: 8 reads calmer`);
   }
   for (const el of all) {
     if (el.tagName !== "SELECT" || el.multiple || el.size > 1) continue;

@@ -38544,6 +38544,7 @@ async function readCheck(file2, interactive) {
     if (!now || sha256(now) !== digest) return { problem: `${name} changed after it was checked` };
   }
   if (typeof report.failed === "string") return { accepted: [], warnings: 0, unverified: str2(report.failed, 300) };
+  if (report.quick === true) return { problem: "it only had a quick check, where nothing is pressed" };
   if (report.interactive === true !== interactive)
     return {
       problem: interactive ? "it was checked without --interactive, so its screens behind a click weren't looked at" : "it was checked as interactive but is saved as static"
