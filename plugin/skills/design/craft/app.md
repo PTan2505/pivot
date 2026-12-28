@@ -40,7 +40,7 @@ Then walk it as a user: press each control in your head. If you can't say what a
 ## Tables and lists
 
 - **One column, one meaning.** Split "status" from "action", "who" from "when".
-- The name comes first and is the link. Numbers go right. Actions go last, in a column wide enough for them.
+- The name comes first and is the link. Numbers go right, their title with them, to the pixel. Search, first column and count start on one line, 20px from the card's edge. Actions go last, in a column wide enough for them.
 - **Columns keep their place** when a filter, tab or page changes: set widths, don't let content choose them.
 - **Widths follow the content, and the spare room is shared.** Give each column what its longest usual value needs, plus the same air. On a wide screen the rest goes to all of them in proportion, never to one: a hole after the name breaks the line the eye follows. Nothing wraps in one column while another stands half empty.
 - **A row has one click:** its detail. Everything else sits in a menu at the end of the row; the most used one or two may be buttons. Say which part of the row does what, and show it on hover.
@@ -53,6 +53,7 @@ Then walk it as a user: press each control in your head. If you can't say what a
 ## Dashboards and charts
 
 - **What needs a decision comes first,** then what changed, then totals. Setup guides fold away, and leave when done.
+- **It fills the window it opens in:** the main chart takes the spare height. No card stretches around nothing: show its last weeks as small bars.
 - Each figure says what it counts, over which period, compared with what, and leads to the list behind it.
 - **A chart needs a question.** Change over time: a line. Comparing things: bars. Parts of a whole, five at most: a stacked bar. No question: a number, or nothing.
 - Label axes and units; put values on the chart when there are few. If someone must ask what a bar means, replace it with words and a number.
