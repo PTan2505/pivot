@@ -36973,7 +36973,8 @@ var MY_DESIGN_KINDS = [
   "3d",
   "logo",
   "theme",
-  "email"
+  "email",
+  "kit"
 ];
 var MY_DESIGN_FILE_ROLES = ["component", "demo", "style", "support"];
 
@@ -38520,6 +38521,90 @@ function missingFilesLine(missing) {
   const named = missing.slice(0, 8).map((m) => `${m.spec} (imported by ${m.from})`);
   const more = missing.length > 8 ? `, and ${missing.length - 8} more` : "";
   return `The code imports ${missing.length === 1 ? "a file" : `${missing.length} files`} from the project that ${missing.length === 1 ? "isn't" : "aren't"} saved: ${named.join(", ")}${more}.`;
+}
+
+// ../../packages/core/src/preview-plan.ts
+var SCRIPT_FILE = /\.(tsx|ts|jsx|js|mjs)$/;
+var HTML_FILE = /\.html?$/i;
+function myDesignPreviewPlan(d) {
+  const html = d.files.find((f) => f.role === "demo" && HTML_FILE.test(f.path)) ?? d.files.find((f) => /(^|\/)index\.html?$/i.test(f.path));
+  if (html) return { kind: "html", file: html.path };
+  const usesReact = d.dependencies.some((x) => x.name === "react");
+  if (d.files.some(
+    (f) => (f.role === "demo" || f.role === "component") && (/\.(tsx|jsx)$/.test(f.path) || usesReact && SCRIPT_FILE.test(f.path))
+  ))
+    return { kind: "react" };
+  return {
+    kind: "none",
+    reason: "PIVOT builds a live preview of a React design or of a design with an HTML demo page; this one has neither, so its screenshots stand in."
+  };
+}
+
+// ../../packages/core/src/standalone.ts
+var SCRIPT2 = /\.[cm]?[jt]sx?$/;
+var TESTS = /\.(test|spec|stories)\.[cm]?[jt]sx?$/;
+var JS_IMPORT = /\bimport\s+(type\s+)?(?:[\w*${}\s,]+?\s+from\s+)?["']([^"'\n]+)["']|\bexport\s+(type\s+)?(?:\*(?:\s+as\s+\w+)?|\{[^}]*\})\s+from\s+["']([^"'\n]+)["']|\bimport\s*\(\s*["']([^"'\n]+)["']\s*\)|\brequire\s*\(\s*["']([^"'\n]+)["']\s*\)/g;
+var CSS_IMPORT = /@import\s+(?:url\(\s*)?["']?([^"')\s;]+)/g;
+var CSS_URL = /url\(\s*["']?([^"')]+?)["']?\s*\)/g;
+var EXT = ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json", "/index.ts", "/index.tsx", "/index.js"];
+function join(dir, rel) {
+  const out = [];
+  for (const part of `${dir}/${rel}`.split("/")) {
+    if (!part || part === ".") continue;
+    if (part === "..") out.pop();
+    else out.push(part);
+  }
+  return out.join("/");
+}
+var dirOf = (p) => p.split("/").slice(0, -1).join("/");
+var noComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+var aliasRoot = (files) => files.some((f) => f.path.startsWith("src/")) ? "src" : "";
+function standaloneOf(d) {
+  const files = d.files;
+  const have = /* @__PURE__ */ new Set([...files.map((f) => join("", f.path)), ...d.assets.map((a) => join("", a.path))]);
+  const root = aliasRoot(files);
+  const missing = [];
+  const seen = /* @__PURE__ */ new Set();
+  const need = (spec, from, target, exts = EXT) => {
+    const as = [target, target.replace(/\.js$/, "")];
+    if (seen.has(spec) || as.some((t) => exts.some((e) => have.has(t + e)))) return;
+    seen.add(spec);
+    missing.push({ spec, from });
+  };
+  const run = files.filter((f) => !TESTS.test(f.path));
+  for (const f of run) {
+    const dir = dirOf(f.path);
+    if (SCRIPT2.test(f.path)) {
+      for (const m of f.code.matchAll(JS_IMPORT)) {
+        if (m[1] || m[3]) continue;
+        const spec = (m[2] ?? m[4] ?? m[5] ?? m[6]).replace(/[?#].*$/, "");
+        if (spec.startsWith("@/")) need(spec, f.path, join(root, spec.slice(2)));
+        else if (/^\.{1,2}(\/|$)/.test(spec)) need(spec, f.path, join(dir, spec));
+      }
+    } else if (/\.css$/i.test(f.path)) {
+      const css = noComments(f.code);
+      for (const re of [CSS_IMPORT, CSS_URL])
+        for (const m of css.matchAll(re)) {
+          const spec = m[1].replace(/[?#].*$/, "");
+          if (/^\.{1,2}\//.test(spec)) need(spec, f.path, join(dir, spec), ["", ".css"]);
+          else if (/^\/[^/]/.test(spec)) need(spec, f.path, join("public", spec), [""]);
+        }
+    }
+  }
+  const named = /* @__PURE__ */ new Set(["react", "react-dom", ...d.dependencies.map((x) => x.name)]);
+  const imported = importedPackages(run);
+  const packages = imported.filter((n) => !named.has(n));
+  const plan = myDesignPreviewPlan(d);
+  const reason = imported.includes("next") ? "It is written for a Next.js project." : plan.kind === "none" ? "It has no React component or HTML page to open." : plan.kind === "react" && !files.some((f) => f.role === "demo" && SCRIPT2.test(f.path)) ? "It has no demo page that shows it." : void 0;
+  return { ok: !missing.length && !packages.length && !reason, missing, packages, ...reason ? { reason } : {} };
+}
+function standaloneLine(s) {
+  const list = (all) => `${all.slice(0, 8).join(", ")}${all.length > 8 ? ` and ${all.length - 8} more` : ""}`;
+  return [
+    s.reason ?? "",
+    s.missing.length ? `${s.missing.length === 1 ? "1 file isn't" : `${s.missing.length} files aren't`} saved: ${list(s.missing.map((m) => `${m.spec} (asked for by ${m.from})`))}.` : "",
+    s.packages.length ? `Packages it imports but doesn't list: ${list(s.packages)}.` : ""
+  ].filter(Boolean).join(" ");
 }
 
 // ../../packages/mcp-tools/src/mockup-report.ts
@@ -40330,6 +40415,9 @@ var saveMyDesignInput = {
   facets: external_exports.array(external_exports.object({ kind: external_exports.enum(TAG_KINDS), name: external_exports.string().min(1).max(80) })).max(20).optional().describe("Facets; prefer existing names (list_facets). Only ever added."),
   notes: external_exports.string().max(5e3).optional().describe("Why the owner likes it; kept on the first save only."),
   replaceCode: external_exports.boolean().optional().describe("Only when the owner asked to replace the code PIVOT holds for this design."),
+  kit: external_exports.string().regex(UUID3).optional().describe(
+    "The PIVOT id of the shared kit this design is built with (a saved design of kind kit). Leave the kit's files out of `files`: PIVOT stores them once and joins them again on every copy, build and download."
+  ),
   checkedPage: external_exports.string().min(1).max(1e3).optional().describe(
     'Needed for a whole page (kind "page") whose code is new: the absolute path of the page as one HTML file (its own index.html, or the bundle you built from it), checked with mockup-check.mjs --interactive, which opens it from a wide desktop to a phone. Its report has to be beside it, with no open error.'
   )
@@ -40426,7 +40514,8 @@ var saveMyDesign = {
         },
         facets: input2.facets,
         notes: input2.notes,
-        replaceCode: input2.replaceCode
+        replaceCode: input2.replaceCode,
+        ...input2.kit ? { kit: input2.kit } : {}
       });
     } catch (err) {
       if (err instanceof ToolError && err.code === "conflict") {
@@ -40491,7 +40580,11 @@ var saveMyDesign = {
         })
       );
     }
-    const d = resource.meta.myDesign;
+    const whole = source2.findMyDesign && await source2.findMyDesign({ id }).catch(() => null) || resource;
+    const d = whole.meta.myDesign;
+    const alone = d.kind === "kit" ? null : standaloneOf(d);
+    const tried = saved.outcome === "unchanged" && d.preview?.status === "ready";
+    const building = alone?.ok && newCode && !tried && w.buildMyDesign ? await w.buildMyDesign(id).catch(() => null) : null;
     const url2 = componentUrl(w, id);
     const head = saved.outcome === "created" ? `Saved "${resource.title}" in My designs: ${url2}` : saved.outcome === "updated" ? `Updated "${resource.title}" in My designs: ${url2}` : `"${resource.title}" was already saved with this code and these notes: ${url2}`;
     const lines2 = [
@@ -40504,7 +40597,10 @@ var saveMyDesign = {
       same.length ? `Already saved, unchanged: ${same.join(", ")}` : "",
       failed.length ? `NOT SAVED (tell the owner):
 ${failed.map((f) => `- ${f}`).join("\n")}` : "",
+      d.shared && !d.shared.gone ? `Built with the shared kit "${d.shared.title}": ${d.shared.paths.length} files stored there, joined on every copy.` : "",
       ...check2 ? checkLines([check2]) : [],
+      alone && !alone.ok ? `NEEDS ITS SOURCE PROJECT: it can't run from its saved files. ${standaloneLine(alone)} Tell the owner. Save it again with those files when it should run by itself.` : "",
+      building ? `PIVOT is building it from its saved files alone. Its page says "Runs by itself" once that works; the build's error shows there if it doesn't.` : "",
       note ? `FORMAT: ${note}. A design you write to be kept is React with plain CSS and its colours, radii and type in custom properties, so it fits projects of any stack. One that already lives in a project is kept as it is there.` : "",
       ...scanLines(d.scan),
       "Tell the owner what was saved (the list above) and give them the link."
@@ -40737,7 +40833,9 @@ var API_FEATURES = [
    */
   "design.tweaks",
   /** `GET /api/add?name=`: a saved design or component with its files, for `pivot-studio add`. */
-  "add"
+  "add",
+  /** Shared kits: `kit` when saving a design, `GET /api/my-designs/[id]/used-by`, `project` in `GET /api/add`. */
+  "my-designs.kit"
 ];
 
 // ../../packages/mcp-tools/src/required-app-features.json
@@ -41069,8 +41167,12 @@ var HttpSource = class {
     else if (q.name) sp.set("name", q.name);
     return this.json(`/api/my-designs/lookup?${sp}`);
   }
+  async buildMyDesign(id) {
+    return this.post(`/api/my-designs/${encodeURIComponent(id)}/preview`, {});
+  }
   async saveMyDesign(input2) {
     await this.requireFeature("my-designs");
+    if (input2.kit) await this.requireFeature("my-designs.kit");
     return this.post(
       "/api/my-designs",
       input2

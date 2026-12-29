@@ -4,7 +4,9 @@ import { and, inArray, isNull } from "drizzle-orm";
 import { componentSource, designSource, installCommand, slugOf, type CopySource } from "./copy-code";
 import { getDb } from "./db/client";
 import { resources } from "./db/schema";
+import { withKit } from "./my-designs";
 import { getResource } from "./resources";
+import { projectFiles } from "./standalone";
 import type { ComponentMeta, MyDesignMeta } from "./types";
 
 /** Several saved items answer to that name. The API answers 409 with them, so the caller can pass an id. */
@@ -29,6 +31,8 @@ export interface AddItem {
   packages: CopySource["packages"];
   registry: string[];
   steps: string[];
+  /** With `--project`: the files that make it a project of its own. Left out when it can't run by itself. */
+  project?: { path: string; code: string }[];
 }
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -46,12 +50,14 @@ export async function findToAdd(raw: string): Promise<AddItem | null> {
     ? rows.filter((r) => r.id === name.toLowerCase())
     : rows.filter((r) => r.title.trim().toLowerCase() === name.toLowerCase() || (!!slug && slugOf(r.title) === slug));
   if (hits.length > 1) throw new AddAmbiguousError(hits);
-  const r = hits.length ? await getResource(hits[0].id) : null;
-  if (!r) return null;
+  const found = hits.length ? await getResource(hits[0].id) : null;
+  if (!found) return null;
+  const r = await withKit(found);
   const design = r.type === "my_design" ? (r.meta.myDesign as MyDesignMeta | undefined) : undefined;
   const component = r.type === "component" ? (r.meta.component as ComponentMeta | undefined) : undefined;
   const s = design ? designSource(r, design) : component ? componentSource(r, component) : null;
   if (!s) return null;
+  const project = design ? projectFiles(r.title, slugOf(r.title), design) : null;
   return {
     id: r.id,
     title: r.title,
@@ -65,5 +71,6 @@ export async function findToAdd(raw: string): Promise<AddItem | null> {
     packages: s.packages,
     registry: s.registry,
     steps: s.steps,
+    ...(project ? { project } : {}),
   };
 }

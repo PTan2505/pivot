@@ -26,6 +26,7 @@ import {
 import { MAX_PREVIEW_BYTES, PreviewError, previewHolder, setComponentPreview } from "./component-preview";
 import { componentOf } from "./components";
 import { missingFilesLine, missingLocalFiles } from "./imports";
+import { joinKit } from "./my-designs";
 import { dataDir } from "./config";
 import { checkPage, fidelityOf, isReferenceUrl, MAX_REFERENCE_BYTES } from "./fidelity";
 import { safeFetch } from "./net-guard";
@@ -316,8 +317,10 @@ export async function autoBuildComponent(resourceId: string): Promise<"started" 
 export async function startMyDesignPreviewBuild(resourceId: string) {
   const db = await getDb();
   const [row] = await db.select().from(resources).where(eq(resources.id, resourceId)).limit(1);
-  const d = row && !row.deletedAt && row.type === "my_design" ? (row.meta?.myDesign as MyDesignMeta | undefined) : null;
-  if (!row || !d) throw new PreviewError("No such design.");
+  const stored =
+    row && !row.deletedAt && row.type === "my_design" ? (row.meta?.myDesign as MyDesignMeta | undefined) : null;
+  if (!row || !stored) throw new PreviewError("No such design.");
+  const d = await joinKit(stored);
   const plan = myDesignPreviewPlan(d);
   if (plan.kind === "none") throw new PreviewError(plan.reason);
   const binary: { path: string; data: Buffer }[] = [];

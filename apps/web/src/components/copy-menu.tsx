@@ -2,7 +2,7 @@
 
 // Copy code, with the other ways to take a saved design or component along behind its chevron (SPEC §25): for an agent,
 // the demo, every file, the install command. The text is built here from the page's own data (@pivot/core/copy-code).
-import { Bot, ChevronDown, Copy, Files, Play, SquareTerminal } from "lucide-react";
+import { Bot, ChevronDown, Copy, Files, FolderPlus, Play, SquareTerminal } from "lucide-react";
 import {
   agentPrompt,
   allFiles,
@@ -11,6 +11,7 @@ import {
   designSource,
   installCommand,
   mainFile,
+  projectCommand,
   type CopySource,
 } from "@pivot/core/copy-code";
 import type { ComponentMeta, MyDesignMeta } from "@pivot/core/types";
@@ -108,6 +109,14 @@ export function CopyMenu({ source: s, className }: { source: CopySource; classNa
             mono
             onSelect={() => copyText(command, "Copied the install command")}
           />
+          {s.standalone && (
+            <Item
+              icon={FolderPlus}
+              label="Copy new project command"
+              note="A folder of its own, ready to run"
+              onSelect={() => copyText(projectCommand(s), "Copied the new project command")}
+            />
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

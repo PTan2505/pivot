@@ -377,3 +377,96 @@ describe("what `pivot-studio add` fetches", () => {
     await expect(findToAdd("quay-ve-warm")).rejects.toBeInstanceOf(AddAmbiguousError);
   });
 });
+
+describe("a kit several designs share", () => {
+  const BUTTON = 'export const Button = () => <button className="kit-button">Save</button>;\n';
+  const page = (name: string, over: Record<string, unknown> = {}) => ({
+    name,
+    kind: "page",
+    files: [
+      {
+        path: "src/Page.tsx",
+        role: "component",
+        code: 'import { Button } from "./kit/Button";\nimport "./page.css";\nexport const Page = () => <Button />;\n',
+      },
+      { path: "src/demo.tsx", role: "demo", code: 'export { Page as default } from "./Page";\n' },
+      { path: "src/page.css", role: "style", code: `.${name} { color: red; }\n` },
+    ],
+    dependencies: [{ name: "react", version: "19.3.1" }],
+    usage: "Mount it.",
+    ...over,
+  });
+
+  it("is stored once and joined to each design that uses it, in the page, the zip and the add command", async () => {
+    const { findToAdd } = await import("../src/add-code");
+    const kit = await designs.saveMyDesign({
+      name: "Console kit",
+      kind: "kit",
+      files: [{ path: "src/kit/Button.tsx", role: "component", code: BUTTON }],
+      dependencies: [{ name: "clsx", version: "2.1.1" }],
+      tokens: [{ name: "--gap", value: "8px" }],
+      usage: "Shared parts.",
+    });
+    const a = await designs.saveMyDesign(page("alpha", { kit: kit.resource.id }));
+    const b = await designs.saveMyDesign(page("beta", { kit: kit.resource.id }));
+    // stored: its own three files; joined: the kit's too
+    expect(meta(a.resource).files).toHaveLength(3);
+    const whole = meta((await designs.findMyDesign({ id: a.resource.id }))!);
+    expect(whole.files.map((f) => f.path)).toEqual([
+      "src/Page.tsx",
+      "src/demo.tsx",
+      "src/page.css",
+      "src/kit/Button.tsx",
+    ]);
+    expect(whole.shared).toEqual({ id: kit.resource.id, title: "Console kit", paths: ["src/kit/Button.tsx"] });
+    expect(whole.dependencies.map((d) => d.name)).toEqual(["react", "clsx"]);
+    expect((await designs.designsUsing(kit.resource.id)).map((d) => d.id)).toEqual([a.resource.id, b.resource.id]);
+    const item = await findToAdd("beta");
+    expect(item!.files.find((f) => f.path === "src/kit/Button.tsx")!.code).toBe(BUTTON);
+    expect(item!.project!.map((f) => f.path)).toContain("package.json");
+    const zip = (await designs.myDesignArchive(a.resource.id)).data.toString("latin1");
+    for (const p of ["src/kit/Button.tsx", "package.json", "main.tsx"]) expect(zip).toContain(p);
+
+    // one change to the kit reaches both, and makes what was built before it older
+    await designs.saveMyDesign({
+      id: kit.resource.id,
+      name: "Console kit",
+      kind: "kit",
+      files: [{ path: "src/kit/Button.tsx", role: "component", code: BUTTON.replace("Save", "Keep") }],
+      usage: "Shared parts.",
+      replaceCode: true,
+    });
+    const after = meta((await designs.findMyDesign({ id: b.resource.id }))!);
+    expect(after.files.at(-1)!.code).toContain("Keep");
+    expect(after.codeSha256).not.toBe(whole.codeSha256);
+    // the same design saved again isn't a change of code
+    expect((await designs.saveMyDesign(page("alpha", { id: a.resource.id, kit: kit.resource.id }))).outcome).toBe(
+      "unchanged",
+    );
+
+    // the kit can't be deleted under them; emptying the trash leaves it there
+    await expect(resources.purgeResources([kit.resource.id])).rejects.toThrow(/still used by alpha, beta/);
+    await resources.trashResources([kit.resource.id]);
+    await resources.emptyTrash();
+    expect(meta((await designs.findMyDesign({ id: a.resource.id }))!).shared).toMatchObject({ trashed: true });
+    await resources.purgeResources([a.resource.id, b.resource.id, kit.resource.id]);
+    expect(await designs.findMyDesign({ id: a.resource.id })).toBeNull();
+  });
+
+  it("refuses a kit that isn't one, a kit in a kit, and a file both hold", async () => {
+    const kit = await designs.saveMyDesign({
+      name: "Small kit",
+      kind: "kit",
+      files: [{ path: "src/page.css", role: "component", code: "a {}\n" }],
+      usage: "Parts.",
+    });
+    const other = await designs.saveMyDesign(page("gamma"));
+    await expect(designs.saveMyDesign(page("delta", { kit: other.resource.id }))).rejects.toThrow(/kind kit/);
+    await expect(designs.saveMyDesign(page("delta", { kit: kit.resource.id }))).rejects.toThrow(
+      /src\/page\.css is in the kit/,
+    );
+    await expect(designs.saveMyDesign(page("delta", { kind: "kit", kit: kit.resource.id }))).rejects.toThrow(
+      /another kit/,
+    );
+  });
+});

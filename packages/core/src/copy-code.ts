@@ -1,5 +1,6 @@
 // What the Copy menu of a component or a saved design puts on the clipboard, and what `pivot-studio add` writes
 // (SPEC §25). One place for both, with no Node imports: the page builds the text itself, from the data it already has.
+import { standaloneOf } from "./standalone";
 import type { ComponentMeta, MyDesignMeta } from "./types";
 
 export interface CopyFile {
@@ -33,6 +34,8 @@ export interface CopySource {
   installCommand?: string;
   /** Why it shouldn't be built (a rejected review). */
   warning?: string;
+  /** It runs with nothing but its own files, so it can be written as a project. */
+  standalone?: boolean;
 }
 
 /** More code than this isn't pasted into a prompt: the agent is told how to get the files instead. */
@@ -63,6 +66,7 @@ export function designSource(r: { id: string; title: string }, d: MyDesignMeta):
     steps: d.install,
     usage: d.usage,
     tokens: d.tokens,
+    standalone: d.kind !== "kit" && standaloneOf(d).ok,
   };
 }
 
@@ -96,6 +100,10 @@ export const demoFile = (s: CopySource) => s.files.find((f) => f.role === "demo"
 /** `npx pivot-studio add <name>`, or the author's own command. A title with no Latin letters goes by its id. */
 export const installCommand = (s: CopySource) =>
   s.installCommand ?? `npx pivot-studio@latest add ${slugOf(s.title) || s.id}`;
+
+/** The command that writes it as a project of its own (package.json, page, shared kit). */
+export const projectCommand = (r: { id: string; title: string }) =>
+  `npx pivot-studio@latest add ${slugOf(r.title) || r.id} --project`;
 
 const fence = (code: string) => {
   const longest = Math.max(2, ...[...code.matchAll(/`{3,}/g)].map((m) => m[0].length));

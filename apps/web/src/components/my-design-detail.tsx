@@ -12,7 +12,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
-import { tailwindTheme } from "@pivot/core/copy-code";
+import { projectCommand, slugOf, tailwindTheme } from "@pivot/core/copy-code";
+import { standaloneOf } from "@pivot/core/standalone";
 import { myDesignPreviewPlan } from "@pivot/core/preview-plan";
 import type { AssetDTO, DesignSessionDTO, MyDesignKind, MyDesignMeta } from "@pivot/core/types";
 import {
@@ -51,6 +52,7 @@ export const KIND_LABEL: Record<MyDesignKind, string> = {
   logo: "Logo",
   theme: "Theme",
   email: "Email",
+  kit: "Shared kit",
 };
 
 const ROLE_ORDER = { component: 0, demo: 1, style: 2, support: 3 } as const;
@@ -108,7 +110,11 @@ function Stage({
   onShowCode: () => void;
 }) {
   const live = d.preview?.sha256 ? d.preview : null;
-  const plan = myDesignPreviewPlan(d);
+  // a kit has nothing to show on its own, unless it was saved with a demo page
+  const plan =
+    d.kind === "kit" && !d.files.some((f) => f.role === "demo")
+      ? ({ kind: "none", reason: "Shared parts: see them at work in the designs listed under Used by." } as const)
+      : myDesignPreviewPlan(d);
   const [mode, setMode] = useState<"live" | "shots">("live");
   const build = useBuild(d, id);
   const canBuild = plan.kind !== "none";
@@ -354,7 +360,7 @@ function BuildNotes({ d }: { d: MyDesignMeta }) {
   return null;
 }
 
-function InstallPanel({ d }: { d: MyDesignMeta }) {
+function InstallPanel({ d, id, title }: { d: MyDesignMeta; id: string; title: string }) {
   const cmdRef = useRef<HTMLElement>(null);
   const headingId = useId();
   const command = d.dependencies.length
@@ -372,6 +378,20 @@ function InstallPanel({ d }: { d: MyDesignMeta }) {
       <h2 id={headingId} className="text-sm font-medium text-ink">
         Install
       </h2>
+      {d.kind !== "kit" && standaloneOf(d).ok && (
+        <div className="space-y-1.5">
+          <div className="flex items-start gap-2 rounded-[10px] bg-surface-raised py-2 pr-2 pl-3">
+            <code className="min-w-0 flex-1 pt-0.5 font-mono text-[12.5px] leading-relaxed break-all text-ink-secondary">
+              {projectCommand({ id, title })}
+            </code>
+            <CopyButton text={projectCommand({ id, title })} label="Copy command" name="the new project command" />
+          </div>
+          <p className="text-xs text-ink-subtle">
+            A project of its own in <span className="font-mono">{slugOf(title) || id}</span>: then npm install and npm
+            run dev. For a project you already have, leave out --project.
+          </p>
+        </div>
+      )}
       {command ? (
         <div className="flex items-start gap-2 rounded-[10px] bg-surface-raised py-2 pr-2 pl-3">
           <code
@@ -500,7 +520,7 @@ export function MyDesignMain({
             {d.assets.length > 0 && <OtherFiles d={d} />}
           </TabsContent>
           <TabsContent value="usage" tabIndex={-1} className={cn("space-y-3", PANEL_CLASS)}>
-            <InstallPanel d={d} />
+            <InstallPanel d={d} id={id} title={title} />
             <UsagePanel d={d} />
           </TabsContent>
         </StageTabs>
@@ -540,8 +560,26 @@ function OtherFiles({ d }: { d: MyDesignMeta }) {
 
 // ---- inspector rows ------------------------------------------------------------------------------------------------
 
-/** The About row: its kind, the project and the sessions it came from. */
-export function MyDesignAbout({ d }: { d: MyDesignMeta }) {
+/** Whether it runs with nothing but its saved files: known from the code, and proved by a preview built from it. */
+type StandaloneState = "yes" | "untried" | "no";
+const STANDALONE_LABEL: Record<StandaloneState, string> = {
+  yes: "Runs by itself",
+  untried: "Should run by itself; not built yet",
+  no: "Needs its source project",
+};
+export function standaloneState(d: MyDesignMeta): StandaloneState {
+  if (!standaloneOf(d).ok) return "no";
+  return d.preview?.status === "ready" && d.preview.builtFrom === d.codeSha256 ? "yes" : "untried";
+}
+
+/** The About row: its kind, whether it runs by itself, its shared kit, the project and the sessions it came from. */
+export function MyDesignAbout({ d, id }: { d: MyDesignMeta; id: string }) {
+  const alone = standaloneOf(d);
+  const { data: users } = useQuery({
+    queryKey: ["kit-users", id],
+    queryFn: () => api<{ designs: { id: string; title: string }[] }>(`/api/my-designs/${id}/used-by`),
+    enabled: d.kind === "kit",
+  });
   const { data } = useQuery({
     queryKey: ["design-sessions"],
     queryFn: () => api<{ sessions: DesignSessionDTO[] }>("/api/design/sessions?limit=200"),
@@ -553,6 +591,57 @@ export function MyDesignAbout({ d }: { d: MyDesignMeta }) {
     <dl className="grid grid-cols-[72px_1fr] gap-x-3 gap-y-2 text-sm">
       <dt className="text-ink-subtle">Kind</dt>
       <dd className="min-w-0 text-ink-secondary">{KIND_LABEL[d.kind]}</dd>
+      {d.kind !== "kit" && (
+        <>
+          <dt className="text-ink-subtle">Alone</dt>
+          <dd className="min-w-0 text-ink-secondary">
+            {STANDALONE_LABEL[standaloneState(d)]}
+            {!alone.ok && (
+              <details className="mt-1 text-xs text-ink-muted">
+                <summary className="w-fit cursor-pointer rounded-full hover:text-ink">What it lacks</summary>
+                {alone.reason && <p className="mt-1">{alone.reason}</p>}
+                {alone.missing.length > 0 && (
+                  <ul className="mt-1 space-y-1">
+                    {alone.missing.map((m) => (
+                      <li key={m.spec} className="font-mono text-[11.5px] break-all" title={`Asked for by ${m.from}`}>
+                        {m.spec}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {alone.packages.length > 0 && <p className="mt-1">Unlisted packages: {alone.packages.join(", ")}</p>}
+              </details>
+            )}
+          </dd>
+        </>
+      )}
+      {d.shared && (
+        <>
+          <dt className="text-ink-subtle">Built with</dt>
+          <dd className="min-w-0 text-ink-secondary">
+            {d.shared.gone ? (
+              "A shared kit that is gone"
+            ) : (
+              <Link href={`/r/${d.shared.id}`} className="block truncate text-accent-text hover:underline">
+                {d.shared.title}
+              </Link>
+            )}
+            {d.shared.trashed && <span className="block text-xs text-ink-muted">The kit is in the trash.</span>}
+          </dd>
+        </>
+      )}
+      {!!users?.designs.length && (
+        <>
+          <dt className="text-ink-subtle">Used by</dt>
+          <dd className="min-w-0 space-y-1">
+            {users.designs.map((u) => (
+              <Link key={u.id} href={`/r/${u.id}`} className="block truncate text-accent-text hover:underline">
+                {u.title}
+              </Link>
+            ))}
+          </dd>
+        </>
+      )}
       {d.source.project && (
         <>
           <dt className="text-ink-subtle">Project</dt>

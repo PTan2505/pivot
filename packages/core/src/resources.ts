@@ -499,9 +499,28 @@ export async function restoreResources(ids: string[]) {
   await db.update(resources).set({ deletedAt: null }).where(inArray(resources.id, ids));
 }
 
-/** Permanently deletes resources, then any asset files nothing else uses. */
+/** The kits among `ids` that a design outside `ids` is built with, and those designs. */
+async function usedKits(ids: string[]) {
+  const db = await getDb();
+  const rows = await db
+    .select({ id: resources.id, title: resources.title, kit: sql<string>`${resources.meta}->'myDesign'->>'kit'` })
+    .from(resources)
+    .where(and(eq(resources.type, "my_design"), sql`${resources.meta}->'myDesign'->>'kit' is not null`));
+  const going = new Set(ids);
+  return rows.filter((r) => going.has(r.kit) && !going.has(r.id));
+}
+
+/**
+ * Permanently deletes resources, then any asset files nothing else uses. Refuses a shared kit whose designs stay: they
+ * would lose their components.
+ */
 export async function purgeResources(ids: string[]) {
   if (!ids.length) return;
+  const left = await usedKits(ids);
+  if (left.length)
+    throw new ResourceRuleError(
+      `A shared kit here is still used by ${left.map((r) => r.title).join(", ")}. Delete those designs first, or keep the kit.`,
+    );
   const db = await getDb();
   const linked = await db
     .select({ assetId: resourceAssets.assetId })
@@ -511,11 +530,18 @@ export async function purgeResources(ids: string[]) {
   await deleteOrphanAssets([...new Set(linked.map((l) => l.assetId))]);
 }
 
+/** For the trash as a whole: a kit still in use stays in it, the rest goes. */
+async function purgeUnused(ids: string[]) {
+  const keep = new Set((await usedKits(ids)).map((r) => r.kit));
+  const go = ids.filter((id) => !keep.has(id));
+  await purgeResources(go);
+  return go.length;
+}
+
 export async function emptyTrash() {
   const db = await getDb();
   const rows = await db.select({ id: resources.id }).from(resources).where(isNotNull(resources.deletedAt));
-  await purgeResources(rows.map((r) => r.id));
-  return rows.length;
+  return purgeUnused(rows.map((r) => r.id));
 }
 
 export async function purgeExpiredTrash() {
@@ -525,8 +551,7 @@ export async function purgeExpiredTrash() {
     .select({ id: resources.id })
     .from(resources)
     .where(and(isNotNull(resources.deletedAt), lt(resources.deletedAt, cutoff)));
-  await purgeResources(rows.map((r) => r.id));
-  return rows.length;
+  return purgeUnused(rows.map((r) => r.id));
 }
 
 /** How many resources the filters match, ignoring `limit` and `offset`. */

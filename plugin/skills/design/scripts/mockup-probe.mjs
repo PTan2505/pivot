@@ -330,7 +330,12 @@ export function probe({ phone = false } = {}) {
     for (const like of kinds.values()) {
       const level = (side) => like.every(({ r }) => Math.abs(r[side] - like[0].r[side]) < 1);
       const heights = new Set(like.map(({ r }) => Math.round(r.height)));
-      if (heights.size >= 3 && (level("bottom") || level("top"))) for (const { el } of like) bars.add(el);
+      const side = heights.size >= 3 && ["bottom", "top"].find(level);
+      if (!side) continue;
+      // the one bar in another colour stands on the same line
+      for (const el of els)
+        if (el.tagName === like[0].el.tagName && Math.abs(el.getBoundingClientRect()[side] - like[0].r[side]) < 1)
+          bars.add(el);
     }
     return bars;
   };
@@ -1072,7 +1077,7 @@ export function probe({ phone = false } = {}) {
         `${Math.round((100 * rows) / words)}% of the first screen's words sit in rows and nothing is drawn: is a table the best answer to each question here?`,
       );
   }
-  // a page of fixed pieces (a dashboard) that ends above the window's foot, or fills it with a card around nothing
+  // a chart, map or calendar that could use the empty foot of the window, or a card stretched around nothing to fill it
   if (W >= 1200 && scrollY === 0) {
     const H = innerHeight;
     const over = document.querySelector(".pv-bar")?.getBoundingClientRect().height ?? 0;
@@ -1133,13 +1138,14 @@ export function probe({ phone = false } = {}) {
         ...pictures.map((el) => ({ el, bottom: el.getBoundingClientRect().bottom })),
       ].sort((x, y) => y.bottom - x.bottom);
       const free = H - ends[0].bottom;
-      const rows = !!ends[0].el.closest(LIST); // rows that come from data may end where they end
-      if (free > Math.max(96, H * 0.12))
+      const rows = !!ends[0].el.closest(LIST);
+      // never an error: a form, a list or a few figures end where they end, and filling the foot is worse
+      if (fixed && !rows && free > Math.max(96, H * 0.12))
         add(
           "short-page",
-          fixed && !rows ? "error" : "warning",
+          "warning",
           ends[0].el,
-          `is the last thing on the page and ${Math.round(free)}px under it stand empty at ${W}×${H}: let the rows of a fixed page share the window's height`,
+          `ends ${Math.round(free)}px above the foot of the window at ${W}×${H}: give the room to a calendar, map or main chart if it reads better taller, else leave it; add nothing to fill it`,
         );
     }
     if (beside)
@@ -1154,7 +1160,7 @@ export function probe({ phone = false } = {}) {
             "hollow-card",
             "warning",
             el,
-            `${Math.round(free)}px of its ${Math.round(r.height)}px stand empty under its content: give it more to show, or the room to its neighbour`,
+            `${Math.round(free)}px of its ${Math.round(r.height)}px stand empty under its content: let it end with its content, or give the room to a neighbour that reads better taller`,
           );
       }
   }
