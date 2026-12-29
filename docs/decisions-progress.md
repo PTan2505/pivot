@@ -2,6 +2,22 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## A dashboard is understood at first sight (2026-12-29)
+
+- Status: Built on `feat/dashboards-at-a-glance`. Plugin 0.24.0, no npm release.
+- **The owner's words** on four trial consoles: the dashboards hold far too much text; people should understand them at a skim, and detail belongs on a page of its own.
+- **Measured:** those four opened on 211 to 269 words. The owner's earlier dashboard that nobody complained about has 79. Most older trial consoles open on 160 to 400, so this was the skill's fault, not one agent's.
+- **Built:** the rule in `craft/app.md`, the map in `pivot:console` (a console opens on an overview; the pages people work in stand behind it), a five-second test for the reviewer, as someone who started today, and `wordy-dashboard` in the check.
+- **Tried by hand** on one of the four, in three steps, each judged by the owner. 28 words, the old picture drawn larger: ugly. Three versions of 41 to 47 words with rings, hatched units and a curve: few words, but too hard to understand. So a word limit alone was the wrong rule. The fourth has 138: a plain title to each block, numbers with their units, bars with the numbers on, and the two decisions by name.
+- **The rule after that:** understood at first sight by someone new, familiar pictures, no meaning in colour alone, about 100 words.
+- **One look for everything** (the owner, on those versions): all four stood on the same frame, a grid of rounded cards. Compared with eight screens side by side, seven were that grid, two of them made by agents with the skill. The likely causes: the versions differed in colour and picture, never in frame; the house styles had been turned into parts only; and "one question to a block" reads as one card each. Now each version of a look round stands on another frame, at most one of them a card grid, and the reviewer looks for it. Three more versions of the same content were drawn by hand to show it: one open sheet, a ruled page, one reading column.
+- **Off course, and rewritten** (the owner, on a trial with a fresh agent: a made-up service company's CRM, three versions with yellow cards, a green shell and a blue picture that filled the page): far too colourful; a console doesn't need it. Traced to the rules written after the first blind test, where one remark on one pair became "colour is present", "a whole strong field", "another colour in each version" and pictures drawn from the trade, while the styles the owner had approved were turned into parts only.
+- **Now:** `craft/look.md` and `craft/house.md` are rewritten. The look is settled and calm: neutral grounds, a black primary action, one mark in the accent, small state badges. The versions of a look round differ in layout, on four frames (set-in sheet, open sheet, ruled page, dark sidebar). Big figures and Warm are only for users who ask. `craft/app.md` asks for the most familiar form and forbids invented pictures.
+- **Tried again** on the same request with another fresh agent: 0.4 to 0.7% of the screen in colour (22 to 60% before), three layouts, about 14 minutes. The owner: this is their taste, and they picked the open sheet that leads with what to do. What still bothered them was the typeface: the agent had swapped Geist for a face "drawn for" the language. The type is now part of the look in every language.
+- **The whole console** followed from the picked layout, with the look's own typeface: eight areas and a second role, 0 to 0.7% in colour, no open error, 35 minutes. Used by hand: a call, a quote, a customer and a visit each show up on the other pages, and the call-back dates are right. Still weak: two pages leave much of the window empty, and a choice made in advance in one form is easy to save by mistake.
+- **Measured by the check** (`colourful`): over 5% of an app screen painted in a colour is a warning, over 10% an error. On 17 screens the owner has judged: none of the neutral ones is flagged, every rejected one is, and so are the two in the Warm style. `only-rows`, which asked for something drawn, is gone.
+- SPEC #52 updated. No migration.
+
 ## The check looks at a tablet held sideways, and a late fix costs less (2026-12-29)
 
 - Status: Built on `fix/check-tablet-and-rounds`. Plugin 0.23.1, no npm release.

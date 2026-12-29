@@ -32,16 +32,18 @@ craft rules (`core.md`, `app.md`, `motion.md`, and `house.md` when the look star
    - filling: a chart, card or gap that is only there to reach the foot of the window. A form, a list or a few figures may
      end early;
    - charts: which question does each one answer? Search the file: does pointing at a mark show its value?
+   - a dashboard: look for five seconds as someone who started today. Say what each block tells you, in one line. A block you
+     had to guess at, a colour or shape with no word, sentences and long lists are findings, and so is a bare page;
    - order: two things shouting, a heading as quiet as its list;
    - truth: pick two bars, dots or figures and check them against the data beside them: right place, right length, the
      same moment at the same spot?
    - sense: a column that means two things, a figure nobody could explain, a control whose result isn't clear;
    - belonging: does it look like the same product as the screens beside it? Is the same part drawn two ways, or a
      list, menu or date picker left to the system's own look?
-   - the look: cover the logo. Would people of this trade know it is theirs, or could it be any template? Is anything
-     drawn, or is it rows and words? Two tables on the first screen, or colour only in small text, is a finding. In a look
-     round, are the versions different ideas, or the same boxes in the same places? Is the shell drawn with the same care as
-     the page, and can the sidebar fold? Is the spare width shared between a table's columns? Can a date be picked?
+   - the look: an app screen is calm. Colour on anything but the one action, the one mark that matters or a small state
+     badge is a `must`, unless the brief quotes the user asking for it or names their brand. So is an invented picture or
+     pattern that needs explaining. Two tables on the first screen is a finding. In a look round, do the versions differ in
+     layout, or are they the same boxes in the same places? Is the shell drawn with the same care as the page, and can the sidebar fold? Is the spare width shared between a table's columns? Can a date be picked?
    - words: jargon, repeats, labels that don't say what happens;
    - motion: a still picture can't show it, so search the file: does each thing in the everyday set that this screen
      has (menus, dialogs, rows that open, tabs, press, loading) really have a transition, with sensible times, and a
