@@ -1,15 +1,15 @@
-// Cloud builds (SPEC §21, added 2026-11-28) without GitHub or Cloudflare: R2 is s3rver, a local S3-compatible server,
+// Cloud builds (SPEC §21, added 2026-11-28) without GitHub or Cloudflare: R2 is a pretend one (fake-r2.ts),
 // and GitHub's API is a stand-in whose workflow dispatch runs the real builder (builder-runner.ts) on the job's
 // presigned link, the way the builder repo's workflow does. npm is stubbed with React from this checkout.
 import fsp from "node:fs/promises";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
-import S3rver from "s3rver";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { startFakeR2, type FakeR2 } from "./fake-r2";
 
 let tmp: string;
-let s3: S3rver;
+let r2: FakeR2;
 let comps: typeof import("../src/components");
 let build: typeof import("../src/preview-build");
 let cloud: typeof import("../src/cloud-build");
@@ -106,21 +106,11 @@ async function fakeFetch(url: string, init: RequestInit = {}) {
 
 beforeAll(async () => {
   tmp = await fsp.mkdtemp(path.join(os.tmpdir(), "pivot-cloud-"));
-  s3 = new S3rver({
-    port: 0,
-    address: "127.0.0.1",
-    silent: true,
-    directory: path.join(tmp, "s3"),
-    configureBuckets: [{ name: BUCKET, configs: [] }],
-  });
-  const { port } = (await s3.run()) as { port: number };
+  r2 = await startFakeR2(path.join(tmp, "s3"), BUCKET);
   Object.assign(process.env, {
     PIVOT_DATA_DIR: path.join(tmp, "data"),
     PIVOT_MIGRATIONS_DIR: path.resolve(__dirname, "../src/db/migrations"),
-    R2_ACCESS_KEY_ID: "S3RVER",
-    R2_SECRET_ACCESS_KEY: "S3RVER",
-    R2_BUCKET: BUCKET,
-    R2_ENDPOINT: `http://127.0.0.1:${port}`,
+    ...r2.env,
     PIVOT_BUILD_REPO: "owner/builds",
     PIVOT_BUILD_GITHUB_TOKEN: "test-token",
   });
@@ -144,7 +134,7 @@ afterEach(async () => {
 
 afterAll(async () => {
   await db.closeDb();
-  await s3.close();
+  await r2.close();
   for (const k of ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET", "R2_ENDPOINT", "PIVOT_BUILD_REPO"])
     delete process.env[k];
   await fsp.rm(tmp, { recursive: true, force: true });
@@ -174,6 +164,13 @@ const save = async (code = CARD) =>
 const previewOf = async (id: string) =>
   ((await resources.getResource(id))!.meta.component as { preview?: Record<string, unknown> }).preview;
 
+/** The preview of a build that must have worked; when it didn't, the failure shows the error PIVOT recorded. */
+async function readyPreview(id: string) {
+  const p = await previewOf(id);
+  expect(p?.status, `the preview's error: ${p?.error ?? "none recorded"}`).toBe("ready");
+  return p!;
+}
+
 async function waitIdle(id: string) {
   for (let i = 0; i < 400 && build.isBuilding(id); i++) await new Promise((r) => setTimeout(r, 25));
   expect(build.isBuilding(id)).toBe(false);
@@ -201,7 +198,7 @@ describe("a cloud build", () => {
     expect(d.body.inputs.job).toMatch(/build-jobs%2F|build-jobs\//);
 
     await waitIdle(r.id);
-    const p = (await previewOf(r.id))!;
+    const p = await readyPreview(r.id);
     expect(p).toMatchObject({ status: "ready", runner: "cloud", sha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
     const asset = (await preview.findPreviewAsset(p.sha256 as string))!;
     const html = (await assets.readAssetBytes(asset))!.toString("utf8");
@@ -236,7 +233,7 @@ describe("a cloud build", () => {
     await (
       await build.startComponentPreviewBuild(r.id)
     ).done;
-    const again = (await previewOf(r.id))!.recording as typeof rec;
+    const again = (await readyPreview(r.id)).recording as typeof rec;
     expect(again.desktop).not.toBe(rec.desktop);
     expect((await resources.getResource(r.id))!.coverAssetId).toBe(again.desktop);
     expect(await assets.getAsset(rec.desktop)).toBeNull();
@@ -263,7 +260,7 @@ describe("a cloud build", () => {
     } finally {
       github.record = original;
     }
-    const p = (await previewOf(r.id))!;
+    const p = await readyPreview(r.id);
     expect(p).toMatchObject({ status: "ready", recordError: "Chrome crashed" });
     expect(p.recording).toBeUndefined();
     // the recording's pictures are gone; the fidelity check ran and keeps its own screenshot
@@ -376,7 +373,7 @@ describe("a cloud build", () => {
 
     await build.resumePreviewBuilds();
     await waitIdle(r.id);
-    const p = (await previewOf(r.id))!;
+    const p = await readyPreview(r.id);
     expect(p).toMatchObject({ status: "ready", runner: "cloud", builtFrom: c.codeSha256 });
     const asset = (await preview.findPreviewAsset(p.sha256 as string))!;
     expect((await assets.readAssetBytes(asset))!.toString()).toContain("From before");
@@ -409,7 +406,7 @@ describe("the cloud builder's settings", () => {
       const r = await save();
       await build.startComponentPreviewBuild(r.id);
       await waitIdle(r.id);
-      expect(await previewOf(r.id)).toMatchObject({ status: "ready", runner: "cloud" });
+      expect(await readyPreview(r.id)).toMatchObject({ status: "ready", runner: "cloud" });
     } finally {
       cache.__pivotStores.r2 = own;
     }

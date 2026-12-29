@@ -1,13 +1,15 @@
+import { once } from "node:events";
 import fs from "node:fs/promises";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
-import S3rver from "s3rver";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { startFakeR2, type FakeR2 } from "./fake-r2";
 
-// Runs the R2 code path against s3rver, a local S3-compatible server, so no Cloudflare account is needed.
+// Runs the R2 code path against a pretend R2 (fake-r2.ts), so no Cloudflare account is needed.
 let tmp: string;
-let server: S3rver;
+let r2: FakeR2;
 let core: {
   storage: typeof import("../src/storage");
   assets: typeof import("../src/assets");
@@ -20,25 +22,14 @@ const BUCKET = "pivot-test";
 
 beforeAll(async () => {
   tmp = await fs.mkdtemp(path.join(os.tmpdir(), "pivot-r2-"));
-  server = new S3rver({
-    port: 0,
-    address: "127.0.0.1",
-    silent: true,
-    directory: path.join(tmp, "s3"),
-    configureBuckets: [{ name: BUCKET, configs: [] }],
-  });
-  const { port } = (await server.run()) as { port: number };
+  r2 = await startFakeR2(path.join(tmp, "s3"), BUCKET);
   process.env.PIVOT_DATA_DIR = path.join(tmp, "data");
   process.env.CLAUDE_SKILLS_DIR = path.join(tmp, "skills");
   process.env.CLAUDE_PLUGINS_DIR = path.join(tmp, "plugins");
   process.env.AGENTS_SKILL_LOCK = path.join(tmp, "skill-lock.json");
   process.env.PIVOT_MIGRATIONS_DIR = path.resolve(__dirname, "../src/db/migrations");
   delete process.env.DATABASE_URL;
-  // s3rver accepts these fixed credentials.
-  process.env.R2_ACCESS_KEY_ID = "S3RVER";
-  process.env.R2_SECRET_ACCESS_KEY = "S3RVER";
-  process.env.R2_BUCKET = BUCKET;
-  process.env.R2_ENDPOINT = `http://127.0.0.1:${port}`;
+  Object.assign(process.env, r2.env);
   core = {
     storage: await import("../src/storage"),
     assets: await import("../src/assets"),
@@ -50,7 +41,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await core.db.closeDb();
-  await server.close();
+  await r2.close();
   await fs.rm(tmp, { recursive: true, force: true });
 });
 
@@ -70,6 +61,38 @@ describe("R2 store", () => {
     await store.delete("assets/x/hello.txt");
     expect(await store.get("assets/x/hello.txt")).toBeNull();
     expect(await store.size("assets/x/hello.txt")).toBeNull();
+  });
+
+  // What the cloud build relies on: it polls for a result the builder may be uploading at that moment.
+  it("shows an object only once it is fully written", async () => {
+    const store = core.storage.writeStore() as InstanceType<typeof core.storage.R2Store>;
+    const key = "assets/x/slow.json";
+    const url = await store.presign(key, "PUT", { expiresIn: 60, contentType: "application/json" });
+    const half = Buffer.from('{"ok":true,');
+    const rest = Buffer.from('"bytes":30}');
+    const put = http.request(url, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "Content-Length": half.length + rest.length },
+    });
+    try {
+      const answered = once(put, "response");
+      put.write(half);
+      // long enough for the server to have the first half
+      await new Promise((r) => setTimeout(r, 200));
+      expect(await store.get(key)).toBeNull();
+      expect(await store.size(key)).toBeNull();
+
+      put.end(rest);
+      const [res] = (await answered) as [http.IncomingMessage];
+      res.resume();
+      expect(res.statusCode).toBe(200);
+    } finally {
+      // a failure above leaves the upload open, and the server would wait for it to close
+      put.destroy();
+    }
+    expect((await store.get(key))?.toString()).toBe('{"ok":true,"bytes":30}');
+    await store.delete(key);
+    expect(await store.get(key)).toBeNull();
   });
 
   it("refuses keys that escape the bucket prefix", async () => {

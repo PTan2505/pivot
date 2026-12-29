@@ -176,6 +176,8 @@ function look(id) {
  * returns what is drawn at each place instead. A place is an element's tag, id and classes under three ancestors'. In the page.
  */
 function scene({ ticking = [], places = false } = {}) {
+  const CHOSEN =
+    "[aria-current]:not([aria-current=false]), [aria-selected=true], [aria-pressed=true], [aria-checked=true], [data-state=active], [data-state=on], [data-state=checked], .on, .active, .selected, .sel, .cur, .current, .is-active, .is-selected, .is-current";
   const skip = new Set(ticking);
   const own = new Map();
   const step = (e) => {
@@ -210,6 +212,18 @@ function scene({ ticking = [], places = false } = {}) {
     if (places) by[at] = `${by[at] ?? ""}${drawn.join(",")};`;
     else parts.push(...drawn);
   }
+  // how the chosen ones are marked: a press may change nothing but a line down their side, which nothing above reads
+  if (!places)
+    for (const el of [...document.querySelectorAll(CHOSEN)].slice(0, 40)) {
+      if (!el.checkVisibility() || el.closest(".pv-bar") || (skip.size && skip.has(place(el)))) continue;
+      for (const e of [el, el.parentElement, ...[...el.querySelectorAll("*")].slice(0, 8)])
+        for (const which of [null, "::before", "::after"]) {
+          const c = getComputedStyle(e, which);
+          if (which && ["none", "normal"].includes(c.content)) continue;
+          parts.push(c.boxShadow, c.borderLeftWidth, c.borderLeftColor, c.borderRightWidth, c.borderRightColor);
+          if (which) parts.push(c.backgroundColor, c.left, c.top, c.width, c.height, c.opacity, c.transform);
+        }
+    }
   return places ? by : parts.join(",");
 }
 

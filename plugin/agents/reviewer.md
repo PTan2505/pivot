@@ -35,6 +35,8 @@ craft rules (`core.md`, `app.md`, `motion.md`, and `house.md` when the look star
    - a dashboard: look for five seconds as someone who started today. Say what each block tells you, in one line. A block you
      had to guess at, a colour or shape with no word, sentences and long lists are findings, and so is a bare page;
    - order: two things shouting, a heading as quiet as its list;
+   - marks: a line down one side of something selected, a card, a row or an alert, in any colour, white and grey included.
+     The script looks for it too, but not in a state it never opened;
    - truth: pick two bars, dots or figures and check them against the data beside them: right place, right length, the
      same moment at the same spot?
    - sense: a column that means two things, a figure nobody could explain, a control whose result isn't clear;

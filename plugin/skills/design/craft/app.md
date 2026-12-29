@@ -34,7 +34,7 @@ Then walk it as a user: press each control in your head. If you can't say what a
 - **Breadcrumb or title, not both** saying the same thing. A deep page has a way back at the top left.
 - **Levels stay apart:** where you are (workspace, project), what you look at (section), how you look at it (tabs, filters). A section with many pages of its own swaps the sidebar and offers Back, rather than nesting a third level.
 - **A sidebar folds:** a button (and a key) takes it down to its icons, each with its name on hover, and the choice is remembered. It starts folded where the work needs the width, under about 1280px. On a phone it is a drawer. Two or three places may sit in a top bar instead, drawn with the same care.
-- The current item's marker slides to the new place; folding moves as [motion.md](motion.md) says.
+- The current item's ground slides to the new place; folding moves as [motion.md](motion.md) says.
 - Account, theme and rare choices fold into one menu.
 - Tabs switch views of the same thing, look the same everywhere, and never move the frame.
 
