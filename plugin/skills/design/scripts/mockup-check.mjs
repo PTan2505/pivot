@@ -795,11 +795,7 @@ async function walk(visitors, at, { clicks: most, ms }, { ticking, homes, elsewh
       if (fresh) screens.push([...steps, { kind: k.kind, name: k.name }]);
       // measured while it is open: the time may run out before this screen's own turn comes
       const opened = `${at}, after "${[trail, label(k)].filter(Boolean).join('" › "')}"`;
-      findings.push(
-        ...(await page.evaluate(probe, {}).catch(() => []))
-          .filter((f) => f.rule !== "only-rows") // said of the first screen: a list may well be a page of its own
-          .map((f) => ({ ...f, at: opened })),
-      );
+      findings.push(...(await page.evaluate(probe, {}).catch(() => [])).map((f) => ({ ...f, at: opened })));
       // the same table under another filter or tab keeps its columns where they were
       for (const t of await page.evaluate(columns).catch(() => [])) {
         const was = tables.find((o) => o.length === t.length && o.every(([h], i) => h === t[i][0]));
