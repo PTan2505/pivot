@@ -499,6 +499,8 @@ function SearchSection() {
 }
 
 function ExtensionSection({ serverUrl }: { serverUrl?: string }) {
+  const { data: settings } = useSettings();
+  const commands = settings?.commands;
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ["api-token"], queryFn: () => api<{ token: string }>("/api/settings/token") });
   const [shown, setShown] = useState(false);
@@ -551,11 +553,16 @@ function ExtensionSection({ serverUrl }: { serverUrl?: string }) {
         <Row label="Install" mono={false}>
           <ol className="list-decimal space-y-1 pl-4 text-xs text-muted-foreground">
             <li>
-              Run <code className="font-mono">pnpm ext:build</code> in the repo.
+              Run <code className="font-mono [overflow-wrap:anywhere]">{commands?.extension}</code>
+              {commands?.packaged ? " in a terminal." : " in the repo."}
             </li>
             <li>
               Open <code className="font-mono">chrome://extensions</code>, enable Developer mode, click “Load unpacked”
-              and pick <code className="font-mono">apps/extension/dist</code>.
+              and pick{" "}
+              <code className="font-mono [overflow-wrap:anywhere]">
+                {commands?.packaged ? `${settings?.dataDir}/extension` : "apps/extension/dist"}
+              </code>
+              .
             </li>
             <li>Open the extension’s options and paste the server URL and token.</li>
           </ol>
@@ -574,8 +581,12 @@ export default function SettingsPage() {
       <section className="space-y-3">
         <h1 className="text-[clamp(44px,6vw,72px)] leading-[0.96] font-medium tracking-[-0.045em]">Settings</h1>
         <p className="text-sm text-muted-foreground">
-          Configure these with environment variables in <code className="font-mono text-xs">.env</code> at the repo
-          root, then restart with <code className="font-mono text-xs">npm start</code>.
+          Configure these with environment variables in{" "}
+          <code className="font-mono text-xs [overflow-wrap:anywhere]">
+            {s?.commands.packaged ? `${s.dataDir}/.env` : ".env"}
+          </code>
+          {s?.commands.packaged ? "" : " at the repo root"}, then restart with{" "}
+          <code className="font-mono text-xs [overflow-wrap:anywhere]">{s?.commands.start ?? "npm start"}</code>.
         </p>
         <dl className="rounded-[14px] bg-surface px-5">
           <Row label="Data folder" value={s?.dataDir} />
@@ -599,8 +610,9 @@ export default function SettingsPage() {
                 </span>
               ) : (
                 <span className="flex items-center gap-1.5">
-                  <TriangleAlert className="size-3.5 text-warning" aria-hidden /> Chromium is not installed. Run{" "}
-                  <code className="font-mono text-xs">pnpm setup:browser</code>
+                  <TriangleAlert className="size-3.5 text-warning" aria-hidden /> Chromium is not installed.{" "}
+                  {s.commands.packaged ? "Restart PIVOT with" : "Run"}{" "}
+                  <code className="font-mono text-xs">{s.commands.browser}</code>
                 </span>
               ))}
           </Row>

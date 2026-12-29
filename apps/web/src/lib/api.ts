@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import type { InstallCommands } from "@pivot/core/install-commands";
 import type {
   CollectionDTO,
   DirectProviderInfo,
@@ -199,6 +200,8 @@ export function useCounts() {
 export interface Settings {
   serverUrl: string;
   dataDir: string;
+  /** The terminal commands for this kind of install (npm package or checkout). */
+  commands: InstallCommands;
   dbMode: "neon" | "local";
   dbTarget: string;
   skillsDir: string;
