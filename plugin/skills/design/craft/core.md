@@ -55,7 +55,7 @@ PIVOT's own rules for how an interface looks and reads. The user's words, the pr
 
 Any of these makes people stop trusting the rest. Leave them out, unless the project's own design has them:
 
-- **a line down one side of a card, row, menu item or alert, in any colour,** white, grey and silver included, however thin. Selected is a change of ground, a bolder word or a tick; a warning is an icon and a word. A line between two panes or columns, a quote's rule and a timeline are structure and stay;
+- **a line down one side of a card, row, menu item or alert, in any colour,** white and grey too. Selected is a change of ground, a bolder word or a tick; a warning is an icon and a word. Dividers between panes stay;
 - gradient text, glows, glass, or a shadow under everything;
 - a small label in capitals above each heading;
 - a pill around every word, an icon in a tinted square beside every title;
