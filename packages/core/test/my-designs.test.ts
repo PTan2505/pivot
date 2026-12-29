@@ -361,3 +361,19 @@ describe("what leaves PIVOT", () => {
     expect((await assets.readAssetBytes(row!))?.toString()).toBe("font-bytes");
   });
 });
+
+describe("what `pivot-studio add` fetches", () => {
+  it("finds a design by id, title or command-line name, with its exact files, and says when two share a name", async () => {
+    const { AddAmbiguousError, findToAdd } = await import("../src/add-code");
+    const saved = await designs.saveMyDesign(input({ name: "Quầy vé (Warm)" }));
+    for (const name of [saved.resource.id, "quầy vé (warm)", "quay-ve-warm"]) {
+      const item = await findToAdd(name);
+      expect(item).toMatchObject({ id: saved.resource.id, name: "quay-ve-warm", type: "my_design" });
+      expect(item!.files.find((f) => f.path === "src/halo.ts")!.code).toBe(SCENE);
+    }
+    expect(await findToAdd("nothing-like-it")).toBeNull();
+    expect(await findToAdd("  ")).toBeNull();
+    await designs.saveMyDesign(input({ name: "Quay ve warm" }));
+    await expect(findToAdd("quay-ve-warm")).rejects.toBeInstanceOf(AddAmbiguousError);
+  });
+});

@@ -22,6 +22,7 @@ claude plugin install pivot --marketplace PTan2505/pivot
 | `pivot-studio doctor`                              | Check Node, Chromium, the data folder, the token, the passphrase, PIVOT and the plugin                                        |
 | `pivot-studio passphrase`                          | Set the owner passphrase that approving a design needs (`--replace` to change it)                                             |
 | `pivot-studio extension`                           | Put the Chrome extension in `<data folder>/extension` and print how to load it                                                |
+| `pivot-studio add <name>`                          | Copy a saved design or component into the current project (`--dir` to choose the folder)                                      |
 | `pivot-studio preview <session>`                   | Open a design session's mockups in a separate, network-locked browser window                                                  |
 | `pivot-studio motion-qa <plan>`                    | Check a build's motion against an approved plan                                                                               |
 | `pivot-studio builder setup --repo <owner>/<name>` | Build previews on GitHub Actions: prepare your private builder repo and set `PIVOT_BUILD_REPO` (needs R2 and `gh auth login`) |

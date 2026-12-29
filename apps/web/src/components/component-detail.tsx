@@ -15,10 +15,8 @@ import {
   ExternalLink,
   Eye,
   FileCode,
-  Hammer,
   Image as ImageIcon,
   ImageOff,
-  Loader2,
   Play,
   ShieldCheck,
   ShieldQuestion,
@@ -35,6 +33,7 @@ import { Fragment, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { ComponentFile, ComponentMeta, DesignSessionDTO } from "@pivot/core/types";
 import { Button } from "@/components/ui/button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogClose,
@@ -53,8 +52,12 @@ import {
   LivePreview,
   STAGE,
   STAGE_H,
-  StageControls,
+  BuildButton,
+  BuildItem,
+  type BuildAction,
   StageEmpty,
+  StageTabs,
+  StageTools,
   useReducedMotion,
 } from "@/components/code-stage";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -151,26 +154,18 @@ function Stage({ c, id, title, onShowCode }: { c: ComponentMeta; id: string; tit
   const recording = live?.recording ?? null;
   const has21st = !!(c.previewImageUrl || c.videoUrl);
   const [mode, setMode] = useState<"live" | "21st" | "recording">("live");
-  const build = <BuildButton c={c} id={id} />;
+  const build = useBuild(c, id);
+  const canBuild = !rejectedNow(c);
   const notes = <BuildNotes c={c} />;
   const showLive = live && (
-    <Button variant="secondary" size="xs" onClick={() => setMode("live")}>
+    <Button variant="secondary" size="sm" onClick={() => setMode("live")}>
       <Eye /> Show live preview
     </Button>
   );
   if (live && recording && mode === "recording") {
     return (
       <div>
-        <RecordingStage
-          recording={recording}
-          title={title}
-          extra={
-            <>
-              {build}
-              {showLive}
-            </>
-          }
-        />
+        <RecordingStage recording={recording} title={title} extra={showLive} />
         <p className="mt-2 text-xs text-ink-subtle">PIVOT’s recording, made on GitHub Actions with no network.</p>
         {notes}
       </div>
@@ -180,23 +175,26 @@ function Stage({ c, id, title, onShowCode }: { c: ComponentMeta; id: string; tit
     return (
       <div>
         <LivePreview
+          id={id}
           sha256={live.sha256!}
           title={title}
           centre
-          extra={
-            <>
-              {build}
-              {recording && (
-                <Button variant="secondary" size="xs" onClick={() => setMode("recording")}>
-                  <Play /> Play recording
-                </Button>
-              )}
-              {has21st && (
-                <Button variant="secondary" size="xs" onClick={() => setMode("21st")}>
-                  <ImageIcon /> Show 21st’s preview
-                </Button>
-              )}
-            </>
+          menu={
+            (canBuild || recording || has21st) && (
+              <>
+                {canBuild && <BuildItem build={build} />}
+                {recording && (
+                  <DropdownMenuItem onSelect={() => setMode("recording")}>
+                    <Play /> Play recording
+                  </DropdownMenuItem>
+                )}
+                {has21st && (
+                  <DropdownMenuItem onSelect={() => setMode("21st")}>
+                    <ImageIcon /> Show 21st’s preview
+                  </DropdownMenuItem>
+                )}
+              </>
+            )
           }
         />
         <p className="mt-2 text-xs text-ink-subtle">
@@ -218,12 +216,8 @@ function Stage({ c, id, title, onShowCode }: { c: ComponentMeta; id: string; tit
         c={c}
         title={title}
         onShowCode={onShowCode}
-        extra={
-          <>
-            {build}
-            {showLive}
-          </>
-        }
+        build={canBuild ? build : null}
+        extra={showLive ?? (canBuild && <BuildButton build={build} />)}
       />
       {has21st && (
         <p className="mt-2 text-xs text-ink-subtle">
@@ -282,12 +276,12 @@ function RecordingStage({
           aria-label={`PIVOT’s recording of ${title}`}
         />
       )}
-      <StageControls>
+      <StageTools>
         {extra}
-        <Button variant="secondary" size="xs" onClick={() => setPhone((v) => !v)}>
+        <Button variant="secondary" size="sm" onClick={() => setPhone((v) => !v)}>
           {phone ? <Play /> : <Smartphone />} {phone ? "Play recording" : "Phone"}
         </Button>
-      </StageControls>
+      </StageTools>
     </div>
   );
 }
@@ -299,11 +293,9 @@ const rejectedNow = (c: ComponentMeta) => c.review?.verdict === "rejected" && c.
  * GitHub Actions when cloud builds are set up, else on this machine. A save with new code starts one by itself. Never
  * offered for a rejected component; off while a build runs.
  */
-function BuildButton({ c, id }: { c: ComponentMeta; id: string }) {
+function useBuild(c: ComponentMeta, id: string): BuildAction {
   const qc = useQueryClient();
   const [asking, setAsking] = useState(false);
-  if (rejectedNow(c)) return null;
-  const building = c.preview?.status === "building";
   const start = async () => {
     setAsking(true);
     try {
@@ -315,18 +307,14 @@ function BuildButton({ c, id }: { c: ComponentMeta; id: string }) {
       setAsking(false);
     }
   };
-  return (
-    <Button
-      variant="secondary"
-      size="xs"
-      onClick={start}
-      disabled={building || asking}
-      title="Installs its npm packages from registry.npmjs.org (install scripts off) and bundles it: on GitHub Actions when cloud builds are set up, else on this machine"
-    >
-      {building || asking ? <Loader2 className="animate-spin" /> : <Hammer />}
-      {building ? "Building…" : c.preview?.sha256 ? "Rebuild preview" : "Build preview"}
-    </Button>
-  );
+  return {
+    start,
+    building: c.preview?.status === "building",
+    asking,
+    built: !!c.preview?.sha256,
+    title:
+      "Installs its npm packages from registry.npmjs.org (install scripts off) and bundles it: on GitHub Actions when cloud builds are set up, else on this machine",
+  };
 }
 
 function BuildNotes({ c }: { c: ComponentMeta }) {
@@ -356,11 +344,13 @@ function ImageStage({
   c,
   title,
   onShowCode,
+  build,
   extra,
 }: {
   c: ComponentMeta;
   title: string;
   onShowCode: () => void;
+  build: BuildAction | null;
   extra?: React.ReactNode;
 }) {
   const [video, setVideo] = useState(false);
@@ -371,7 +361,7 @@ function ImageStage({
   if (!c.previewImageUrl && !c.videoUrl) {
     return (
       <StageEmpty title="No preview saved" body="21st gave no preview image for this component.">
-        {extra}
+        {build && <BuildButton build={build} size="xs" />}
         <Button variant="secondary" size="xs" onClick={onShowCode}>
           <FileCode /> Show code
         </Button>
@@ -421,14 +411,14 @@ function ImageStage({
           className={cn("block rounded-[10px] bg-canvas object-contain", STAGE)}
         />
       )}
-      <StageControls>
+      <StageTools>
         {extra}
         {c.videoUrl && (
-          <Button variant="secondary" size="xs" onClick={() => setVideo((v) => !v)}>
+          <Button variant="secondary" size="sm" onClick={() => setVideo((v) => !v)}>
             <Play /> {video ? "Show image" : "Play video"}
           </Button>
         )}
-      </StageControls>
+      </StageTools>
     </div>
   );
 }
@@ -583,32 +573,37 @@ export function ComponentMain({ c, id, title }: { c: ComponentMeta; id: string; 
   return (
     <div className="min-w-0 space-y-4">
       <Tabs value={view.tab} onValueChange={(t) => view.go({ tab: t as ComponentTab })} className="gap-3">
-        <TabsList aria-label="Preview, code or install" className="max-sm:w-full">
-          <TabsTrigger value="preview" className={TAB_CLASS}>
-            Preview
-          </TabsTrigger>
-          <TabsTrigger value="code" className={TAB_CLASS}>
-            Code
-          </TabsTrigger>
-          <TabsTrigger value="install" className={TAB_CLASS}>
-            Install
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="preview" tabIndex={-1} className={PANEL_CLASS}>
-          <Stage c={c} id={id} title={title} onShowCode={() => view.go({ tab: "code" })} />
-        </TabsContent>
-        <TabsContent value="code" tabIndex={-1} className={cn("rounded-[14px] bg-surface p-4", PANEL_CLASS)}>
-          <CodeView
-            files={view.files}
-            file={view.file}
-            line={view.line}
-            onFile={(file) => view.go({ tab: "code", file })}
-            roleLabel={(role) => ROLE_LABEL[role as keyof typeof ROLE_LABEL] ?? role}
-          />
-        </TabsContent>
-        <TabsContent value="install" tabIndex={-1} className={PANEL_CLASS}>
-          <InstallPanel c={c} />
-        </TabsContent>
+        <StageTabs
+          list={
+            <TabsList aria-label="Preview, code or install" className="max-sm:w-full">
+              <TabsTrigger value="preview" className={TAB_CLASS}>
+                Preview
+              </TabsTrigger>
+              <TabsTrigger value="code" className={TAB_CLASS}>
+                Code
+              </TabsTrigger>
+              <TabsTrigger value="install" className={TAB_CLASS}>
+                Install
+              </TabsTrigger>
+            </TabsList>
+          }
+        >
+          <TabsContent value="preview" tabIndex={-1} className={PANEL_CLASS}>
+            <Stage c={c} id={id} title={title} onShowCode={() => view.go({ tab: "code" })} />
+          </TabsContent>
+          <TabsContent value="code" tabIndex={-1} className={cn("rounded-[14px] bg-surface p-4", PANEL_CLASS)}>
+            <CodeView
+              files={view.files}
+              file={view.file}
+              line={view.line}
+              onFile={(file) => view.go({ tab: "code", file })}
+              roleLabel={(role) => ROLE_LABEL[role as keyof typeof ROLE_LABEL] ?? role}
+            />
+          </TabsContent>
+          <TabsContent value="install" tabIndex={-1} className={PANEL_CLASS}>
+            <InstallPanel c={c} />
+          </TabsContent>
+        </StageTabs>
       </Tabs>
       {rejected && <RejectedBanner c={c} />}
     </div>

@@ -2,13 +2,33 @@
 
 // The parts the component page (component-detail.tsx) and a saved design's page (my-design-detail.tsx) share: the
 // preview stage and its controls, the live preview on the preview origin, the read-only code viewer with file tabs, and
-// the copy button. Moved out of component-detail.tsx unchanged (docs/my-designs-plan.md, Phase 3).
+// the copy button (docs/my-designs-plan.md, Phase 3; the tools in the tabs' row and the three widths, SPEC §25).
 import { useQuery } from "@tanstack/react-query";
-import { Check, Copy, FileCode, ImageOff, RotateCcw, XCircle } from "lucide-react";
-import { Fragment, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  Check,
+  Copy,
+  Ellipsis,
+  FileCode,
+  Hammer,
+  ImageOff,
+  Loader2,
+  Maximize2,
+  RotateCcw,
+  XCircle,
+} from "lucide-react";
+import Link from "next/link";
+import { createContext, Fragment, use, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { previewMessage, previewOriginFor } from "@pivot/core/preview-messages";
+import { WIDTHS, WidthSwitch, type Width } from "@/components/preview-widths";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -30,32 +50,75 @@ export const STAGE = "aspect-[4/5] max-h-[75vh] w-full sm:aspect-[16/10]";
 /** A wide stage at least this many px shows a page at its `viewport` width, scaled down to fit. */
 const SCALE_FROM = 640;
 
-/** The stage's controls: over its top-right corner from sm up, a row under it on phones (the owner's change). */
-export function StageControls({ children }: { children: React.ReactNode }) {
+// The stage's tools sit in the tabs' row, never over the preview: they used to cover the design's own top-right corner.
+// The row belongs to the tabs and the tools to the stage inside a tab, so the stage sends them there through a portal.
+const ToolSlot = createContext<HTMLElement | null>(null);
+
+/** The tabs' row: the tab list, and the place the preview puts its tools while it is the open tab. */
+export function StageTabs({ list, children }: { list: React.ReactNode; children: React.ReactNode }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
-    <div className="mt-3 flex flex-wrap gap-1.5 sm:absolute sm:top-5 sm:right-5 sm:mt-0 sm:justify-end">{children}</div>
+    <ToolSlot value={slot}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {list}
+        <div ref={setSlot} className="ml-auto flex flex-wrap items-center justify-end gap-1.5 empty:hidden" />
+      </div>
+      {children}
+    </ToolSlot>
+  );
+}
+
+export function StageTools({ children }: { children: React.ReactNode }) {
+  const slot = use(ToolSlot);
+  return slot ? createPortal(children, slot) : null;
+}
+
+/** The quieter preview actions (rebuild, screenshots…), as menu items. */
+export function StageMenu({ children }: { children: React.ReactNode }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          size="icon-sm"
+          variant="secondary"
+          aria-label="More preview actions"
+          className="[@media(pointer:coarse)]:size-11"
+        >
+          <Ellipsis />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={6} className="min-w-56">
+        {children}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
 /**
  * The preview in a sandboxed frame on the preview origin (PIVOT's port + 1): `allow-scripts allow-same-origin`, where
  * same-origin is that origin, never PIVOT's; never `srcDoc` (it would inherit PIVOT's origin). PIVOT sends nothing in
- * and reads only "ready" from that frame (previewMessage).
+ * and reads only "ready" from that frame (previewMessage). It fills its box: at the box's own width for Desktop, or as
+ * a tablet or a phone in the middle, always live, so everything in it can be pressed.
  */
-export function LivePreview({
+export function LiveFrame({
   sha256,
   title,
-  extra,
+  width = "desktop",
   viewport,
   centre,
+  run = 0,
+  className,
 }: {
   sha256: string;
   title: string;
-  extra?: React.ReactNode;
-  /** Render at this width (a page designed for a desktop screen) and scale it down to the stage; phones show it as is. */
+  width?: Width;
+  /** Desktop renders at this width (a page designed for a desktop screen) and is scaled down to the box. */
   viewport?: number;
-  /** Keep it in the middle of the stage: a component, not a page. */
+  /** Keep it in the middle of the frame: a component, not a page. */
   centre?: boolean;
+  /** A new number loads the preview afresh. */
+  run?: number;
+  className?: string;
 }) {
   const { data, isError } = useQuery({
     queryKey: ["preview-origin"],
@@ -64,30 +127,43 @@ export function LivePreview({
   });
   const origin = data ? previewOriginFor(window.location, data.port) : null;
   const ref = useRef<HTMLIFrameElement>(null);
-  const [run, setRun] = useState(0);
-  const [loaded, setLoaded] = useState(false);
+  const [loadedRun, setLoadedRun] = useState(-1);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   useEffect(() => {
     const el = box.current;
-    if (!el || !viewport) return;
+    if (!el) return;
     const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
     ro.observe(el);
     return () => ro.disconnect();
-  }, [viewport]);
-  const scale = viewport && size && size.w >= SCALE_FROM && size.w < viewport ? size.w / viewport : 1;
+  }, []);
   useEffect(() => {
     if (!origin) return;
     const on = (e: MessageEvent) => {
-      if (previewMessage(e, ref.current?.contentWindow, origin) === "ready") setLoaded(true);
+      if (previewMessage(e, ref.current?.contentWindow, origin) === "ready") setLoadedRun(run);
     };
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
-  }, [origin]);
+  }, [origin, run]);
+
+  const device = width !== "desktop";
+  const w = !size
+    ? 0
+    : device
+      ? WIDTHS[width]
+      : viewport && size.w >= SCALE_FROM && size.w < viewport
+        ? viewport
+        : size.w;
+  const scale = size && w ? Math.min(1, size.w / w) : 1;
+  // a device stands clear of the stage's edges, and is never taller than the real one
+  const h = !size ? 0 : device ? Math.min(size.h - 32, width === "phone" ? 844 : 1112) : size.h;
   return (
-    <div className="relative rounded-[14px] bg-surface p-3">
-      <div ref={box} className={cn("relative overflow-hidden rounded-[10px] bg-canvas", STAGE)}>
-        {origin && (
+    <div ref={box} className={cn("relative grid place-items-center overflow-hidden bg-canvas", className)}>
+      {origin && size && (
+        <div
+          className={cn("overflow-hidden", device && "rounded-[20px] outline outline-ink/12")}
+          style={{ width: Math.min(size.w, w * scale), height: h }}
+        >
           <iframe
             key={run}
             ref={ref}
@@ -96,39 +172,76 @@ export function LivePreview({
             allow=""
             referrerPolicy="no-referrer"
             title={`Live preview of ${title}`}
-            onLoad={() => setLoaded(true)}
-            className={cn("block border-0", scale === 1 && "size-full")}
-            style={
-              scale === 1
-                ? undefined
-                : {
-                    width: viewport,
-                    height: size!.h / scale,
-                    transform: `scale(${scale})`,
-                    transformOrigin: "0 0",
-                  }
-            }
+            onLoad={() => setLoadedRun(run)}
+            className="block border-0"
+            style={{ width: w, height: h / scale, transform: `scale(${scale})`, transformOrigin: "0 0" }}
           />
-        )}
-        {(!loaded || isError) && (
-          <p role="status" className="absolute inset-0 grid place-items-center bg-canvas text-sm text-ink-muted">
-            {isError ? "The preview server isn’t answering." : "Loading the preview…"}
-          </p>
-        )}
-      </div>
-      <StageControls>
-        <Button
-          variant="secondary"
-          size="xs"
-          onClick={() => {
-            setLoaded(false);
-            setRun((n) => n + 1);
-          }}
-        >
-          <RotateCcw /> Reload
+        </div>
+      )}
+      {(loadedRun !== run || isError) && (
+        <p role="status" className="absolute inset-0 grid place-items-center bg-canvas text-sm text-ink-muted">
+          {isError ? "The preview server isn’t answering." : "Loading the preview…"}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function ReloadButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button
+      size="icon-sm"
+      variant="secondary"
+      aria-label="Reload the preview"
+      title="Reload the preview"
+      onClick={onClick}
+      className="[@media(pointer:coarse)]:size-11"
+    >
+      <RotateCcw />
+    </Button>
+  );
+}
+
+/** The live preview on its page: the frame, and Desktop / Tablet / Phone, Reload, Full screen and More in the tabs' row. */
+export function LivePreview({
+  id,
+  sha256,
+  title,
+  menu,
+  viewport,
+  centre,
+}: {
+  id: string;
+  sha256: string;
+  title: string;
+  /** Menu items for More. */
+  menu?: React.ReactNode;
+  viewport?: number;
+  centre?: boolean;
+}) {
+  const [width, setWidth] = useState<Width>("desktop");
+  const [run, setRun] = useState(0);
+  return (
+    <div className="rounded-[14px] bg-surface p-3">
+      <StageTools>
+        <WidthSwitch value={width} onChange={setWidth} className="max-sm:hidden" />
+        <ReloadButton onClick={() => setRun((n) => n + 1)} />
+        <Button size="sm" variant="secondary" asChild className="[@media(pointer:coarse)]:h-11">
+          <Link href={`/r/${id}/view${width === "desktop" ? "" : `?width=${width}`}`}>
+            <Maximize2 /> Full screen
+          </Link>
         </Button>
-        {extra}
-      </StageControls>
+        {menu && <StageMenu>{menu}</StageMenu>}
+      </StageTools>
+      <LiveFrame
+        sha256={sha256}
+        title={title}
+        width={width}
+        viewport={viewport}
+        centre={centre}
+        run={run}
+        className={cn("rounded-[10px]", STAGE)}
+      />
     </div>
   );
 }
@@ -362,6 +475,37 @@ function summariseBuildError(error: string) {
 /** Where a preview build runs, for its status line. */
 export const buildsWhere = (runner?: "local" | "cloud") =>
   runner === "cloud" ? "on GitHub Actions" : "on this machine";
+
+export interface BuildAction {
+  start: () => void;
+  building: boolean;
+  asking: boolean;
+  /** A preview is there already: this builds it again. */
+  built: boolean;
+  /** What a build does and where it runs. */
+  title: string;
+}
+
+const buildLabel = (b: BuildAction) => (b.building ? "Building…" : b.built ? "Rebuild preview" : "Build preview");
+
+export function BuildButton({ build: b, size = "sm" }: { build: BuildAction; size?: "xs" | "sm" }) {
+  const busy = b.building || b.asking;
+  return (
+    <Button variant="secondary" size={size} onClick={b.start} disabled={busy} title={b.title}>
+      {busy ? <Loader2 className="animate-spin" /> : <Hammer />}
+      {buildLabel(b)}
+    </Button>
+  );
+}
+
+/** The same action in the More menu. */
+export function BuildItem({ build: b }: { build: BuildAction }) {
+  return (
+    <DropdownMenuItem onSelect={b.start} disabled={b.building || b.asking} title={b.title}>
+      <Hammer /> {buildLabel(b)}
+    </DropdownMenuItem>
+  );
+}
 
 export function BuildFailed({ error }: { error?: string }) {
   const [open, setOpen] = useState(false);

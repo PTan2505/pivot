@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import type { PreviewState } from "@pivot/core/preview-launcher";
 import type { DesignMockupDTO, DesignRoundDTO, DesignSessionDetailDTO } from "@pivot/core/types";
 import { DesignSystemBox, DesignSystemDialog } from "@/components/mockup-feedback";
+import { Pill, WIDTH_LABEL, WIDTHS, type Width } from "@/components/preview-widths";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -40,28 +41,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
-
-export const WIDTHS = { desktop: 1440, tablet: 834, phone: 390 } as const;
-export type Width = keyof typeof WIDTHS;
-export const WIDTH_LABEL: Record<Width, string> = { desktop: "Desktop", tablet: "Tablet", phone: "Phone" };
 
 /** The direction an approval of this version records (the same words as the app's owner approvals). */
 export const directionOf = (m: DesignMockupDTO) => `Version ${m.n}: ${m.title} (round ${m.round})`;
-
-function Pill({ active, className, ...props }: React.ComponentProps<"button"> & { active: boolean }) {
-  return (
-    <button
-      type="button"
-      className={cn(
-        "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text focus-visible:outline-solid",
-        active ? "bg-inverse text-on-inverse" : "bg-surface text-ink-secondary hover:bg-surface-raised",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
 
 const REDUCE = "(prefers-reduced-motion: reduce)";
 /** The browser's own reduced-motion setting, live (null before hydration). Never overridden: mockups follow it. */
