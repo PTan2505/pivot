@@ -165,7 +165,7 @@ export function ApproveDialog({
   const prepared = useQuery({
     queryKey: ["approval-challenge", mockup.id, mockup.digest, attempt],
     queryFn: () =>
-      api<{ ready: boolean; challenge?: string }>(
+      api<{ ready: boolean; challenge?: string; setup?: string }>(
         `/api/design/mockups/${mockup.id}/approval-challenge?session=${sessionId}&digest=${mockup.digest}`,
       ),
     enabled: open,
@@ -261,9 +261,9 @@ export function ApproveDialog({
           </p>
         ) : challenge === false ? (
           <p role="alert" className="text-[13px] text-ink-muted">
-            Approving needs your owner passphrase, so that only you can approve, never an agent. Set it once in a
-            terminal in the PIVOT folder: <span className="font-mono text-ink">pnpm owner:passphrase</span>, then open
-            this dialog again.
+            Approving needs your owner passphrase, so that only you can approve, never an agent. Set it once in your own
+            terminal: <span className="font-mono [overflow-wrap:anywhere] text-ink">{prepared.data?.setup}</span>, then
+            open this dialog again.
           </p>
         ) : (
           <div className="space-y-1.5">

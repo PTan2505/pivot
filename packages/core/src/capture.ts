@@ -23,6 +23,7 @@ import { getDb } from "./db/client";
 import { assets, captureAttempts, resourceAssets, resources } from "./db/schema";
 import { fetchUrlMetadata } from "./metadata";
 import { assertPublicUrl, safeFetch, UnsafeUrlError } from "./net-guard";
+import { browserSetupHint } from "./install-commands";
 import { setResourceFields, setResourceStyle } from "./resources";
 import { readPageStyle } from "./page-style";
 import { getCaptureSettings } from "./settings";
@@ -116,7 +117,7 @@ async function browser(): Promise<Browser> {
       .catch((err: Error) => {
         state.browser = undefined;
         if (/Executable doesn't exist|browserType.launch/.test(err.message)) {
-          throw new Error("Chromium for Playwright is not installed. Run `pnpm setup:browser`.");
+          throw new Error(`Chromium for Playwright is not installed. ${browserSetupHint()}`);
         }
         throw err;
       });
@@ -485,7 +486,7 @@ async function startEncoder(file: string) {
     proc.on("error", (err: NodeJS.ErrnoException) =>
       reject(
         err.code === "ENOENT"
-          ? new CaptureError("Recording needs Playwright's ffmpeg. Run `pnpm setup:browser`.", "other")
+          ? new CaptureError(`Recording needs Playwright's ffmpeg. ${browserSetupHint()}`, "other")
           : err,
       ),
     );

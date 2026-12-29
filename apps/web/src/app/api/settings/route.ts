@@ -1,6 +1,7 @@
 import { databaseMode, dataDir, paths, skillsDir } from "@pivot/core/config";
 import { storageSummary } from "@pivot/core/assets";
 import { playwrightStatus } from "@pivot/core/capture";
+import { installCommands } from "@pivot/core/install-commands";
 import { storageMode, writeStore } from "@pivot/core/storage";
 import { json, route } from "@/lib/server/http";
 
@@ -17,6 +18,7 @@ export const GET = route(async (req: Request) => {
   return json({
     serverUrl: `http://${req.headers.get("host") ?? "127.0.0.1:4321"}`,
     dataDir: dataDir(),
+    commands: installCommands(),
     dbMode: mode,
     dbTarget,
     skillsDir: skillsDir(),

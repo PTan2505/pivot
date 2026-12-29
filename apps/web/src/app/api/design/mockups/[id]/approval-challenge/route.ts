@@ -1,3 +1,4 @@
+import { installCommands } from "@pivot/core/install-commands";
 import { getDesignSession } from "@pivot/core/design";
 import { issueApprovalChallenge, ownerPassphraseStatus } from "@pivot/core/owner-approval";
 import { HttpError, json, route, type IdParams } from "@/lib/server/http";
@@ -16,6 +17,6 @@ export const GET = route(async (req: Request, { params }: IdParams) => {
   if (m.digest !== digest.toLowerCase())
     throw new HttpError(409, "The version shown isn't the stored one: reload the page before approving.");
   const status = ownerPassphraseStatus();
-  if (!status.set) return json({ ready: false, setup: "pnpm owner:passphrase" });
+  if (!status.set) return json({ ready: false, setup: installCommands().passphrase });
   return json({ ready: true, ...issueApprovalChallenge({ sessionId, mockupId: id, digest: m.digest }) });
 });

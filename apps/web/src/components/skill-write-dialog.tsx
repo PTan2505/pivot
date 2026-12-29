@@ -56,6 +56,7 @@ export function SkillWriteDialog({
       const hash = await sha256(content);
       return api<{
         ready: boolean;
+        setup?: string;
         challenge?: string;
         contentHash?: string;
         content?: string;
@@ -125,8 +126,9 @@ export function SkillWriteDialog({
           </p>
         ) : ready === false ? (
           <p role="alert" className="text-[13px] text-ink-muted">
-            Saving a skill to disk needs your owner passphrase. Set it once in a terminal in the PIVOT folder:{" "}
-            <span className="font-mono text-ink">pnpm owner:passphrase</span>, then open this dialog again.
+            Saving a skill to disk needs your owner passphrase. Set it once in your own terminal:{" "}
+            <span className="font-mono [overflow-wrap:anywhere] text-ink">{prepared.data?.setup}</span>, then open this
+            dialog again.
           </p>
         ) : (
           <div className="space-y-1.5">

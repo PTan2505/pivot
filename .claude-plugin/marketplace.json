@@ -8,7 +8,7 @@
     {
       "name": "pivot",
       "source": "./plugin",
-      "description": "Design and redesign UI with Claude from your own PIVOT reference library: MCP tools, the design and redesign skills, and the specialist agent."
+      "description": "Design and redesign UI with Claude from your own PIVOT reference library: the design workflow, skills for consoles, design systems, review, polish, flow and motion, and the MCP tools they use."
     }
   ]
 }

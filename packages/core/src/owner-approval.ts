@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { dataDir } from "./config";
+import { installCommands } from "./install-commands";
 
 /*
  * Who may approve a design (and restore a backup): the owner, proven by a passphrase only they know.
@@ -204,7 +205,7 @@ export function authorizeOwner({
     );
   if (!ownerPassphraseStatus().set)
     throw new OwnerAuthError(
-      "Set the owner passphrase first, once, in a terminal in the PIVOT folder: pnpm owner:passphrase",
+      `Set the owner passphrase first, once, in your own terminal: ${installCommands().passphrase}`,
       428,
     );
   if (approval && !(approval.challenge && consumeChallenge(approval.challenge, approval, now)))
