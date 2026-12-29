@@ -34,7 +34,7 @@ async function request<T>(path: string, init: RequestInit = {}, config?: Config)
       headers: { ...init.headers, authorization: `Bearer ${token}` },
     });
   } catch {
-    throw new ApiError("PIVOT isn’t running. Start it with `npm start`.", 0);
+    throw new ApiError("PIVOT isn’t running. Start it with `npx pivot-studio`.", 0);
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError((data as { error?: string }).error ?? res.statusText, res.status);

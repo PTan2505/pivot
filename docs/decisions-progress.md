@@ -2,6 +2,16 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## A new user's first hour, from npm and the marketplace (2026-12-27)
+
+- Status: Built on `fix/new-user-instructions`.
+- **Why:** the skills are for the community, so they have to work on a machine that isn't the author's. Everything before this was tried where a checkout, a library and other skills already existed.
+- **Tried:** `pivot-studio` 0.12.3 and plugin 0.16.0, installed as the README says, in an empty home folder with an empty library: `start`, `doctor`, `passphrase`, `extension`, saving a page, the agent's search and pictures, a brief, the mockup check's refusals, a round, the watcher, feedback from the page.
+- **Fault:** the app told people who run `npx pivot-studio` to use a checkout's commands. The worst was in the approval dialog, `pnpm owner:passphrase`: without it nobody can approve in PIVOT. Settings, the skill dialog, capture errors and the extension had others.
+- **Fix:** `packages/core/src/install-commands.ts` gives the commands of the install PIVOT runs from, with `--data-dir` when the folder isn't the default. The plugin's and marketplace's descriptions name every skill.
+- Not covered: a whole design session run by Claude in that empty home, and Linux or Windows by hand (GitHub runs the tests on Linux).
+- `pivot-studio` 0.12.4, plugin 0.16.1. SPEC §20 updated. No migration.
+
 ## Component previews sit in the middle of the view (2026-12-27)
 
 - Status: Built on `fix/component-preview-centred`.

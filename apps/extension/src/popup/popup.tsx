@@ -731,7 +731,7 @@ export function Popup() {
       <>
         <p className="font-medium">PIVOT isn’t running</p>
         <p className="text-xs text-ink-muted">
-          Start it with <code className="font-mono">npm start</code> in the project folder, then reopen this popup.
+          Start it with <code className="font-mono">npx pivot-studio</code> in a terminal, then reopen this popup.
         </p>
       </>
     ) : (
@@ -812,7 +812,7 @@ export function Popup() {
         {offline && (
           <p role="status" className="rounded-[12px] bg-surface px-3 py-2 text-xs text-ink-muted">
             <span className="font-medium text-ink">PIVOT isn’t running.</span> You can still save: it stays on this
-            computer and is sent when PIVOT is back (<code className="font-mono">npm start</code>).
+            computer and is sent when PIVOT is back (<code className="font-mono">npx pivot-studio</code>).
           </p>
         )}
         {needsUpdate && !offline && (

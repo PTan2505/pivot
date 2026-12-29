@@ -1,3 +1,4 @@
+import { installCommands } from "@pivot/core/install-commands";
 import { getResource } from "@pivot/core/resources";
 import { issueSkillWriteChallenge, ownerPassphraseStatus } from "@pivot/core/owner-approval";
 import { skillContentHash, skillFolderName, skillsDirPath, skillWriteBinding } from "@pivot/core/skills";
@@ -20,7 +21,7 @@ export const GET = route(async (req: Request, { params }: IdParams) => {
       409,
       "The skill changed since this page loaded (maybe by an agent). Reload the page and review it.",
     );
-  if (!ownerPassphraseStatus().set) return json({ ready: false, setup: "pnpm owner:passphrase" });
+  if (!ownerPassphraseStatus().set) return json({ ready: false, setup: installCommands().passphrase });
   const force = q.get("force") === "1";
   const skillName = skillFolderName(r);
   return json({

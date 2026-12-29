@@ -126,6 +126,7 @@ describe("start refuses before it serves anything", () => {
 
   it("serves only on this machine, with the migrations and preview script it ships", () => {
     const env = serverEnv({ HOSTNAME: "0.0.0.0", PORT: "1" }, 4410);
+    expect(env.PIVOT_PACKAGE).toBe("1");
     expect(env).toMatchObject({ HOSTNAME: "127.0.0.1", PORT: "4410", NODE_ENV: "production" });
     expect(env.PIVOT_MIGRATIONS_DIR).toBe(dist.migrations);
     expect(env.PIVOT_PREVIEW_SCRIPT).toBe(path.join(dist.scripts, "preview.mjs"));
