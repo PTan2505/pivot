@@ -83,6 +83,15 @@ describe("a round needs its mockup check", () => {
     expect((await run([{ title: "A", path: done, interactive: true }])).out).not.toContain("PARTLY");
   });
 
+  it("says which pages were only pressed on an earlier draft", async () => {
+    const walked = { complete: true, left: [], earlier: ["2 Rota", "3 Team"] };
+    const r = await run([{ title: "A", path: await mockup({ interactive: true, walked }), interactive: true }]);
+    expect(r.saved).toHaveLength(1);
+    expect(r.out).toContain(
+      "Pressed on an earlier draft, not again (they open the same): version 1: page 2 Rota, page 3 Team",
+    );
+  });
+
   it("refuses the whole round and names each reason and the command", async () => {
     const edited = await mockup();
     await fs.writeFile(edited, HTML + "<p>later</p>");

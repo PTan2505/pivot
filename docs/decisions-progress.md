@@ -2,6 +2,17 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Feedback rounds check only what changed (2026-12-29)
+
+- Status: Built on `feat/faster-rounds`. Plugin 0.23.0, no npm release.
+- **Asked for by the owner** after a trial console took its agent about two and a half hours, 49 minutes of them for one round with four notes.
+- **Where the time went,** from the trial's transcript: about 40 minutes writing, 54 waiting for scripts. In the last round the whole walk ran four times, because any edit made the report worthless; the walk also went through the whole product again from every page; and the agent wrote 14 browser scripts of its own.
+- **Built:** `--page` and `--since`, walks kept per page, shared navigation pressed once, widths side by side, one picture per width, and `mockup-try.mjs` for the task scripts. `feedback.md` says what a round's check is, that the reviewer sees the changed pages only, and that nothing unasked is added.
+- **Measured** on that console (8 pages): quick check 14.6 s → 6 s; a change on one page 29 s instead of about 3 minutes; the whole walk leaves 23 controls untried instead of 581 in the same 3 minutes; five task scripts 3 s. The same rules were found.
+- Two finish rules from the same trial, in `craft/app.md`: the last button of a form stays in sight, and a toast never covers a control.
+- **Not proven yet:** how long a whole round takes now. No agent has worked with these rules.
+- SPEC #52 updated. No migration.
+
 ## A new user's first hour, from npm and the marketplace (2026-12-27)
 
 - Status: Built on `fix/new-user-instructions`.

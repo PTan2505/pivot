@@ -533,6 +533,53 @@ describe("mockup-check", () => {
     });
   });
 
+  it(
+    "after the whole walk, presses only the pages that changed, and keeps what it found on the others",
+    { timeout: 90_000 },
+    async () => {
+      const bar = `<nav class="pv-bar">${["Orders", "Rota", "Team"].map((n, i) => `<input type="radio" name="p" id="p${i}"${i ? "" : " checked"}><label for="p${i}">${n}</label>`).join("")}</nav>`;
+      const nav = `<p><button class="go" data-p="0">Go to orders</button> <button class="go" data-p="1">Go to rota</button> <button class="go" data-p="2">Go to team</button></p>`;
+      const product = (rota) =>
+        page(
+          `${bar}<main style="padding:24px">${nav}<section><h1>Orders</h1><button class="dead">Print</button></section>
+           <section><h1>${rota}</h1><button class="on">Plan the week</button></section><section><h1>Team</h1><button class="on">Invite somebody</button></section></main>
+           <script>const S=[...document.querySelectorAll("section")],R=[...document.querySelectorAll("[name=p]")];
+           const show=()=>S.forEach((s,i)=>{s.hidden=!R[i].checked});R.forEach(r=>r.onchange=show);show();
+           document.querySelectorAll(".go").forEach(b=>b.onclick=()=>R[b.dataset.p].click());
+           document.querySelectorAll(".on").forEach(b=>b.onclick=()=>{b.textContent="Done"})</script>`,
+          "button{transition:background 120ms}",
+        );
+      const first = write("product.html", product("Rota"));
+      const out = path.join(dir, "sheets");
+      await run("node", [script, first, "--interactive", "--out", out]).catch((e) => e);
+      const whole = JSON.parse(fs.readFileSync(`${first}.check.json`, "utf8"));
+      expect(whole.walks.map((w) => w.name)).toEqual(["Orders", "Rota", "Team"]);
+      expect(whole.walked.earlier).toBeUndefined();
+      expect(whole.walks[0].findings.some((f) => f.rule === "does-nothing" && f.what.includes("Print"))).toBe(true);
+      // the navigation is pressed from the first page only: the others don't walk the product again
+      expect(whole.walks.map((w) => w.clicks)).toEqual([4, 2, 2]); // its own button, then the "Done" it turns into
+      expect(whole.sheets.map((s) => path.basename(s))).toEqual([
+        "product-sheet-wide.png",
+        "product-sheet-desktop.png",
+        "product-sheet-phone.png",
+      ]);
+      for (const s of whole.sheets) expect(fs.existsSync(s)).toBe(true);
+
+      // the next round is a new file: Rota reads differently, Team was changed where only a press shows it
+      const next = write("product-2.html", product("Rota of the week"));
+      await run("node", [script, next, "--quick", "--since", first]).catch((e) => e);
+      const { stdout } = await run("node", [script, next, "--interactive", "--page", "team"]).catch((e) => e);
+      const again = JSON.parse(fs.readFileSync(`${next}.check.json`, "utf8"));
+      expect(again.walks.map((w) => Boolean(w.earlier))).toEqual([true, false, false]);
+      expect(again.walked).toMatchObject({ complete: true, earlier: ["1 Orders"] });
+      expect(again.findings.some((f) => f.rule === "does-nothing" && f.at.some((at) => at.includes("page 1")))).toBe(
+        true,
+      );
+      expect(stdout).toContain("EARLIER  not pressed again, they open as they did when they were: page 1 Orders");
+      await expect(run("node", [script, next, "--quick", "--page", "2"])).rejects.toThrow(/--page takes the pages/);
+    },
+  );
+
   it("says what a walk had no time for", () => {
     const report = (walked) => ({ file: "a.html", findings: [], interactive: true, walked });
     const cut = check.describe(report({ clicks: 105, screens: 89, complete: false, left: ["New course", "Undo"] }));

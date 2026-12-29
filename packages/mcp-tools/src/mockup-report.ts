@@ -15,6 +15,8 @@ export interface CheckedMockup {
   unverified?: string;
   /** What an interactive version's walk had no time for. */
   notWalked?: string[];
+  /** Pages whose controls were pressed on an earlier draft only: they open the same since (--page). */
+  earlier?: string[];
 }
 
 interface Report {
@@ -69,10 +71,13 @@ export async function readCheck(file: string, interactive: boolean): Promise<Che
       problem: `${open.length} open error${open.length === 1 ? "" : "s"}: ${first.join("; ")}${open.length > 4 ? "; …" : ""}`,
     };
   }
-  const walked = (report.walked ?? {}) as { complete?: unknown; left?: unknown };
-  const left = Array.isArray(walked.left) ? walked.left.map((n) => str(n, 80)).filter(Boolean) : [];
+  const walked = (report.walked ?? {}) as { complete?: unknown; left?: unknown; earlier?: unknown };
+  const names = (v: unknown) => (Array.isArray(v) ? v.map((n) => str(n, 80)).filter(Boolean) : []);
+  const left = names(walked.left);
+  const earlier = names(walked.earlier);
   return {
     ...(walked.complete === false ? { notWalked: left } : {}),
+    ...(earlier.length ? { earlier } : {}),
     accepted: errors.map((f) => ({ rule: str(f.rule, 40), what: str(f.what, 110), reason: str(f.accepted) })),
     warnings: findings.filter((f) => f.level === "warning").length,
   };
@@ -89,6 +94,7 @@ export function checkLines(checks: CheckedMockup[]): string[] {
         ]
       : [],
   );
+  const earlier = checks.flatMap((c, i) => (c.earlier ? [`${n(i)}: page ${c.earlier.join(", page ")}`] : []));
   const unverified = checks.flatMap((c, i) => (c.unverified ? [`${n(i)} (${c.unverified})`] : []));
   return [
     unverified.length
@@ -96,6 +102,9 @@ export function checkLines(checks: CheckedMockup[]): string[] {
       : "",
     partly.length
       ? `ONLY PARTLY CHECKED, the time ran out before every control was pressed (${partly.join("; ")}). Run the check again with --minutes, or try those by hand; tell the user what nobody has tried.`
+      : "",
+    earlier.length
+      ? `Pressed on an earlier draft, not again (they open the same): ${earlier.join("; ")}. If this round changed what one of them does, run the check with --page for it and save again.`
       : "",
     accepted.length ? `Errors left on purpose; tell the user each one: ${accepted.join("; ")}.` : "",
   ].filter(Boolean);

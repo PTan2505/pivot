@@ -96,11 +96,12 @@ For each question the screen answers, pick the form that answers it fastest, bef
 
 ## Dialogs, drawers and pages
 
-- **A dialog** for one short question or a small form. **A drawer** to look at or edit one item while the list stays in view. **A page** for anything with its own sections, or worth a link.
-- A drawer has room to read, few words and sections that can be told apart. If it scrolls for long, it is a page.
-- **A panel beside a list** leaves the names readable at 1280px, the laptop most people have. When it can't, it slides over the list instead. Opening and closing, the list gives and takes back its room in one movement with the panel ([motion.md](motion.md)).
+- **A dialog** for a short question or small form. **A drawer** for one item while the list stays in view. **A page** for anything with its own sections, or worth a link.
+- A drawer has few words, in sections that can be told apart. If it scrolls for long, it is a page.
+- **A panel beside a list** leaves the names readable at 1280px, the laptop most people have. When it can't, it slides over the list. The list gives and takes back its room in one movement with the panel ([motion.md](motion.md)).
 - **Typed words are never lost.** A click outside, Escape or Back keeps them, or asks first. Pressing the last button twice does the work once.
 - The button repeats the title's verb: "Remove Ann?" → "Remove member". Cancel is always there.
+- **The last button stays in sight:** a long form scrolls above it. A toast never covers a control.
 - Never a dialog on top of a dialog.
 
 ## States
@@ -109,7 +110,7 @@ For each question the screen answers, pick the form that answers it fastest, bef
 - **Loading** keeps the shape of what is coming. **An error** keeps what still works, and has Try again.
 - **No permission** says who can give it, and how to ask. Hide what someone will never have; show and explain what they could.
 - **Waiting on someone else** (pending, requested, syncing) says on whom, and since when.
-- Show the current status and what to do about it, not a list of steps the user has already passed.
+- Show the current status and what to do about it, not the steps passed.
 
 ## Draw it so it can be judged
 
