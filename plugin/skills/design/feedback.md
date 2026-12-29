@@ -46,7 +46,7 @@ Give every item (a text, or one pin) one of three kinds before you design anythi
   1. `mockup-check.mjs <file> --quick --since <last round's file>`: every page at every width, in seconds, because a fix for one note often moves something else. Fix, and look at the sheets.
   2. `mockup-try.mjs` with last round's tries and one for each item that changed what a control does.
   3. The reviewer, on the changed pages only. Leave it out when every item is a value, a gap or a wording.
-  4. `--interactive --page <the changed pages>` once, on the file you save. Write the labels and the message while it runs.
+  4. `--interactive --page <the changed pages>` once, on the file you save, **after** the reviewer's findings are in: an earlier walk is of a file you no longer have. Write the labels and the message while it runs. A last fix that touches only the stylesheet needs no page names: the same command without `--page` presses what looks different.
 - Save with `save_design_mockups` (the same rules as §7: files, sizes, interactive versions), restart the watcher in the background (the command is at the end of the save's result: a new round needs a new watcher), and end the turn with the link, the changes item by item, and, when there is one, the DESIGN.md change and the line: approving a version of this round also writes this change into `<project>/DESIGN.md`.
 
 ## 5. The DESIGN.md change

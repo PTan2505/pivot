@@ -206,6 +206,60 @@ export function probe({ phone = false } = {}) {
     const tops = new Set(textRects(el).map((r) => Math.round(r.top / 4)));
     if (tops.size > 1) add("label-wraps", "warning", el, "its label breaks onto a second line");
   }
+  // a page's name squeezed by the controls in its row: a tablet on its side gives it a few letters a line
+  const linesOf = (el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rects = [...range.getClientRects()].filter((r) => r.width > 1).sort((a, b) => a.top - b.top);
+    // a badge or a smaller word beside it sits a little higher or lower on the same line
+    let n = 0;
+    let end = -Infinity;
+    for (const r of rects) {
+      if (r.top > end - 3) n++;
+      if (r.top > end - 3 || r.bottom > end) end = r.bottom;
+    }
+    return n;
+  };
+  const inRow = (el, r) =>
+    all.some((c) => {
+      if (!c.matches("button, input, select, a, [role=button], [role=tablist], [role=group]") || el.contains(c))
+        return false;
+      const q = c.getBoundingClientRect();
+      return q.left >= r.right - 1 && q.top < r.bottom && q.bottom > r.top;
+    });
+  for (const el of all) {
+    if (!el.matches("h1, h2, [role=heading]")) continue;
+    const text = el.textContent.replace(/\s+/g, " ").trim();
+    if (!text || text.length > 28 || !text.includes(" ")) continue;
+    const n = linesOf(el);
+    if (n > 1 && inRow(el, el.getBoundingClientRect()))
+      add(
+        "title-squeezed",
+        n > 2 ? "error" : "warning",
+        el,
+        `breaks onto ${n} lines beside the controls in its row: keep the title whole, and let the controls shrink or move under it`,
+      );
+  }
+  // one short name of a row breaks and pushes what is under it down: the columns stop lining up
+  for (const row of all) {
+    const same = kids(row).filter((k) => k.classList[0] && k.classList[0] === kids(row)[0].classList[0]);
+    if (same.length < 3 || same.length !== kids(row).length) continue;
+    const top = same[0].getBoundingClientRect().top;
+    if (same.some((k) => Math.abs(k.getBoundingClientRect().top - top) > 1)) continue;
+    const wide = same.map((k) => k.getBoundingClientRect().width);
+    if (Math.min(...wide) < 0.85 * Math.max(...wide)) continue; // blocks on a time line, as long as they last
+    const name = (k) => [k, ...k.querySelectorAll("*")].find((e) => visible.has(e) && ownText(e));
+    const names = same.map(name);
+    if (names.some((e) => !e || e.textContent.trim().length > 18)) continue;
+    const broken = names.filter((e) => linesOf(e) > 1);
+    if (broken.length && broken.length < names.length)
+      add(
+        "name-breaks",
+        "warning",
+        broken[0],
+        `${broken.length} of the ${names.length} names in this row break onto a second line, so what is under them no longer lines up`,
+      );
+  }
   // text drawn over other text, both in the normal flow
   const words = (el) =>
     [...el.childNodes]

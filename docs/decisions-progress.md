@@ -2,6 +2,15 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## The check looks at a tablet held sideways, and a late fix costs less (2026-12-29)
+
+- Status: Built on `fix/check-tablet-and-rounds`. Plugin 0.23.1, no npm release.
+- **Trial of 0.23.0** on a made-up print shop (empty library, the trade only, one round of four notes): the feedback round took 13.7 minutes, against 49 for the trial before it; the whole trial 68 minutes in three rounds. One run each, on different briefs.
+- **What it showed:** the board's title broke onto three lines at 1024px, which the check never opened; the agent walked everything three times in the round, once before the reviewer's findings were in; and a button that empties the form was reported as an error.
+- **Built:** 1024 × 768 as a sixth width; `title-squeezed` and `name-breaks`; `--interactive` presses only what a change of the stylesheet reaches; `feedback.md` puts the walk after the reviewer; "clear the form" is recognised by its name in more languages and by what it empties.
+- **Measured** on that console: a late fix in the stylesheet 24 s instead of 66. The new width also found a real fault that both the agent and the trial's judge had missed (a page that scrolls sideways at 1024). Tried on 54 older mockups.
+- SPEC #52 updated. No migration.
+
 ## Feedback rounds check only what changed (2026-12-29)
 
 - Status: Built on `feat/faster-rounds`. Plugin 0.23.0, no npm release.

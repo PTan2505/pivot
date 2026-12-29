@@ -463,6 +463,23 @@ describe("mockup-check", () => {
       expect(wiped.findings.find((f) => f.rule === "typed-lost")?.what).toContain('gone after choosing "Scorched"');
       expect(rules(kept)).not.toContain("typed-lost");
     });
+    // a button that is there to empty the form: known by its name, or by emptying the fields already filled in too
+    const order = (name, wipes) =>
+      page(
+        `<main style="padding:24px"><button id="o">New order</button><dialog id="d"><form><button type="button" id="c">${name}</button><label for="a">Job</label><input id="a" value="Flyers"><label for="b">Size</label><input id="b" value="A5"><label for="n">Note</label><input id="n"></form></dialog></main>
+         <script>o.onclick = () => d.showModal(); c.onclick = () => { ${wipes}.forEach((f) => (f.value = "")); };</script>`,
+      );
+    await check.withBrowser(async (browser) => {
+      const lost = async (file, html) =>
+        rules(await check.checkFile(browser, write(file, html), { interactive: true })).includes("typed-lost");
+      expect(
+        await Promise.all([
+          lost("empty-vi.html", order("Xóa hết", "[n]")),
+          lost("empty-all.html", order("Tyhjennä", "[a, b, n]")),
+          lost("provider.html", order("Provider", "[n]")),
+        ]),
+      ).toEqual([false, false, true]);
+    });
   });
 
   it(
@@ -579,6 +596,71 @@ describe("mockup-check", () => {
       await expect(run("node", [script, next, "--quick", "--page", "2"])).rejects.toThrow(/--page takes the pages/);
     },
   );
+
+  it(
+    "after a change of the stylesheet alone, presses by itself only what looks different or had an error",
+    { timeout: 90_000 },
+    async () => {
+      const bar = `<nav class="pv-bar">${["Orders", "Rota", "Team"].map((n, i) => `<input type="radio" name="p" id="p${i}"${i ? "" : " checked"}><label for="p${i}">${n}</label>`).join("")}</nav>`;
+      const product = (css, team = "Team") =>
+        page(
+          `${bar}<main style="padding:24px"><section><h1>Orders</h1><button>Print</button></section>
+           <section><h1 class="rota">Rota</h1><button>Plan</button></section>
+           <section><h1>${team}</h1><button id="ask">Invite</button><p id="late" hidden>Too pale to read</p></section></main>
+           <script>const S=[...document.querySelectorAll("section")],R=[...document.querySelectorAll("[name=p]")];
+           const show=()=>S.forEach((s,i)=>{s.hidden=!R[i].checked});R.forEach(r=>r.onchange=show);show();ask.onclick=()=>{late.hidden=false}</script>`,
+          `button{transition:background 120ms}${css}`,
+        );
+      const file = write("restyled.html", product("#late{color:#bbb}"));
+      const press = async (...more) => {
+        await run("node", [script, file, "--interactive", ...more]).catch((e) => e);
+        return JSON.parse(fs.readFileSync(`${file}.check.json`, "utf8")).walks.map((w) => Boolean(w.earlier));
+      };
+      expect(await press()).toEqual([false, false, false]);
+      write("restyled.html", product("#late{color:#444}.rota{font-size:30px}"));
+      expect(await press()).toEqual([true, false, false]); // Rota looks different, Team had the pale text
+      expect(await press()).toEqual([true, true, true]);
+      expect(await press("--page", "all")).toEqual([false, false, false]);
+      write("restyled.html", product("#late{color:#444}.rota{font-size:30px}", "The team"));
+      expect(await press()).toEqual([false, false, false]); // more than its look changed: anything may do something else
+    },
+  );
+
+  it("sees a title and names squeezed on a tablet held sideways", { timeout: 60_000 }, async () => {
+    const machines = (name) =>
+      ["Press 1", "Press 2", name, "Folder"]
+        .map((n) => `<article class="m"><h3>${n}</h3><b>11:05</b></article>`)
+        .join("");
+    const board = (title, controls, name) =>
+      page(
+        `<main style="padding:24px"><header style="display:flex;gap:16px;align-items:center"><h1 style="margin:0;font-size:28px;line-height:34px">${title}</h1><div role="group" style="flex:0 0 ${controls}px;height:44px;background:#eee"></div></header>
+         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">${machines(name)}</div></main>`,
+        "h3{margin:0;font-size:32px;line-height:36px}",
+      );
+    await check.withBrowser(async (browser) => {
+      const [tight, roomy, badge] = await Promise.all([
+        check.checkFile(browser, write("squeezed.html", board("Every machine today", 860, "Laminating unit"))),
+        check.checkFile(browser, write("roomy.html", board("Machines right now", 300, "Cutter"))),
+        check.checkFile(
+          browser,
+          write(
+            "badge.html",
+            board(`Cerrado run <small style="font-size:11px;vertical-align:4px">Done</small>`, 300, "Cutter"),
+          ),
+        ),
+      ]);
+      const title = tight.findings.find((f) => f.rule === "title-squeezed");
+      expect(title).toMatchObject({ level: "error" });
+      expect(title.what).toContain("breaks onto 3 lines beside the controls");
+      expect(tight.findings.find((f) => f.rule === "name-breaks")?.what).toContain("1 of the 4 names");
+      // on a phone they are squeezed for real: what counts here is the tablet
+      const sideways = (r) =>
+        r.findings.filter((f) => f.at.some((at) => at.startsWith("landscape"))).map((f) => f.rule);
+      expect(sideways(tight)).toEqual(expect.arrayContaining(["title-squeezed", "name-breaks"]));
+      for (const r of [roomy, badge])
+        for (const x of ["title-squeezed", "name-breaks"]) expect(sideways(r)).not.toContain(x);
+    });
+  });
 
   it("says what a walk had no time for", () => {
     const report = (walked) => ({ file: "a.html", findings: [], interactive: true, walked });

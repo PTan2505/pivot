@@ -4,7 +4,7 @@
 //   node mockup-check.mjs <mockup.html …> [--out <folder>] [--interactive [--page <n or name,…>] [--minutes <1-10>] | --quick] [--accept "<rule>[ <selector>]: <reason>"] [--json]
 //   node mockup-check.mjs <http://localhost:3000/page …> --out <folder> [--storage <state.json>] [--allow-origin <origin>]
 //
-// Each version is opened at five widths, from a wide desktop to a phone, on every page of a multi-page version, and read by
+// Each version is opened at six widths, from a wide desktop to a phone, on every page of a multi-page version, and read by
 // mockup-probe.mjs: alignment, gaps, fit, borders, radius, contrast. Hover and keyboard focus are then forced on one of
 // each kind of control to see whether anything changes; in an interactive version each kind is also clicked, to find
 // the ones that do nothing.
@@ -15,7 +15,8 @@
 // --page is for a change after the whole walk: only the named pages are pressed again, with every page that opens
 // differently from when it was walked and every page nobody walked yet. What the earlier walk found on the others is
 // kept, and the report names them. The earlier walk is read from the report beside the file, or from --since <mockup>
-// when the round moved to a new file.
+// when the round moved to a new file. Without --page, --interactive does the same by itself when nothing but the
+// stylesheet changed since the walk; after any other change it presses every page, and --page all always does.
 //
 // Errors are fixed, or accepted with a reason the owner reads. Warnings are for the agent to look at. What a script
 // can't judge (whether it is good) stays with the agent and the owner: the screenshots in --out are for that.
@@ -48,6 +49,7 @@ export const WIDTHS = {
   wide: { width: 1800, height: 1000 }, // a large laptop or a monitor: where a layout stops filling the screen
   desktop: { width: 1440, height: 900 },
   laptop: { width: 1280, height: 800 }, // where a list with a panel beside it runs out of room: walked here
+  landscape: { width: 1024, height: 768 }, // a tablet on its side: a desktop layout with the least room it ever gets
   tablet: { width: 834, height: 1112 },
   phone: { width: 390, height: 844 },
 };
@@ -607,6 +609,12 @@ function markTyping() {
         if (/close|cancel|clear|reset|remove|delete|discard|save|send|submit|back|undo|done/i.test(name) || !name)
           return false;
         if (
+          /(^|\s)(xóa|xoá|hủy|huỷ|làm lại|nhập lại|bỏ hết|effacer|vider|borrar|limpiar|löschen|leeren)|清|消/i.test(
+            name,
+          )
+        )
+          return false; // the same in other languages; a name in none of them is told by what it empties (readTyping)
+        if (
           b.matches("[aria-haspopup], [aria-expanded]") ||
           (b.tagName === "LABEL" && !b.control?.matches("[type=radio], [type=checkbox]"))
         )
@@ -644,6 +652,15 @@ async function readTyping(page, done, at) {
       const now = e.isConnected ? e : id && document.getElementById(id);
       return now && now.checkVisibility() ? now.value : null;
     }, f.id);
+  // the other fields somebody filled in: a button that empties them all is there to empty the form
+  const others = () =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll("textarea, input:not([type]), input[type=text]")].filter(
+          (e) => e.checkVisibility() && !e.hasAttribute("data-check-typing") && e.value.trim(),
+        ).length,
+    );
+  const filled = await others();
   await field.type("words", { timeout: 1500 });
   const got = await value();
   if (got !== null && got !== "words")
@@ -655,6 +672,7 @@ async function readTyping(page, done, at) {
     await page.waitForTimeout(80);
     const left = await value();
     if (left === null) break; // its form closed, or the choice took the field away
+    if (left === "" && filled > 1 && !(await others())) break;
     if (left === "")
       return [finding(f, "typed-lost", "error", `what was typed in it is gone after choosing "${name}" beside it`, at)];
   }
@@ -854,6 +872,13 @@ export function group(findings) {
 }
 
 /** The sha256 of the page and of the files in its folder it loaded, by their path from it. */
+/** Everything a version is made of except its stylesheets, as one digest: the same twice, only its look can differ. */
+function markupOf(file, loaded) {
+  const html = fs.readFileSync(file, "utf8").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "<style></style>");
+  const rest = Object.entries(hashes(file, loaded)).filter(([name]) => name !== path.basename(file));
+  return sha256(html + JSON.stringify(rest.filter(([name]) => !/\.(css|woff2?|ttf|otf)$/i.test(name)).sort()));
+}
+
 function hashes(file, loaded) {
   const dir = path.dirname(file);
   const files = { [path.basename(file)]: sha256(fs.readFileSync(file)) };
@@ -890,6 +915,7 @@ export async function checkFile(
     storage = null,
     only = null,
     before = [],
+    excused = () => false,
     lanes = WALKERS,
   } = {},
 ) {
@@ -983,11 +1009,14 @@ export async function checkFile(
         const visitors = [{ page, open }, ...others];
         const { ticking, homes, controls } = await firstScreens(visitors, pages);
         const looks = homes.map((h) => sha256(h));
+        const markup = live ? "" : markupOf(file, loaded);
         const known = (n) =>
           before.find((w) => w?.page === n + 1 && w.name === (names[n] ?? "") && w.look === looks[n] && w.findings);
-        const again = Array.from({ length: pages }, (_, n) => n).filter(
-          (n) => !only || !known(n) || named(only, n, names),
-        );
+        // nothing but the stylesheet changed: a page that looks as it did does what it did. One that was left with an
+        // error or cut short is pressed again: that is what the change was for
+        const sound = (w) => !w.left?.length && !w.findings.some((f) => f.level === "error" && !excused(f));
+        const asked = (n) => (only ? named(only, n, names) : known(n)?.markup !== markup || !sound(known(n)));
+        const again = Array.from({ length: pages }, (_, n) => n).filter((n) => !known(n) || asked(n));
         walks = [];
         let spent = { clicks: 0, ms: 0 };
         for (let n = 0; n < pages; n++) {
@@ -1018,6 +1047,7 @@ export async function checkFile(
             page: n + 1,
             name: names[n] ?? "",
             look: looks[n],
+            ...(markup ? { markup } : {}),
             at: new Date().toISOString(),
             ...rest,
             ms: Date.now() - began,
@@ -1086,7 +1116,9 @@ function totals(walks) {
 
 /** Whether a page was asked for with --page, by its number or its name in the page bar. */
 const named = (only, n, names) =>
-  only.some((o) => o === String(n + 1) || o.toLowerCase() === (names[n] ?? "").toLowerCase());
+  only.some(
+    (o) => o.toLowerCase() === "all" || o === String(n + 1) || o.toLowerCase() === (names[n] ?? "").toLowerCase(),
+  );
 
 /** The names in the page bar, in order. In the page. */
 function pageNames() {
@@ -1221,7 +1253,7 @@ export function describe(report) {
     ...(report.walked ? skipped(report.walked) : []),
     ...(report.walked?.earlier
       ? [
-          `  EARLIER  not pressed again, they open as they did when they were: page ${report.walked.earlier.join(", page ")}. If your change reaches one of them, name it with --page`,
+          `  EARLIER  not pressed again, they open as they did when they were: page ${report.walked.earlier.join(", page ")}. If your change reaches one of them, name it with --page (--page all presses every page)`,
         ]
       : []),
     ...(report.sheets ? [`  sheets  ${report.sheets.join(" · ")}`] : []),
@@ -1302,7 +1334,7 @@ async function main(argv) {
       const done = new Array(files.length);
       const atOnce = Math.min(3, files.length, os.availableParallelism());
       let next = 0;
-      // a few at a time: each version opens five widths, side by side when it is the only one
+      // a few at a time: each version opens six widths, side by side when it is the only one
       await Promise.all(
         Array.from({ length: atOnce }, async () => {
           while (next < files.length) {
@@ -1316,6 +1348,8 @@ async function main(argv) {
               only,
               lanes: Math.max(1, Math.floor(WALKERS / atOnce)),
               before: live ? [] : earlierWalks(since ?? files[i]),
+              excused: (f) =>
+                reasons.some((a) => a.rule === f.rule && (!a.selector || f.selector.includes(a.selector))),
             });
             for (const f of r.findings) {
               const why = reasons.find((a) => a.rule === f.rule && (!a.selector || f.selector.includes(a.selector)));
