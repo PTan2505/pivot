@@ -72,26 +72,46 @@ describe("mockup-check", () => {
     expect(rules(r, "error")).not.toContain("no-focus");
   });
 
-  it(
-    "says when a first screen is only words in rows, and not when something is drawn",
-    { timeout: 60_000 },
-    async () => {
-      const row = (n) =>
-        `<li style="display:flex;gap:40px;height:52px;align-items:center"><span>Order ${n} from the north store</span><span>Waiting for somebody to pack it</span><span>Leaves at ${n}:00 with van ${n}</span></li>`;
-      const list = `<ul style="list-style:none;margin:0;padding:0">${Array.from({ length: 12 }, (_, i) => row(i + 1)).join("")}</ul>`;
-      const only = write("only-rows.html", page(`<main style="padding:24px"><h1>Today</h1>${list}</main>`));
-      const drawn = write(
-        "drawn.html",
-        page(
-          `<main style="padding:24px"><h1>Today</h1><svg width="400" height="160" role="img" aria-label="Vans on their way"><rect width="400" height="160" fill="#cde"/></svg>${list}</main>`,
-        ),
+  it("an app screen painted in colours is an error, a neutral one is not", { timeout: 60_000 }, async () => {
+    const app = (side, card, badge) =>
+      page(
+        `<nav style="position:fixed;left:0;top:0;bottom:0;width:232px;background:${side}">${["Overview", "Orders", "Stock"].map((x, i) => `<a href="#${i}" class="pill" style="display:block;color:#111;background:#fff" ${i ? "" : 'aria-current="page"'}>${x}</a>`).join("")}</nav>
+         <main style="margin-left:232px;padding:24px"><h1>Overview</h1><section style="height:300px;padding:24px;background:${card}">12 orders <span style="background:${badge};padding:2px 8px">3 late</span></section></main>`,
+        "@media (max-width:900px){nav{display:none}main{margin:0!important}}",
       );
-      await check.withBrowser(async (browser) => {
-        expect(rules(await check.checkFile(browser, only), "warning")).toContain("only-rows");
-        expect(rules(await check.checkFile(browser, drawn))).not.toContain("only-rows");
-      });
-    },
-  );
+    const cases = {
+      calm: ["#f1f1ef", "#ffffff", "#fbe2df"],
+      dark: ["#141413", "#ffffff", "#fbe2df"],
+      side: ["#0f5c43", "#ffffff", "#fbe2df"],
+      card: ["#f1f1ef", "#ffd43b", "#fbe2df"],
+    };
+    const files = Object.entries(cases).map(([k, c]) => write(`colour-${k}.html`, app(...c)));
+    const out = await check.withBrowser((browser) => Promise.all(files.map((f) => check.checkFile(browser, f))));
+    const said = out.map((r) => r.findings.find((f) => f.rule === "colourful")?.level ?? null);
+    expect(said).toEqual([null, null, "error", "error"]);
+  });
+
+  it("a dashboard says little, and a page people work in may say more", { timeout: 60_000 }, async () => {
+    const say = (n) => Array.from({ length: n }, (_, i) => `<p>word${i} more</p>`).join("");
+    const app = (places, at, title, n) =>
+      page(
+        `<nav style="position:fixed;left:0;top:0;width:200px">${places.map((x, i) => `<a href="#${i}" class="pill" style="display:block;color:#111" ${i === at ? 'aria-current="page"' : ""}>${x}</a>`).join("")}</nav>
+         <main style="margin-left:220px;padding:24px;columns:6"><h1>${title}</h1>${say(n)}</main>`,
+        "p{margin:0}@media (max-width:900px){nav{display:none}main{margin:0!important;columns:1!important}}",
+      );
+    const cases = {
+      full: [["Overview", "Orders", "Stock"], 0, "Overview", 110],
+      some: [["Tổng quan", "Đơn hàng", "Kho"], 0, "Tổng quan", 80],
+      calm: [["Overview", "Orders", "Stock"], 0, "Overview", 60],
+      opens: [["Board", "Orders", "Stock"], 0, "Board", 100],
+      behind: [["Overview", "Board", "Stock"], 1, "Board", 100],
+      homes: [["Lists", "Home visits", "Stock"], 1, "Home visits", 100],
+    };
+    const files = Object.entries(cases).map(([k, c]) => write(`dash-${k}.html`, app(...c)));
+    const out = await check.withBrowser((browser) => Promise.all(files.map((f) => check.checkFile(browser, f))));
+    const said = out.map((r) => r.findings.find((f) => f.rule === "wordy-dashboard")?.level ?? null);
+    expect(said).toEqual(["error", "warning", null, "warning", null, null]);
+  });
 
   it("finds a hole in a table, a date nobody can pick and a sidebar that can't fold", { timeout: 60_000 }, async () => {
     const names = ["Ann Lee", "Bo Chan", "Cy Diaz", "Di Evans"];
