@@ -1096,40 +1096,85 @@ export function probe({ phone = false } = {}) {
       const r = el.getBoundingClientRect();
       return r.top + scrollY < innerHeight && r.bottom + scrollY > 0;
     };
-    const kind = (el) => `${el.tagName}.${el.classList[0] ?? ""}`;
-    const inRow = new Set();
-    for (const el of all) {
-      const kids = [...el.children].filter((k) => visible.has(k) && first(k));
-      const same = kids.filter((k) => {
-        const r = k.getBoundingClientRect();
-        return kind(k) === kind(kids[0]) && r.width >= 240 && r.height <= 110;
-      });
-      const stacked = same.length >= 4 && new Set(same.map((k) => Math.round(k.getBoundingClientRect().top))).size >= 4;
-      if (stacked) for (const k of same) inRow.add(k);
+    // a dashboard is read in passing (craft/app.md, "Dashboards and charts"): count what stands on it, without the shell
+    const place = [
+      ...document.querySelectorAll('h1, nav [aria-current]:not([aria-current="false"]), .pv-bar input:checked + label'),
+    ]
+      .filter((el) => el.offsetParent !== null)
+      .map((el) => el.textContent.trim());
+    const GLANCE =
+      /^(overview|dashboard|summary|at a glance|tổng quan|trang chủ|bảng điều khiển)(?![\p{L}\p{N}])|^home$|(?<![\p{L}\p{N}])(dashboard|overview)$/iu;
+    const named = place.find((t) => GLANCE.test(t.normalize("NFC")));
+    // the page a console opens on, whatever it is called: the first place of its navigation is the current one
+    const places = [...document.querySelectorAll("nav:not(.pv-bar), aside")]
+      .filter((n) => seen(n))
+      .map((n) => [...n.querySelectorAll("a, button")].filter((k) => k.offsetParent !== null && k.textContent.trim()))
+      .find((l) => l.some((k) => k.matches('[aria-current]:not([aria-current="false"])')));
+    const opens = !!places && places.length >= 3 && places[0].matches('[aria-current]:not([aria-current="false"])');
+    if (named || opens) {
+      let said = 0;
+      for (const el of all) {
+        if (
+          !first(el) ||
+          el.closest("nav, aside, .pv-bar, [data-mockup-note], [role=dialog], [role=menu], [role=listbox]")
+        )
+          continue;
+        const text = [...el.childNodes].map((n) => (n.nodeType === 3 ? n.data : "")).join(" ");
+        said += text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+      }
+      if (named && said > 140)
+        add(
+          "wordy-dashboard",
+          said > 200 ? "error" : "warning",
+          document.body,
+          `${said} words on the first screen of "${named.slice(0, 40)}", about 100 can be read in passing: keep a plain title and one answer to a block, and move the rest to the page behind it`,
+        );
+      else if (!named && said > 180)
+        add(
+          "wordy-dashboard",
+          "warning",
+          document.body,
+          `the console opens on ${said} words: if people come here to see how things stand, give them a page they can read in passing (about 100 words) and put this one behind it; if they work in it all day, leave it`,
+        );
     }
-    let [words, rows] = [0, 0];
-    for (const el of all) {
-      if (!first(el)) continue;
-      const text = [...el.childNodes].map((n) => (n.nodeType === 3 ? n.data : "")).join(" ");
-      const n = text.split(/\s+/).filter(Boolean).length;
-      words += n;
-      for (let e = el; n && e; e = e.parentElement)
-        if (inRow.has(e)) {
-          rows += n;
-          break;
+    // an app screen is neutral (craft/look.md, "Colour, counted"): what share of it is painted in a colour?
+    if (places && places.length >= 3) {
+      const chroma = (c) => {
+        const m = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/.exec(c);
+        if (!m || (m[4] !== undefined && +m[4] < 0.05)) return null;
+        const v = [+m[1], +m[2], +m[3]];
+        return (Math.max(...v) - Math.min(...v)) * (m[4] === undefined ? 1 : +m[4]);
+      };
+      const PICTURE = "img, picture, video, canvas, .pv-bar, [data-mockup-note]";
+      const [COLS, ROWS] = [90, 56];
+      const top = document.querySelector(".pv-bar")?.getBoundingClientRect().height ?? 0;
+      const owners = new Map();
+      let hit = 0;
+      for (let y = 0; y < ROWS; y++)
+        for (let x = 0; x < COLS; x++) {
+          const at = document.elementFromPoint(((x + 0.5) * W) / COLS, top + ((y + 0.5) * (innerHeight - top)) / ROWS);
+          if (!at || at.closest(PICTURE)) continue;
+          for (let e = at; e; e = e.parentElement) {
+            const st = getComputedStyle(e);
+            const c = chroma(e instanceof SVGElement && !(e instanceof SVGSVGElement) ? st.fill : st.backgroundColor);
+            if (c === null) continue;
+            if (c >= 28) {
+              hit++;
+              owners.set(e, (owners.get(e) ?? 0) + 1);
+            }
+            break;
+          }
         }
+      const share = (100 * hit) / (COLS * ROWS);
+      const most = [...owners].sort((a, b) => b[1] - a[1])[0]?.[0];
+      if (share > 5)
+        add(
+          "colourful",
+          share > 10 ? "error" : "warning",
+          most,
+          `${Math.round(share)}% of the screen is painted in a colour, this piece the most; an app screen stays under 3%: neutral grounds, and colour only for the main action, one mark and small state badges`,
+        );
     }
-    const drawn = [...document.querySelectorAll("svg, canvas, img, picture, video")].some((el) => {
-      const r = el.getBoundingClientRect();
-      return seen(el) && first(el) && !el.closest(".pv-bar, [data-mockup-note]") && r.width >= 120 && r.height >= 80;
-    });
-    if (words >= 150 && rows / words >= 0.5 && !drawn)
-      add(
-        "only-rows",
-        "warning",
-        document.body,
-        `${Math.round((100 * rows) / words)}% of the first screen's words sit in rows and nothing is drawn: is a table the best answer to each question here?`,
-      );
   }
   // a chart, map or calendar that could use the empty foot of the window, or a card stretched around nothing to fill it
   if (W >= 1200 && scrollY === 0) {

@@ -1,35 +1,31 @@
-# Craft: the house styles for app screens
+# Craft: the house style for app screens
 
-Finished parts, type and motion for a console: modern, easy, smooth. The user's own words come first, then the project's `DESIGN.md`, screens and brand, then the idea you found in the trade ([look.md](look.md)). A house style finishes that idea. **It never supplies it:** the layout, the main picture and the colour are yours to find.
+What a console looks like when nobody has said otherwise: modern, calm, simple, smooth. The user's own words come first, then the project's `DESIGN.md`, screens and brand. This fills the rest, and it is a finished look: start from it and change little ([look.md](look.md)).
 
-**There are four styles, one set of parts.** [house.css](house.css) holds the parts and the motion, and is Quiet by itself; [big-figures.css](styles/big-figures.css), [ruled.css](styles/ruled.css) and [warm.css](styles/warm.css) dress it. One command writes a whole style, typeface inside, for the mockup's `<style>`: `node <design skill>/scripts/house-style.mjs <quiet|big-figures|ruled|warm> [--lang vi] > look.css`. Then set `--accent`. When the brand's colour is the primary action, set `--solid` and `--on-solid` too, with `--solid-over: var(--ink)`.
+One command writes the stylesheet, typeface inside, for the mockup's `<style>`: `node <design skill>/scripts/house-style.mjs <quiet|big-figures|ruled|warm> [--lang vi] > look.css`. [house.css](house.css) holds the parts and the motion.
 
-| Style           | Looks like                                                                    | Fits                                                     |
-| --------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------- |
-| **Quiet**       | one rounded sheet set into a shell, compact, neutral, one strong colour       | software, teams, settings, anything open all day         |
-| **Big figures** | warm ground, large round cards, one turned over, the places in a bar on top   | owners and managers, few places, a day read at a glance  |
-| **Ruled**       | one white page divided by hairlines, monospace figures, a sidebar with levels | operations, finance, stock: long tables, many categories |
-| **Warm**        | cream ground, a rail of large tiles, softly tinted cards, chunky controls     | shops, clinics, schools, a counter or a tablet           |
+## Four frames, one calm look
 
-## True of all four
+| Frame            | Looks like                                                                                      | Suits                                       | Stylesheet                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------- |
+| **Set-in sheet** | a pale shell with the sidebar on it, the page as one rounded sheet; lists and settings in cards | most consoles; many places                  | `quiet`                                                     |
+| **Open sheet**   | one white page, no cards; sections apart by space and a hairline, plain titles, large figures   | an overview, a few places, people new to it | `quiet`                                                     |
+| **Ruled page**   | areas share hairlines edge to edge; compact rows, a sidebar with levels                         | operations, finance, stock: long lists      | [ruled](styles/ruled.css)                                   |
+| **Dark sidebar** | a near-black sidebar beside a light page; nothing else is dark                                  | a product with its own strong frame         | `quiet`, `data-theme="dark"` on `.app`, `light` on `.sheet` |
 
-- **The client's logo opens the navigation.** Folded, the mark stays alone.
-- **Pages under a place** open below it in a sidebar; beside a rail, a bar or a folded sidebar they are a menu. The place stays marked.
-- **Colour where the work is.** The accents in the stylesheets are placeholders: bring the client's. What leads may fill a whole card with it. One primary action per page. Green, amber and red say a state.
-- **Type:** each brings its own open face: Geist (Quiet, Ruled with Geist Mono), Be Vietnam Pro (Big figures), Manrope (Warm). The brand's, or one with more of this client's voice, replaces it; `--face <geist|be-vietnam-pro|manrope>` swaps it.
-- **Charts:** few gridlines, a value that follows the pointer. The widest one answers the page's first question.
-- **When a list is the right picture, it is one card:** its head holds the segmented control, search and filters; chosen filters stand there as pills with a cross. The count is at the foot.
+**Only when the user asks for it:** [big-figures](styles/big-figures.css) (large round cards, places in a top bar) and [warm](styles/warm.css) (cream ground, large controls, for a counter or a tablet).
+
+## The same in every frame
+
+- **Sizes:** text 14, titles 20, figures 28, controls 34, rows 48. Three weights: 400, 500, 600.
+- **Sidebar:** 232px; the logo, a search or the workspace, places in short groups with a quiet group name, settings and the person at the foot. Items are 32px, an icon and a word; the current one is a raised or slightly darker piece. It folds to its icons. Pages under a place open below it, or in a menu beside it when folded.
+- **Header:** title, one line of help at most, quiet actions, the primary one at the right.
+- **A list is one card** (or one ruled area): its head holds the segmented control, search and filters; chosen filters stand there as pills with a cross. The count is at the foot. Few columns, one line a row, a menu at the end.
 - **Settings ask one question at a time,** each with its own help and Save, grey until something changed. What can't be undone comes last.
-- **Light and dark** are equals. Quiet has a third face, a black shell with the light sheet in it (`data-theme` on `.app` and `.sheet`).
-
-## What is each one's own
-
-- **Quiet:** 14px text, titles 20, figures 28, controls 34. Sheet 16 round, cards 14. White cards with a hairline and a faint lift.
-- **Big figures:** titles 36, figures 44, the lead card's 84. Cards 26 round, no lines, no sheet. The lead card is black on light; the chart beside it is hatched bars with one solid.
-- **Ruled:** titles 16, rows 44, corners 7. Cells share their lines, edge to edge. No shadows. A state is a dot and a word. A setting is a line: the question on the left, the answer on the right.
-- **Warm:** text 15, titles 28, controls 44, corners 14 to 22. The primary action is the warm colour, danger leans to rose so the two never look alike. Four soft tones tell people and kinds apart, never states. The page greets by name and opens with what needs doing, each with one button that turns into "Done" in place. No serif: cream, serif and terracotta together look generated.
-
-Don't mix two styles' grounds and corners. Parts the stylesheet lacks (a map, a timeline, a gauge, a board) are drawn with its tokens.
+- **Charts are grey** with one mark in the accent. Few gridlines, a value that follows the pointer.
+- **Type is part of the look:** Geist, with Geist Mono for figures in Ruled, in every language (`--lang vi` adds the Vietnamese letters, `--lang pl` and others the rest). Don't swap it for a face "made for" the language. Only a brand's font or the user's words replace it; `--face <geist|be-vietnam-pro|manrope>` does that. Big figures brings Be Vietnam Pro and Warm brings Manrope.
+- **Light and dark** are equals.
+- A brand's colour goes to `--solid` and `--on-solid`, with `--solid-over: var(--ink)`, and to `--accent`. It stays on the button and the one mark.
 
 ## How they move
 
