@@ -455,6 +455,17 @@ export async function restoreBackup(
 
   // what hangs off the references that came in or were merged
   const mapped = (id: string) => resourceMap.get(id);
+  // a design restored as a separate copy, with its shared kit copied too, is built with that copy of the kit
+  for (const r of data.resources) {
+    const design = (r.meta as { myDesign?: { kit?: string } } | null)?.myDesign;
+    const kit = design?.kit && mapped(design.kit);
+    const id = mapped(r.id);
+    if (!kit || kit === design.kit || !id || id === r.id) continue;
+    await db
+      .update(resources)
+      .set({ meta: sql`jsonb_set(${resources.meta}, '{myDesign,kit}', ${JSON.stringify(kit)}::jsonb)` })
+      .where(eq(resources.id, id));
+  }
   for (const rt of data.resourceTags) {
     const rid = mapped(rt.resourceId);
     const tid = tagMap.get(rt.tagId);

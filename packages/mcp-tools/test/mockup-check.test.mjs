@@ -44,7 +44,10 @@ const CLEAN = page(
 describe("mockup-check", () => {
   it("walks past a clock that ticks, a chart's bars and a field already in use", { timeout: 60_000 }, async () => {
     const bars = [40, 44, 47, 52, 49]
-      .map((h, i) => `<button class="bar" style="height:${h}px" aria-label="Day ${i + 1}: ${h}"></button>`)
+      .map(
+        (h, i) =>
+          `<button class="bar${i === 3 ? " peak" : ""}" style="height:${h}px" aria-label="Day ${i + 1}: ${h}"></button>`,
+      )
       .join("");
     const file = write(
       "ticking.html",
@@ -301,7 +304,7 @@ describe("mockup-check", () => {
   );
 
   it(
-    "sees a dashboard that leaves the foot of the window empty, and lets a list end early",
+    "mentions a chart with room under it but never refuses for it, and lets a list or a form end early",
     { timeout: 60_000 },
     async () => {
       const card = (body, h) =>
@@ -313,15 +316,22 @@ describe("mockup-check", () => {
       const list =
         page(`<main style="padding:24px"><h1>Members</h1><div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start">
       ${card(`<ul style="margin:0;padding:0;list-style:none;display:grid;gap:12px">${["Ann Lee", "Bo Chan", "Cy Diaz", "Di Roy", "Ed Fox"].map((n) => `<li>${n}</li>`).join("")}</ul>`, "auto")}${card("<h2>Roles</h2><p>Two</p>", "auto")}</div></main>`);
+      const field = (l) => `<label style="display:grid;gap:4px">${l}<input style="height:36px"/></label>`;
+      const settings =
+        page(`<main style="padding:24px"><h1>Clinic</h1><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start">
+      ${card(field("Name") + field("Phone"), "auto")}${card(field("Opens") + field("Closes"), "auto")}</div></main>`);
       await check.withBrowser(async (browser) => {
-        const [short, full, rows] = await Promise.all([
+        const [short, full, rows, form] = await Promise.all([
           check.checkFile(browser, write("short.html", board("420px"))),
           check.checkFile(browser, write("full.html", board("100vh"))),
           check.checkFile(browser, write("rows.html", list)),
+          check.checkFile(browser, write("form.html", settings)),
         ]);
-        expect(rules(short, "error")).toContain("short-page");
+        expect(rules(short, "warning")).toContain("short-page");
+        expect(rules(short, "error")).not.toContain("short-page");
         expect(rules(full)).not.toContain("short-page");
-        expect(rules(rows, "error")).not.toContain("short-page");
+        expect(rules(rows)).not.toContain("short-page");
+        expect(rules(form)).not.toContain("short-page");
         // filled by a card stretched around nothing is not filled
         expect(rules(full, "warning")).toContain("hollow-card");
       });

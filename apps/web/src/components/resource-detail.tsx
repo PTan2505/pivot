@@ -1202,7 +1202,7 @@ function Inspector({
         }
       >
         {component && <ComponentFacts c={component} />}
-        {design && <MyDesignAbout d={design} />}
+        {design && <MyDesignAbout d={design} id={resource.id} />}
         {!component && !design && (
           <SourceField value={draft.sourceUrl} onChange={(sourceUrl) => change({ sourceUrl })} />
         )}

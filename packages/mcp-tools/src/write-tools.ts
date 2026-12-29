@@ -34,6 +34,7 @@ import { cssVarsInput, undefinedCssVars } from "@pivot/core/css-vars";
 import { sessionStackLines } from "./stack-tools";
 import { tweakLine } from "@pivot/core/mockup-tweaks";
 import { missingDependencies, missingFilesLine, missingLocalFiles } from "@pivot/core/imports";
+import { standaloneLine, standaloneOf } from "@pivot/core/standalone";
 import { checkLines, readCheck, type CheckedMockup } from "./mockup-report";
 import { inlineMockup, MockupRejected } from "./mockups";
 import { previewCheckData, previewCheckLines } from "./preview-check";
@@ -1609,6 +1610,13 @@ const saveMyDesignInput = {
     .boolean()
     .optional()
     .describe("Only when the owner asked to replace the code PIVOT holds for this design."),
+  kit: z
+    .string()
+    .regex(UUID)
+    .optional()
+    .describe(
+      "The PIVOT id of the shared kit this design is built with (a saved design of kind kit). Leave the kit's files out of `files`: PIVOT stores them once and joins them again on every copy, build and download.",
+    ),
   checkedPage: z
     .string()
     .min(1)
@@ -1718,6 +1726,7 @@ const saveMyDesign: PivotTool<typeof saveMyDesignInput> = {
         facets: input.facets,
         notes: input.notes,
         replaceCode: input.replaceCode,
+        ...(input.kit ? { kit: input.kit } : {}),
       });
     } catch (err) {
       if (err instanceof ToolError && err.code === "conflict") {
@@ -1781,7 +1790,14 @@ const saveMyDesign: PivotTool<typeof saveMyDesignInput> = {
       );
     }
 
-    const d = resource.meta.myDesign as MyDesignMeta;
+    // with its kit joined in, so the answer says what a copy of it would hold
+    const whole = (source.findMyDesign && (await source.findMyDesign({ id }).catch(() => null))) || resource;
+    const d = whole.meta.myDesign as MyDesignMeta;
+    const alone = d.kind === "kit" ? null : standaloneOf(d);
+    // the proof is a build from the saved files alone, in an empty folder
+    const tried = saved.outcome === "unchanged" && d.preview?.status === "ready";
+    const building =
+      alone?.ok && newCode && !tried && w.buildMyDesign ? await w.buildMyDesign(id).catch(() => null) : null;
     const url = componentUrl(w, id);
     const head =
       saved.outcome === "created"
@@ -1800,7 +1816,16 @@ const saveMyDesign: PivotTool<typeof saveMyDesignInput> = {
       added.length ? `Added: ${added.join(", ")}` : "",
       same.length ? `Already saved, unchanged: ${same.join(", ")}` : "",
       failed.length ? `NOT SAVED (tell the owner):\n${failed.map((f) => `- ${f}`).join("\n")}` : "",
+      d.shared && !d.shared.gone
+        ? `Built with the shared kit "${d.shared.title}": ${d.shared.paths.length} files stored there, joined on every copy.`
+        : "",
       ...(check ? checkLines([check]) : []),
+      alone && !alone.ok
+        ? `NEEDS ITS SOURCE PROJECT: it can't run from its saved files. ${standaloneLine(alone)} Tell the owner. Save it again with those files when it should run by itself.`
+        : "",
+      building
+        ? "PIVOT is building it from its saved files alone. Its page says \"Runs by itself\" once that works; the build's error shows there if it doesn't."
+        : "",
       note
         ? `FORMAT: ${note}. A design you write to be kept is React with plain CSS and its colours, radii and type in custom properties, so it fits projects of any stack. One that already lives in a project is kept as it is there.`
         : "",

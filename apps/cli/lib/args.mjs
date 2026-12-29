@@ -6,7 +6,7 @@ const ALLOWED = {
   passphrase: ["data-dir", "replace", "stdin"],
   extension: ["data-dir"],
   builder: ["repo", "data-dir"],
-  add: ["dir", "port", "data-dir"],
+  add: ["dir", "port", "data-dir", "project"],
 };
 const VALUED = new Set(["port", "data-dir", "repo", "dir"]);
 /** Commands that take one plain word besides their options. */

@@ -6,14 +6,14 @@ For consoles, dashboards, admin panels, settings and internal tools: places peop
 
 ## Start from the job
 
-1. **Who opens this screen, how often, and to decide what?** The answer picks the first thing they see and the density: a queue worked all day is dense and quick; a yearly setting explains itself.
+1. **Who opens this screen, how often, and to decide what?** That picks what comes first and the density: a queue worked all day is dense and quick; a yearly setting explains itself.
 2. **Read what exists.** The project's shell, components and neighbouring screens, and what the API really returns. A screen beside a list built last month looks and works like that list.
 3. **Design what the product does.** Anything it can't do yet is marked **new, needs backend**, in the brief and on the mockup's note, never shown as if it worked. Leave out what isn't this product's job.
 4. **Every line of the request lands somewhere.** List its tasks, rules and roles in the brief, each beside the screen and control that does it, or "not this round" and why. What starts the work counts too: somebody must be able to report the sickness that needs a replacement. A rule with two readings is a question to the user; until they answer, draw the stricter one and say so.
 
 ## The screen contract
 
-The brief carries one per screen, and the mockup keeps it. This is where flows get lost: write it before you draw.
+The brief carries one per screen, and the mockup keeps it. Write it before you draw.
 
 ```md
 **<Screen>** · <who uses it, how often> · leads with <the one thing>
@@ -33,7 +33,7 @@ Then walk it as a user: press each control in your head. If you can't say what a
 - The current place shows in the navigation. Each item has an icon and a word, or none has an icon.
 - **Breadcrumb or title, not both** saying the same thing. A deep page has a way back at the top left.
 - **Levels stay apart:** where you are (workspace, project), what you look at (section), how you look at it (tabs, filters). A section with many pages of its own swaps the sidebar and offers Back, rather than nesting a third level.
-- **A sidebar folds:** a button (and a key) takes it down to its icons, each with its name on hover, and the choice is remembered. It starts folded where the work needs the width, under about 1280px. On a phone it is a drawer. Two or three places may sit in a top bar instead: then that bar has the same care, with its current item, search and account.
+- **A sidebar folds:** a button (and a key) takes it down to its icons, each with its name on hover, and the choice is remembered. It starts folded where the work needs the width, under about 1280px. On a phone it is a drawer. Two or three places may sit in a top bar instead, drawn with the same care.
 - The current item's marker slides to the new place; folding moves as [motion.md](motion.md) says.
 - Account, theme and other rare choices fold into one menu.
 - Tabs switch views of the same thing. They look the same everywhere, and switching one never moves the frame around them.
@@ -74,10 +74,12 @@ For each question the screen answers, pick the form that answers it fastest, bef
 ## Dashboards and charts
 
 - **What needs a decision comes first,** then what changed, then totals. Setup guides leave when done.
-- **A page of fixed pieces fills the window:** a dashboard, a schedule, a map, one item with its panels. Its rows share the full height at every desktop size, most of it the main picture's, and side columns end on one line; on a low window it scrolls instead of squeezing. Only a list that grows with its data may end early. No card stretches around nothing: show more in it, such as its last weeks.
+- **The frame runs to the foot of the window; the content ends where it ends.** The sidebar and the lines between panes belong to the frame: no box stuck in a corner.
+- **Height goes only to what reads better taller:** a calendar, a map, a board, a conversation, the main chart. Space under a form, a list or a few figures is fine.
+- **Nothing is there to fill a hole:** no extra chart, no gaps pulled apart, no stretched card.
 - Each figure says what it counts, over which period, compared with what, and leads to the list behind it.
-- **A chart needs a question.** Change over time: a line. Comparing things: bars. Parts of a whole, five at most: a stacked bar. No question: a number, or nothing.
-- Label axes and units.
+- **A chart needs a question.** Change over time: a line. Comparing things: bars. Parts of a whole, five at most: a stacked bar. No question: a number or nothing.
+- **Every chart can be read:** axes and units labelled; pointing at a mark shows its value, even in a tiny one.
 - **What is drawn is true to the pixel.** Take two marks and check them against their numbers: a bar for "late" stops at now, not at the end of today; the same moment sits at the same place in the header, the bar and the line; a curve reaches its last value, so add the end point after sampling; what is over looks different from what is planned.
 - **Pieces that touch are one shape:** only the outer ends are round. The line for "now" lies above the bars.
 - Six cards of the same size mean nobody chose. Give the lead more room.
@@ -85,7 +87,7 @@ For each question the screen answers, pick the form that answers it fastest, bef
 ## Forms and settings
 
 - Labels above fields, always visible. A placeholder is an example, not a label.
-- **Design the list, not only the closed box.** A select that opens the system's own list breaks the look at the moment people look closest. Use one shared listbox: the same surface as the menus, the chosen item marked, arrow keys, typing to find, Escape. On phones the system's picker is the better one: keep it there.
+- **Design the list, not only the closed box.** A select that opens the system's own list breaks the look at the moment people look closest. Use one shared listbox: the same surface as the menus, the chosen item marked, arrow keys, typing to find, Escape. On phones keep the system's picker.
 - **A date opens a calendar.** Arrows and "Today" are for the next day; the date itself is a button that opens a month to pick from, drawn like the menus, with the days that hold something marked. Typing works too. A period picks its two ends in one calendar, with the usual ones (this week, last 30 days) beside it.
 - One column, in the order people think; short related fields may share a row. A field is as wide as its answer.
 - Help and rules before the mistake, the error right under the field after leaving it, and what was typed is kept: a choice that redraws the form leaves the words in their field, where people see them, not only in the data.

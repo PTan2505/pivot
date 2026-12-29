@@ -262,6 +262,8 @@ export interface PivotWriter {
   ): Promise<{ outcome: "created" | "updated" | "unchanged"; resource: ResourceDetailDTO }>;
   /** Adds a file, screenshot or video to a saved design. */
   addMyDesignAsset?(id: string, upload: MyDesignUploadInput): Promise<ResourceDetailDTO>;
+  /** Starts building a saved design's preview from its saved files alone. */
+  buildMyDesign?(id: string): Promise<{ status: string }>;
   /** Records the skills chosen for a session at the options checkpoint, with the user's words. */
   setSessionStack?(sessionId: string, input: SessionStackInput): Promise<SessionStackDTO>;
   saveReference(input: {

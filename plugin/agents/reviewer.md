@@ -27,8 +27,11 @@ craft rules (`core.md`, `app.md`, `motion.md`, and `house.md` when the look star
    the designer's note says why.
 4. **Then the rules,** at every width. The script has measured edges, contrast and hover: don't repeat its findings.
    Judge what it can't:
-   - air: cramped groups, a tall empty hole, everything spaced the same, a page of fixed pieces that ends high above the
-     window's foot or fills it with stretched, hollow cards;
+   - air: cramped groups, a tall empty hole, everything spaced the same, a frame or a pane's line that stops half
+     way down the window;
+   - filling: a chart, card or gap that is only there to reach the foot of the window. A form, a list or a few figures may
+     end early;
+   - charts: which question does each one answer? Search the file: does pointing at a mark show its value?
    - order: two things shouting, a heading as quiet as its list;
    - truth: pick two bars, dots or figures and check them against the data beside them: right place, right length, the
      same moment at the same spot?
