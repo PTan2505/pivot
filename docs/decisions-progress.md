@@ -2,6 +2,16 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## A saved design is a project that runs, and shared parts are stored once (2026-12-29)
+
+- Status: Built on `feat/standalone-designs`. pivot-studio 0.14.0, plugin 0.22.0.
+- **The owner's question:** are the saved designs built on their own, and is what someone copies enough to build? Mostly not. Of twelve, one built as it was copied; four consoles opened as finished pages but had no code that builds; the others asked for files of the project they came from, and nothing said so.
+- **Approved:** each design taken along is a small project that runs after `npm install`; PIVOT tries that build when a design is saved and names what is missing; the sample consoles become React with plain CSS, one project each without a bar to switch between them; what they share is stored once and goes along in every copy.
+- **Built:** `standalone.ts` (what is missing, and the project around a design), `add --project`, the project files in the zip, the page's **Alone**, **Built with** and **Used by**, and the `kit` kind. The four designs taken out of other projects stay as they are and say what they need.
+- **The mockup check** took the highlighted bar of a chart for a box out of line: a bar in another colour on the same line is a bar now.
+- SPEC §22 and §25, DESIGN.md and `build.md` updated. No migration.
+- **The full-height rule, changed with the owner's yes.** They asked whether it made sense after seeing the consoles again. It was right for a calendar and a map, and wrong as a gate: to pass it, hourly bars nobody understood went into cards, and sliders were pulled apart. Now the frame runs to the foot of the window and the content ends where it ends; height goes to what reads better taller; nothing is added to fill a hole; every chart answers a question and shows its values; `short-page` only mentions it. SPEC #52, `craft/app.md` and the reviewer updated.
+
 ## Taking a design along: copy, look, add (2026-12-28)
 
 - Status: Built on `feat/copy-options-and-full-view`: steps 1 and 2 of the proposal the owner approved. pivot-studio 0.13.0, plugin 0.21.0.

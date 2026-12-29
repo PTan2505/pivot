@@ -12,6 +12,7 @@ import { runTool, TOOLS } from "../src/tools";
 import { WRITE_TOOLS } from "../src/write-tools";
 
 const ID = "11111111-2222-4333-8444-555555555555";
+const OTHER = "22222222-2222-4222-8222-222222222222";
 const tool = (name: string) => [...TOOLS, ...WRITE_TOOLS].find((t) => t.name === name)!;
 const sha = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 const textOf = (res: { content: { type: string; text?: string }[] }) => (res.content[0] as { text: string }).text;
@@ -195,6 +196,42 @@ describe("save_my_design", () => {
   let pivot: ReturnType<typeof fakePivot>;
   beforeEach(() => {
     pivot = fakePivot();
+  });
+
+  it("builds a design that has every file, names the ones it lacks, and says which kit it is built with", async () => {
+    const built: string[] = [];
+    pivot.source.buildMyDesign = async (id: string) => ({ status: built.push(id) ? "queued" : "" });
+    await fs.mkdir(path.join(root, "src/kit"), { recursive: true });
+    await fs.writeFile(
+      path.join(root, "src/Page.tsx"),
+      'import { Button } from "./kit/Button";\nexport default Button;\n',
+    );
+    await fs.writeFile(path.join(root, "src/demo.tsx"), 'export { default } from "./Page";\n');
+    await fs.writeFile(path.join(root, "src/kit/Button.tsx"), "export const Button = () => null;\n");
+    const page = {
+      ...base(),
+      kind: "section",
+      files: [
+        { path: "src/Page.tsx", role: "component" },
+        { path: "src/demo.tsx", role: "demo" },
+      ],
+      dependencies: [{ name: "react", version: "19.3.1" }],
+    };
+    const lacking = textOf(await runTool(tool("save_my_design"), pivot.source, page));
+    expect(lacking).toMatch(/NEEDS ITS SOURCE PROJECT: .*\.\/kit\/Button \(asked for by src\/Page\.tsx\)/);
+    expect(built).toEqual([]);
+
+    const whole = {
+      ...page,
+      replaceCode: true,
+      id: ID,
+      files: [...page.files, { path: "src/kit/Button.tsx", role: "support" }],
+    };
+    expect(textOf(await runTool(tool("save_my_design"), pivot.source, whole))).toContain("PIVOT is building it");
+    expect(built).toEqual([ID]);
+
+    await runTool(tool("save_my_design"), pivot.source, { ...page, id: ID, replaceCode: true, kit: OTHER });
+    expect(pivot.saves.at(-1)).toMatchObject({ kit: OTHER });
   });
 
   it("reads every file from disk under root, so PIVOT keeps the original's exact text", async () => {
@@ -499,9 +536,11 @@ describe("a whole page is checked before it is kept", () => {
 
   it("passes on the errors the owner accepted, and a check that couldn't run", async () => {
     await report({
-      findings: [{ rule: "short-page", level: "error", what: "ends early", accepted: "the owner wants the air" }],
+      findings: [
+        { rule: "touches-edge", level: "error", what: "words at the edge", accepted: "the owner wants it tight" },
+      ],
     });
-    expect((await save()).out).toMatch(/short-page: the owner wants the air/);
+    expect((await save()).out).toMatch(/touches-edge: the owner wants it tight/);
     await report({ failed: "no Chromium" });
     const { out, saved } = await save();
     expect(out).toMatch(/NOT CHECKED.*no Chromium/);

@@ -102,6 +102,31 @@ describe("backup and restore", () => {
     expect((await resources.listResources({ q: "Pricing" })).length).toBe(2);
   });
 
+  it("restores a design as a separate copy built with the copy of its shared kit", async () => {
+    const designs = await import("../src/my-designs");
+    const save = (name: string, kind: string, file: string, kit?: string) =>
+      designs.saveMyDesign({
+        name,
+        kind,
+        files: [{ path: file, role: "component", code: "export const A = () => null;\n" }],
+        usage: "Mount it.",
+        ...(kit ? { kit } : {}),
+      });
+    const kit = (await save("Kit", "kit", "src/kit/A.tsx")).resource.id;
+    const page = (await save("Page", "page", "src/Page.tsx", kit)).resource.id;
+    const made = await backup.createBackup({ targetDir: path.join(tmp, "kits") });
+    await backup.restoreBackup(made.path, { overrides: { [kit]: "new", [page]: "new" } });
+
+    const { resources: table } = await import("../src/db/schema");
+    const rows = await (await db.getDb()).select().from(table);
+    const metaOf = (r?: { meta: unknown }) => r?.meta as { importedFrom?: string; myDesign: { kit?: string } };
+    const copyOf = (id: string) => rows.find((r) => metaOf(r)?.importedFrom === id)!;
+    expect(metaOf(copyOf(page)).myDesign.kit).toBe(copyOf(kit).id);
+    expect(metaOf(rows.find((r) => r.id === page)).myDesign.kit).toBe(kit);
+    const whole = (await designs.findMyDesign({ id: copyOf(page).id }))!;
+    expect((whole.meta as { myDesign: { files: unknown[] } }).myDesign.files).toHaveLength(2);
+  });
+
   it("restores projects with their folders and sessions, and an older backup's sessions as Unsorted", async () => {
     const work = path.join(tmp, "work", "acme");
     await fs.mkdir(work, { recursive: true });

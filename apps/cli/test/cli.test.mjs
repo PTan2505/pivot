@@ -366,6 +366,15 @@ describe("add", () => {
     await expect(run({ name: undefined }, pivot(item()))).rejects.toThrow(/Which one/);
   });
 
+  it("with --project writes a project of its own, or says it can't", async () => {
+    const project = [{ path: "package.json", code: "{}\n" }];
+    const { cwd, out } = await run({ project: true }, pivot(item({ project })));
+    expect(fs.readFileSync(path.join(cwd, "ticket-card/package.json"), "utf8")).toBe("{}\n");
+    expect(fs.existsSync(path.join(cwd, "ticket-card/TicketCard.tsx"))).toBe(true);
+    expect(out).toMatch(/cd ticket-card\n {2}npm install\n {2}npm run dev/);
+    await expect(run({ project: true }, pivot(item()))).rejects.toThrow(/can't run by itself yet/);
+  });
+
   it("takes one name and its options", () => {
     expect(parseArgs(["ticket-card", "--dir", "src/ui"], "add")).toMatchObject({ name: "ticket-card", dir: "src/ui" });
     expect(() => parseArgs(["a", "b"], "add")).toThrow(/Unknown option/);

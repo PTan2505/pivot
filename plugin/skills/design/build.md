@@ -90,6 +90,13 @@ When the owner asks to keep a design ("lưu cái 3D logo này vào PIVOT", "save
 - one file per part, the data in a file of its own and passed in as props, and a `demo.tsx` that shows it with sample data;
 - no router and no data fetching: a page takes what it shows and calls back when something is pressed.
 
+**It runs by itself.** Someone who takes the design gets a small project: `npm install`, `npm run dev`, and it is on the screen. PIVOT writes that project's `package.json`, page and settings; what it needs from you:
+
+- a `demo` file (role `demo`) that exports the component with its sample data, and every file it imports, fonts and pictures included. Nothing is left as "from the project";
+- one design is one project. Several consoles or pages of the same family are saved one by one, each with its own data and look, never in one file with a bar to switch between them.
+
+**Parts several designs share are saved once.** Their buttons, fields, tables, dialogs and layout go into a design of kind `kit` (for example under `src/kit/`), and each design names it with `kit: "<its id>"` and leaves those files out of `files`. A design then holds its own pages, data and `theme.css` (the custom properties that give the kit its look). PIVOT joins the kit again in every copy, download and build. Changing the kit changes every design built with it: say which ones (its page lists them), and look at each again.
+
 1. **Find every file it needs**, starting from its entry file and following its imports: the component, its demo page (an `index.html` for three.js, GSAP or plain HTML work), the CSS and token files it reads, the helpers it imports, and its non-code files (SVG, fonts, models, images). Leave out what belongs to the rest of the project (the app shell, unrelated pages). Environment files, keys and anything holding a credential are refused, so a design that needs a secret takes it from configuration, never from the code.
 2. **Read the exact versions** of its npm dependencies from the lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`), or from `node_modules/<name>/package.json`; a range from `package.json` is a last resort, said as such.
 3. **Write the usage notes:** where it mounts, the DOM and CSS context it needs (a sized parent, fonts, z-index, a canvas), its props or options, the tokens it relies on with their values here, and what to change when it moves to another project.
@@ -100,6 +107,7 @@ When the owner asks to keep a design ("lưu cái 3D logo này vào PIVOT", "save
    - Look at the tablet and phone pictures yourself: the menu can be reached, tables and charts can be read, nothing needs a mouse.
    - Pass that `index.html` as `checkedPage`.
 6. **Call `save_my_design`** with `root` (the project folder, absolute) and every file by its path: the MCP server reads them from disk, so never paste or retype code. Add `sessionId` and `mockupId` when it came out of a PIVOT design session.
-7. **Tell the owner what was saved:** the list the tool returns (code files, versions, non-code files, screenshots, video), the PIVOT link, the scan flags, and anything that failed.
+7. **Read what the answer says about running alone.** PIVOT looks for missing files and starts a build in an empty folder. `NEEDS ITS SOURCE PROJECT` lists each missing file and package: find them, or move what the design uses into its own files, and save again. Only a design lifted out of a project that can't be taken apart stays that way, and the owner is told which files are missing.
+8. **Tell the owner what was saved:** the list the tool returns (code files, versions, non-code files, screenshots, video), the PIVOT link, whether it runs by itself, the scan flags, and anything that failed.
 
 A save refused with a conflict means PIVOT holds different code for that design: tell the owner, and pass `replaceCode: true` only when they ask to replace it.

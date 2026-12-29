@@ -1,5 +1,5 @@
 // `pivot-studio add <name>`: writes a design or component saved in PIVOT into the current project, whatever it is
-// written in. It copies files and prints what is left to do; it installs nothing and never replaces a file that differs.
+// written in, or with --project as a project of its own that runs. It copies files and prints what is left to do; it installs nothing and never replaces a file that differs.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -56,10 +56,10 @@ export function writeAll(dir, files, project) {
 }
 
 export async function add(
-  { name, dir, port, dataDir },
+  { name, dir, port, dataDir, project: asProject },
   { cwd = process.cwd(), env = process.env, log = console.log, fetchImpl = fetch } = {},
 ) {
-  if (!name) throw new Error("Which one? Usage: pivot-studio add <name> [--dir <folder>]");
+  if (!name) throw new Error("Which one? Usage: pivot-studio add <name> [--project] [--dir <folder>]");
   const scoped = { ...env };
   loadEnvFile(path.join(resolveDataDir(dataDir, env), ".env"), scoped);
   const url = `http://127.0.0.1:${port || scoped.PORT || DEFAULT_PORT}`;
@@ -77,7 +77,14 @@ export async function add(
   if (!res.ok || !item?.files)
     throw new Error(item?.error ?? "This PIVOT can't do that yet: update it (npx pivot-studio@latest) and restart it.");
 
-  const files = item.files.map((f) => ({ path: f.path, data: Buffer.from(f.code, "utf8") }));
+  if (asProject && !item.project)
+    throw new Error(
+      `${item.title} can't run by itself yet, so it can't be a project of its own: its page in PIVOT says what it lacks. Without --project its files are copied as they are.`,
+    );
+  const files = [...item.files, ...(asProject ? item.project : [])].map((f) => ({
+    path: f.path,
+    data: Buffer.from(f.code, "utf8"),
+  }));
   for (const a of item.assets ?? []) {
     const got = await fetchImpl(`${url}/api/assets/${encodeURIComponent(a.assetId)}`);
     const data = got.ok ? Buffer.from(await got.arrayBuffer()) : null;
@@ -87,7 +94,7 @@ export async function add(
   }
 
   // its own folder, so its paths still point at each other and nothing lands on the project's own index.html
-  const rel = dir ?? path.join("pivot", item.name);
+  const rel = dir ?? (asProject ? item.name : path.join("pivot", item.name));
   const target = path.resolve(cwd, rel);
   if (!inside(path.resolve(cwd), target)) throw new Error(`--dir must be a folder inside ${cwd}. Nothing was written.`);
   const { written, same, differ } = writeAll(target, files, cwd);
@@ -99,6 +106,10 @@ export async function add(
   log(`› ${item.title} → ${rel}`);
   for (const p of written) log(`  + ${p}`);
   if (same.length) log(`  ${same.length} already there, unchanged`);
+  if (asProject) {
+    log(`\nNext:\n  cd ${rel}\n  npm install\n  npm run dev`);
+    return 0;
+  }
   const next = [
     ...(item.packages?.length
       ? [`npm install ${item.packages.map((p) => (p.version ? `${p.name}@${p.version}` : p.name)).join(" ")}`]
