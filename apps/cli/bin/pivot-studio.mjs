@@ -14,6 +14,8 @@ Commands
   doctor              Check what this machine has and what is missing
   passphrase          Set the owner passphrase that approving a design needs (--replace to change it)
   extension           Put the Chrome extension in <data folder>/extension, ready to load unpacked
+  add <name>          Copy a design or component saved in PIVOT into this folder (--dir to choose where),
+                      or as a new project that runs (--project)
   preview <session>   Open a design session's mockups in a separate, network-locked browser window
   motion-qa <plan>    Check a build's motion against an approved plan
   builder setup       Build previews on GitHub Actions: prepare your private builder repo (--repo owner/name)
@@ -71,6 +73,8 @@ async function main(argv) {
         replace: opts.replace,
         stdin: opts.stdin,
       });
+    case "add":
+      return (await import("../lib/add.mjs")).add(opts);
     case "extension":
       return (await import("../lib/extension.mjs")).installExtension(opts);
     default:

@@ -42,6 +42,115 @@ const CLEAN = page(
 );
 
 describe("mockup-check", () => {
+  it("walks past a clock that ticks, a chart's bars and a field already in use", { timeout: 60_000 }, async () => {
+    const bars = [40, 44, 47, 52, 49]
+      .map(
+        (h, i) =>
+          `<button class="bar${i === 3 ? " peak" : ""}" style="height:${h}px" aria-label="Day ${i + 1}: ${h}"></button>`,
+      )
+      .join("");
+    const file = write(
+      "ticking.html",
+      page(
+        `<main style="padding:24px"><h1>Today</h1><p id="clock">10:00:00</p>
+         <div style="display:flex;gap:8px;align-items:flex-end;height:80px">${bars}</div>
+         <p><button id="dead">Print</button></p><p><button id="more">Show the notes</button></p>
+         <dialog id="d" aria-label="Notes" style="border:1px solid #888;padding:16px"><button class="plain" autofocus>Close</button></dialog></main>
+         <script>let n=0;setInterval(()=>{n++;clock.textContent="10:00:"+String(n).padStart(2,"0")},100);
+         more.onclick=()=>d.showModal();d.querySelector("button").onclick=()=>d.close();
+         document.querySelectorAll(".bar").forEach(b=>b.onclick=()=>{document.querySelector("h1").textContent=b.ariaLabel})</script>`,
+        `.bar{width:24px;padding:0;border-radius:4px 4px 0 0;transition:background 120ms}.plain:focus{outline:2px solid #06c}`,
+      ),
+    );
+    const r = await check.withBrowser((browser) => check.checkFile(browser, file, { interactive: true }));
+    // the clock is not an answer to a press: a button that does nothing is still found, and the walk comes to an end
+    expect(r.findings.find((f) => f.rule === "does-nothing")?.what).toContain("Print");
+    expect(r.walked.complete).toBe(true);
+    expect(r.walked.screens).toBeLessThan(12);
+    expect(rules(r, "error")).not.toContain("mixed-height");
+    expect(rules(r, "error")).not.toContain("off-line");
+    expect(rules(r, "error")).not.toContain("no-focus");
+  });
+
+  it(
+    "says when a first screen is only words in rows, and not when something is drawn",
+    { timeout: 60_000 },
+    async () => {
+      const row = (n) =>
+        `<li style="display:flex;gap:40px;height:52px;align-items:center"><span>Order ${n} from the north store</span><span>Waiting for somebody to pack it</span><span>Leaves at ${n}:00 with van ${n}</span></li>`;
+      const list = `<ul style="list-style:none;margin:0;padding:0">${Array.from({ length: 12 }, (_, i) => row(i + 1)).join("")}</ul>`;
+      const only = write("only-rows.html", page(`<main style="padding:24px"><h1>Today</h1>${list}</main>`));
+      const drawn = write(
+        "drawn.html",
+        page(
+          `<main style="padding:24px"><h1>Today</h1><svg width="400" height="160" role="img" aria-label="Vans on their way"><rect width="400" height="160" fill="#cde"/></svg>${list}</main>`,
+        ),
+      );
+      await check.withBrowser(async (browser) => {
+        expect(rules(await check.checkFile(browser, only), "warning")).toContain("only-rows");
+        expect(rules(await check.checkFile(browser, drawn))).not.toContain("only-rows");
+      });
+    },
+  );
+
+  it("finds a hole in a table, a date nobody can pick and a sidebar that can't fold", { timeout: 60_000 }, async () => {
+    const names = ["Ann Lee", "Bo Chan", "Cy Diaz", "Di Evans"];
+    const table = (cols) =>
+      `<table style="width:100%;table-layout:fixed;border-collapse:collapse"><colgroup>${cols.map((w) => `<col style="width:${w}">`).join("")}</colgroup>
+       <thead><tr><th>Time</th><th>Van</th><th>Customer</th><th>Phone</th><th>State</th></tr></thead>
+       <tbody>${names.map((n) => `<tr><td>11:00</td><td>YE24 DHS</td><td>${n}</td><td>07700 900</td><td>Booked</td></tr>`).join("")}</tbody></table>`;
+    const day = (date) =>
+      `<div style="display:flex;gap:8px;align-items:center"><button aria-label="Previous day">&lt;</button>${date}<button aria-label="Next day">&gt;</button></div>`;
+    const shell = (fold) =>
+      `<aside id="side" style="position:fixed;left:0;top:0;width:220px;height:100vh;background:#f2f2f2;padding:16px">${fold}<nav><a href="#a" class="pill" style="color:#111">Bookings</a></nav></aside>`;
+    const css =
+      "th,td{text-align:left;padding:8px 12px}main{margin-left:220px;padding:24px}@media (max-width:900px){#side{display:none}main{margin:0}}";
+    const bad = write(
+      "console-bad.html",
+      page(
+        `${shell("")}<main><h1>Bookings</h1>${day("<strong>Friday 8 January</strong>")}${table(["90px", "110px", "auto", "110px", "90px"])}</main>`,
+        css,
+      ),
+    );
+    const good = write(
+      "console-good.html",
+      page(
+        `${shell('<button aria-label="Collapse sidebar">&lt;</button>')}<main><h1>Bookings</h1>${day('<button aria-haspopup="dialog">Friday 8 January</button>')}${table(["18%", "20%", "24%", "20%", "18%"])}</main>`,
+        css,
+      ),
+    );
+    const native = write(
+      "console-native.html",
+      page(`<main><h1>Bookings</h1><input type="date" aria-label="Day"></main>`),
+    );
+    const NEW = ["no-date-picker", "sidebar-fixed", "system-list", "uneven-columns"];
+    const [b, g, n] = await check.withBrowser((browser) =>
+      Promise.all([bad, good, native].map((f) => check.checkFile(browser, f))),
+    );
+    const found = (r) => rules(r).filter((x) => NEW.includes(x));
+    expect(found(b)).toEqual(["no-date-picker", "sidebar-fixed", "uneven-columns"]);
+    expect(b.findings.find((f) => f.rule === "uneven-columns").what).toMatch(/^"Customer": \d+px of nothing after/);
+    expect(found(g)).toEqual([]);
+    expect(found(n)).toEqual(["system-list"]);
+  });
+
+  it(
+    "reads hover at its end when the page's own reduced-motion rule keeps colours easing",
+    { timeout: 60_000 },
+    async () => {
+      const eased = write(
+        "eased-hover.html",
+        page(
+          `<main class="app"><h1>Team</h1><button class="b">Invite</button></main>`,
+          `.b{height:44px;padding:0 16px;background:#fff;transition:background-color .2s}.b:hover{background:#dde}
+         @media (prefers-reduced-motion:reduce){.app *{transition-property:background-color!important;transition-duration:120ms!important}}`,
+        ),
+      );
+      const r = await check.withBrowser((browser) => check.checkFile(browser, eased));
+      expect(rules(r)).not.toContain("no-hover");
+    },
+  );
+
   it("finds each slip in a static version, and nothing wrong on a clean one", { timeout: 60_000 }, async () => {
     const slips = {
       "sideways-scroll": `<div style="width:2000px;height:20px;background:#ddd"></div>`,
@@ -78,6 +187,156 @@ describe("mockup-check", () => {
       for (const [i, n] of names.entries()) expect(rules(found[i], "error"), n).toContain(n);
     });
   });
+
+  it(
+    "finds the second focus line inside a boxed field, and accepts a box that shows the focus alone",
+    { timeout: 60_000 },
+    async () => {
+      const css = (ring) =>
+        `.f{display:flex;height:44px;width:300px;border:1px solid #777;border-radius:8px}.f:focus-within{border-color:#111}
+       .f input{flex:1;border:0!important;background:none}.f input:focus-visible{outline:${ring}}`;
+      const body = `<main style="padding:24px"><label class="f"><input aria-label="Search" placeholder="Search"></label></main>`;
+      await check.withBrowser(async (browser) => {
+        const [two, one] = await Promise.all(
+          ["2px solid #06c", "0"].map((ring, i) =>
+            check.checkFile(browser, write(`boxed-${i}.html`, page(body, css(ring)))),
+          ),
+        );
+        expect(rules(two, "error")).toContain("double-focus");
+        expect(rules(one)).not.toContain("double-focus");
+        // a field on a screen that opens later is read too
+        const later = `<main style="padding:24px"><input aria-label="Plain" style="border:0;outline:0"><button onclick="document.getElementById('d').hidden=false">Edit team</button><section id="d" hidden>${body}</section></main>`;
+        const opened = await check.checkFile(browser, write("boxed-later.html", page(later, css("2px solid #06c"))), {
+          interactive: true,
+        });
+        expect(rules(opened, "error")).toContain("double-focus");
+      });
+    },
+  );
+
+  it("measures a page that fades in, not the empty moment before it", { timeout: 60_000 }, async () => {
+    // both pages leave the same blank screen for 130 ms: read too early, the second one looks already seen
+    const html = page(
+      `<nav><button data-to="a">Orders</button> <button data-to="b">Stock</button></nav>
+       <main style="padding:24px"><section id="home"><h1>Home</h1></section>
+       <section id="a" hidden><h1>Orders</h1></section><section id="b" hidden><h1>Stock</h1><p style="color:#aaa">Too pale to read</p></section></main>
+       <script>document.querySelectorAll("[data-to]").forEach((b) => (b.onclick = () => {
+         document.querySelectorAll("section").forEach((s) => (s.hidden = true));
+         setTimeout(() => (document.getElementById(b.dataset.to).hidden = false), 130);
+       }));</script>`,
+    );
+    const r = await check.withBrowser((browser) =>
+      check.checkFile(browser, write("fades-in.html", html), { interactive: true }),
+    );
+    expect(rules(r, "error")).toContain("contrast");
+  });
+
+  it("takes a drawn drop-down and an open calendar for what they are", { timeout: 60_000 }, async () => {
+    const days = Array.from({ length: 30 }, (_, i) => `<button style="width:44px">${i + 1}</button>`).join("");
+    const body = `<main style="padding:24px"><button role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-label="Mechanic">Anyone</button>
+      <div><button aria-label="Previous month">&lt;</button> <b>April</b> <button aria-label="Next month">&gt;</button>
+      <div style="width:320px;display:grid;grid-template-columns:repeat(7,44px)">${days}</div></div></main>`;
+    const r = await check.withBrowser((browser) => check.checkFile(browser, write("parts.html", page(body))));
+    expect(rules(r)).not.toContain("name-differs");
+    expect(rules(r)).not.toContain("no-date-picker");
+  });
+
+  it("reads text on a marker that slides behind it", { timeout: 60_000 }, async () => {
+    const nav = (left) => `<style>.p{position:relative;isolation:isolate;display:flex;width:300px;background:#40281c}
+      .p::before{content:"";position:absolute;z-index:-1;left:${left}px;top:0;width:150px;height:44px;background:#fff}
+      .p button{width:150px;height:44px;border:0;background:none;color:#2b1d14}.p button+button{color:#f3e4d0}</style>
+      <main style="padding:24px"><div class="p"><button>Overview</button><button>Repairs</button></div></main>`;
+    await check.withBrowser(async (browser) => {
+      const under = await check.checkFile(browser, write("piece.html", page(nav(0))));
+      expect(rules(under)).not.toContain("contrast");
+      expect(rules(under)).not.toContain("invisible-text");
+      // the marker stands under the other one: now both really can't be read
+      const beside = await check.checkFile(browser, write("piece-off.html", page(nav(150))));
+      expect(rules(beside).filter((r) => ["contrast", "invisible-text"].includes(r)).length).toBeGreaterThan(0);
+    });
+  });
+
+  it(
+    "sees a sliding mark that stopped beside the chosen tab, on a page a script draws",
+    { timeout: 60_000 },
+    async () => {
+      const css = (left) => `.seg{position:relative;isolation:isolate;display:flex;width:300px;background:#ddd}
+      .seg::before{content:"";position:absolute;z-index:-1;left:0;top:0;width:150px;height:44px;background:#fff;transform:translateX(${left}px)}
+      .seg button{width:150px;height:44px;border:0;background:none}`;
+      const tabs = `<h1>Stock</h1><div class="seg"><button aria-pressed="true">To order</button><button aria-pressed="false">All</button></div>`;
+      // the second page is drawn only when its radio says it changed, as a prototype's own script does
+      const drawn = (left) =>
+        page(
+          `<nav class="pv-bar" style="height:36px"><input type="radio" name="p" id="a" checked><label for="a">One</label><input type="radio" name="p" id="b"><label for="b">Two</label></nav>
+         <main style="padding:24px"><h1>Stock</h1><p>Nothing here yet.</p></main>
+         <script>document.getElementById("b").addEventListener("change",()=>{document.querySelector("main").innerHTML=${JSON.stringify(tabs)}})</script>`,
+          css(left),
+        );
+      await check.withBrowser(async (browser) => {
+        const quick = (name, left) => check.checkFile(browser, write(name, drawn(left)), { quick: true });
+        const [off, right] = await Promise.all([quick("mark-off.html", 150), quick("mark-on.html", 0)]);
+        expect(off.findings.find((f) => f.rule === "marker-off")?.what).toContain("To order");
+        expect(off.walked).toBeUndefined();
+        expect(rules(right)).not.toContain("marker-off");
+      });
+    },
+  );
+
+  it(
+    "sees a side menu whose foot the page bar pushed away, and words on the edge of a block",
+    { timeout: 60_000 },
+    async () => {
+      const menu = (h, pad) =>
+        page(`<nav class="pv-bar" style="height:36px"></nav><div style="display:flex;align-items:flex-start">
+      <aside style="position:sticky;top:0;width:200px;height:${h};background:#eee;display:flex;flex-direction:column;justify-content:space-between;padding:16px"><button>Orders</button><button>Account</button></aside>
+      <main style="flex:1;padding:24px"><h1>Orders</h1><div style="background:#cde;width:160px;height:60px;padding:8px ${pad}px">Ann Lee</div></main></div>`);
+      await check.withBrowser(async (browser) => {
+        const [bad, good] = await Promise.all([
+          check.checkFile(browser, write("foot.html", menu("100vh", 4))),
+          check.checkFile(browser, write("foot-ok.html", menu("calc(100vh - 36px)", 12))),
+        ]);
+        expect(rules(bad, "error")).toContain("foot-cut");
+        expect(rules(bad, "warning")).toContain("tight-text");
+        expect(rules(good)).not.toContain("foot-cut");
+        expect(rules(good)).not.toContain("tight-text");
+      });
+    },
+  );
+
+  it(
+    "mentions a chart with room under it but never refuses for it, and lets a list or a form end early",
+    { timeout: 60_000 },
+    async () => {
+      const card = (body, h) =>
+        `<section style="background:#eef;border-radius:12px;padding:16px;height:${h}">${body}</section>`;
+      const chart = `<h2>Orders</h2><svg width="400" height="140" role="img" aria-label="Orders by day"><path d="M0 120L200 40L400 90" stroke="#06c" fill="none"/></svg>`;
+      const board = (h) =>
+        page(`<main style="padding:24px;height:${h};display:grid;grid-template-rows:auto 1fr;gap:16px"><h1 style="margin:0">Sales</h1>
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px">${card(chart, "100%")}${card("<h2>Average</h2><p>5.56 an order</p><p>Best on Friday</p><p>Lowest on Monday</p>", "100%")}</div></main>`);
+      const list =
+        page(`<main style="padding:24px"><h1>Members</h1><div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start">
+      ${card(`<ul style="margin:0;padding:0;list-style:none;display:grid;gap:12px">${["Ann Lee", "Bo Chan", "Cy Diaz", "Di Roy", "Ed Fox"].map((n) => `<li>${n}</li>`).join("")}</ul>`, "auto")}${card("<h2>Roles</h2><p>Two</p>", "auto")}</div></main>`);
+      const field = (l) => `<label style="display:grid;gap:4px">${l}<input style="height:36px"/></label>`;
+      const settings =
+        page(`<main style="padding:24px"><h1>Clinic</h1><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start">
+      ${card(field("Name") + field("Phone"), "auto")}${card(field("Opens") + field("Closes"), "auto")}</div></main>`);
+      await check.withBrowser(async (browser) => {
+        const [short, full, rows, form] = await Promise.all([
+          check.checkFile(browser, write("short.html", board("420px"))),
+          check.checkFile(browser, write("full.html", board("100vh"))),
+          check.checkFile(browser, write("rows.html", list)),
+          check.checkFile(browser, write("form.html", settings)),
+        ]);
+        expect(rules(short, "warning")).toContain("short-page");
+        expect(rules(short, "error")).not.toContain("short-page");
+        expect(rules(full)).not.toContain("short-page");
+        expect(rules(rows)).not.toContain("short-page");
+        expect(rules(form)).not.toContain("short-page");
+        // filled by a card stretched around nothing is not filled
+        expect(rules(full, "warning")).toContain("hollow-card");
+      });
+    },
+  );
 
   it("asks for motion: controls that ease, and a calmer version for people who ask", { timeout: 60_000 }, async () => {
     const body = `<main style="padding:24px"><button>One</button> <button>Two</button> <button>Three</button></main>`;
@@ -254,6 +513,63 @@ describe("mockup-check", () => {
       ]);
       expect(blinks.findings.find((f) => f.rule === "flash")?.what).toContain("Ann Lee");
       expect(rules(stays)).not.toContain("flash");
+    });
+  });
+
+  it("sees a button whose text fades under the pointer", { timeout: 60_000 }, async () => {
+    const one = (hover) =>
+      page(
+        `<main style="padding:40px"><button class="go">Send it</button></main>`,
+        `.go{background:#b3500f;color:#fffaf2;border:0;transition:background .1s}.go:hover{background:${hover}}`,
+      );
+    await check.withBrowser(async (browser) => {
+      const [bad, good] = await Promise.all(
+        ["color-mix(in srgb, #b3500f 86%, #f6efe1)", "color-mix(in srgb, #b3500f 86%, #241a14)"].map((h, i) =>
+          check.checkFile(browser, write(`fades-${i}.html`, one(h))),
+        ),
+      );
+      expect(bad.findings.find((f) => f.rule === "hover-contrast")?.what).toMatch(/falls from 4\.\d+:1 to 3\.\d+:1/);
+      expect(rules(good)).not.toContain("hover-contrast");
+    });
+  });
+
+  it("says what a walk had no time for", () => {
+    const report = (walked) => ({ file: "a.html", findings: [], interactive: true, walked });
+    const cut = check.describe(report({ clicks: 105, screens: 89, complete: false, left: ["New course", "Undo"] }));
+    expect(cut).toContain(
+      'NOT FINISHED  time ran out after 105 presses and 89 screens; 2 more were never tried: "New course", "Undo"',
+    );
+    expect(cut).toContain("--minutes");
+    expect(check.describe(report({ clicks: 9, screens: 3, complete: true, left: [] }))).not.toContain("NOT FINISHED");
+  });
+
+  it("sees a title that stands beside its figures", { timeout: 60_000 }, async () => {
+    const table = (arrow) =>
+      page(
+        `<main style="padding:40px"><div style="border-radius:12px;border:1px solid #ddd;width:700px"><table style="width:100%;border-spacing:0"><thead><tr><th style="text-align:left">Name</th><th class="r"><button>Seats${arrow}</button></th></tr></thead><tbody>${[4, 64, 128, 9].map((n) => `<tr><td>Customer ${n}</td><td class="r">${n}</td></tr>`).join("")}</tbody></table></div></main>`,
+        ".r{text-align:right}td,th{padding:10px 24px}th button{border:0;background:none;padding:0;font:inherit}svg{width:14px;height:14px;margin-left:4px}",
+      );
+    const svg = (o) => `<svg style="opacity:${o}" viewBox="0 0 24 24"><path d="M12 4v16" stroke="#000"/></svg>`;
+    await check.withBrowser(async (browser) => {
+      const [hidden, drawn, plain] = await Promise.all(
+        [svg(0), svg(1), ""].map((x, i) => check.checkFile(browser, write(`titles-${i}.html`, table(x)))),
+      );
+      expect(hidden.findings.find((f) => f.rule === "title-off-column")?.what).toContain("18px to the right");
+      expect(rules(drawn)).not.toContain("title-off-column");
+      expect(rules(plain)).not.toContain("title-off-column");
+    });
+  });
+
+  it("takes another page with some of the same names for what it is", { timeout: 60_000 }, async () => {
+    const names = ["Ann", "Bo", "Cy", "Di"].map((n) => `<li>${n} Lee</li>`).join("");
+    const html = page(
+      `<main style="padding:24px"><button id="x">People</button><section id="a"><h1>Today</h1><ul>${names}</ul></section><section id="b" hidden><h1>People</h1><ul>${names}</ul></section></main>
+       <script>x.onclick = () => { a.style.opacity = 0; setTimeout(() => { a.hidden = true; b.hidden = false; b.animate([{ opacity: 0 }, { opacity: 1 }], 200); }, 150); };</script>`,
+      "section{transition:opacity 120ms}@media (prefers-reduced-motion:reduce){section{transition:none}}",
+    );
+    await check.withBrowser(async (browser) => {
+      const r = await check.checkFile(browser, write("pages.html", html), { interactive: true });
+      expect(rules(r)).not.toContain("flash");
     });
   });
 

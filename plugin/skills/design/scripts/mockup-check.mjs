@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // Mockup check: measures a mockup before the owner sees it, in PIVOT's own Chromium (docs/pivot-skills-plan.md).
 //
-//   node mockup-check.mjs <mockup.html …> [--out <folder>] [--interactive] [--accept "<rule>[ <selector>]: <reason>"] [--json]
+//   node mockup-check.mjs <mockup.html …> [--out <folder>] [--interactive [--minutes <1-10>] | --quick] [--accept "<rule>[ <selector>]: <reason>"] [--json]
 //   node mockup-check.mjs <http://localhost:3000/page …> --out <folder> [--storage <state.json>] [--allow-origin <origin>]
 //
 // Each version is opened at five widths, from a wide desktop to a phone, on every page of a multi-page version, and read by
 // mockup-probe.mjs: alignment, gaps, fit, borders, radius, contrast. Hover and keyboard focus are then forced on one of
 // each kind of control to see whether anything changes; in an interactive version each kind is also clicked, to find
 // the ones that do nothing.
+//
+// --quick is for the fixing in between: an interactive version runs, and every page is measured as it opens, but nothing
+// is pressed. It takes seconds instead of minutes, and a round can't be saved on it.
 //
 // Errors are fixed, or accepted with a reason the owner reads. Warnings are for the agent to look at. What a script
 // can't judge (whether it is good) stays with the agent and the owner: the screenshots in --out are for that.
@@ -45,28 +48,34 @@ export const WIDTHS = {
 };
 const KINDS = 60; // kinds of control looked at per version
 /** How far an interactive version is walked, all its pages together: every distinct control once, up to these limits. */
-const WALK = { clicks: 120, ms: 60_000, alike: 6 };
+// clicks and ms are per minute asked for (--minutes); `alike` is how many of one kind of control are pressed at most, and
+// after `dull` of them opened nothing new the rest wait until everything else has had its turn
+const WALK = { clicks: 360, ms: 60_000, alike: 6, dull: 2 };
+/** Pages that walk side by side, each in its own context: a third of the machine at most. */
+const WALKERS = Math.min(4, Math.max(1, Math.floor(os.cpus().length / 3)));
 /** Findings that say the same thing about many controls: one line per version. */
-const ONE_LINE = new Set(["touch-target", "does-nothing"]);
+const ONE_LINE = new Set(["touch-target", "does-nothing", "tight-text", "hollow-card"]);
 const sha256 = (data) => crypto.createHash("sha256").update(data).digest("hex");
 const still =
-  "*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;caret-color:transparent!important}";
+  "*:not(#a#b#c),*:not(#a#b#c)::before,*:not(#a#b#c)::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;caret-color:transparent!important}";
 
 /**
  * Marks the page's controls and says what each is. `kind` is its tag, classes, role and action; two controls of a kind
  * look alike, so states are read on the first one only. In the page.
  */
 function markControls(max) {
+  for (const old of document.querySelectorAll("[data-check-id]")) old.removeAttribute("data-check-id");
   const found = [];
   for (const el of document.querySelectorAll(
     "button, a[href], select, [role=button], [role=tab], [role=menuitem], [role=option], summary, [data-act], .btn",
   )) {
-    if (el.closest(".pv-bar, [data-mockup-note], [disabled], [aria-disabled=true]")) continue;
+    if (el.closest(".pv-bar, [data-mockup-note], [disabled], [aria-disabled=true], [aria-busy=true]")) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2 || r.right <= 0 || r.bottom + scrollY <= 0) continue;
+    if (r.bottom <= 0 && getComputedStyle(el).position === "fixed") continue; // a skip link that waits above a scrolled page
     if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const on = el.matches(
-      "[aria-current]:not([aria-current=false]), [aria-selected=true], [aria-pressed=true], .on, .active, .selected, .cur, .current",
+      "[aria-current]:not([aria-current=false]), [aria-selected=true], [aria-pressed=true], .on, .active, .selected, .sel, .cur, .current",
     );
     const act = (el.dataset.act ?? "").split(":")[0];
     const kind = [el.tagName, [...el.classList].sort().join("."), el.getAttribute("role") ?? "", act].join("|");
@@ -77,6 +86,7 @@ function markControls(max) {
     found.push({
       id,
       on,
+      inUse: el.contains(document.activeElement),
       kind,
       name,
       tag: el.tagName,
@@ -139,6 +149,7 @@ function look(id) {
     "filter",
     "fill",
     "stroke",
+    "strokeWidth",
     "visibility",
     "display",
   ];
@@ -150,14 +161,32 @@ function look(id) {
   return near.flatMap((e) => [read(e), read(e, "::before"), read(e, "::after")]).join("|");
 }
 
-/** Everything drawn on the page now, cheaply: text, sizes and states. A click that changes none of it did nothing. In the page. */
-function scene() {
+/**
+ * Everything drawn on the page now, cheaply: text, sizes and states. A click that changes none of it did nothing.
+ * `ticking` names the places that change by themselves (a clock, a countdown), which are left out; with `places` it
+ * returns what is drawn at each place instead. A place is an element's tag, id and classes under three ancestors'. In the page.
+ */
+function scene({ ticking = [], places = false } = {}) {
+  const skip = new Set(ticking);
+  const own = new Map();
+  const step = (e) => {
+    if (!own.has(e)) own.set(e, `${e.tagName}${e.id ? `#${e.id}` : ""}.${e.getAttribute("class") ?? ""}`);
+    return own.get(e);
+  };
+  const place = (el) => {
+    let path = "";
+    for (let e = el, i = 0; e && e !== document.body && i < 4; e = e.parentElement, i++) path = `${step(e)}>${path}`;
+    return path;
+  };
+  const by = {};
   const parts = [scrollY, location.hash, document.activeElement?.tagName === "INPUT"];
   for (const el of document.body.querySelectorAll("*")) {
     if (!el.checkVisibility()) continue;
+    const at = places || skip.size ? place(el) : "";
+    if (skip.has(at)) continue;
     const r = el.getBoundingClientRect();
     const c = getComputedStyle(el);
-    parts.push(
+    const drawn = [
       el.tagName,
       r.width | 0,
       r.height | 0,
@@ -168,9 +197,19 @@ function scene() {
       c.opacity,
       c.transform,
       el.childElementCount ? "" : el.textContent,
-    );
+    ];
+    if (places) by[at] = `${by[at] ?? ""}${drawn.join(",")};`;
+    else parts.push(...drawn);
   }
-  return parts.join(",");
+  return places ? by : parts.join(",");
+}
+
+/** The places of a page nobody touches that change all the same: a clock's text, a countdown's bar. */
+async function tickingPlaces(page) {
+  const was = await page.evaluate(scene, { places: true });
+  await page.waitForTimeout(1200);
+  const now = await page.evaluate(scene, { places: true });
+  return [...new Set([...Object.keys(was), ...Object.keys(now)])].filter((k) => was[k] !== now[k]);
 }
 
 /** Whether the page answers with motion: read before the check stills it. In the page. */
@@ -219,8 +258,7 @@ async function watchShifts(browser, file, shifts, n) {
         const page = await context.newPage();
         page.setDefaultTimeout(5000);
         await page.goto(pathToFileURL(file).href, { waitUntil: "load" });
-        if (n)
-          await page.evaluate((i) => (document.querySelectorAll(".pv-bar input[type=radio]")[i].checked = true), n);
+        if (n) await page.evaluate((i) => document.querySelectorAll(".pv-bar input[type=radio]")[i].click(), n);
         const find = async (s) =>
           (await page.evaluate(markControls, 400)).find((c) => c.kind === s.kind && c.name === s.name);
         for (const s of steps) {
@@ -293,54 +331,71 @@ const finding = (k, rule, level, what, at) => ({
   at,
 });
 
-/** One text field of each kind, marked, with whether it draws its own border. In the page. */
+/** One text field of each kind, marked, with whether it draws a border itself or sits in a box that does. In the page. */
 function markFields() {
+  for (const old of document.querySelectorAll("[data-check-id]")) old.removeAttribute("data-check-id");
+  const bordered = (el) => {
+    const c = getComputedStyle(el);
+    return parseFloat(c.borderTopWidth) > 0 && c.borderTopStyle !== "none" && c.borderTopColor !== "rgba(0, 0, 0, 0)";
+  };
   const kinds = new Map();
   for (const el of document.querySelectorAll("input, textarea")) {
     if (el.closest(".pv-bar, [data-mockup-note], [disabled]") || !el.checkVisibility({ opacityProperty: true }))
       continue;
     if (/^(hidden|checkbox|radio|range|file|color|button|submit|reset)$/.test(el.type)) continue;
-    const key = `${el.tagName}.${[...el.classList].sort().join(".")}`;
+    // the boxes around it are part of the kind: a bare input looks different in a form, a toolbar and a dialog
+    const kind = (x) => (x ? `${x.tagName}.${[...x.classList].sort().join(".")}` : "");
+    const key = [el, el.parentElement, el.parentElement?.parentElement].map(kind).join("<");
     if (kinds.has(key)) continue;
     const id = `f${kinds.size}`;
     el.setAttribute("data-check-id", id);
     const r = el.getBoundingClientRect();
-    const c = getComputedStyle(el);
+    // the box drawn around an icon and a bare input: no taller than a field, so not a card
+    const around = [el.parentElement, el.parentElement?.parentElement].find(
+      (x) => x && bordered(x) && x.getBoundingClientRect().height <= Math.max(64, r.height + 24),
+    );
     kinds.set(key, {
       id,
+      key,
       name: el.getAttribute("aria-label") || el.labels?.[0]?.innerText.trim() || el.placeholder || "",
       selector: el.tagName.toLowerCase() + (el.id ? `#${el.id}` : ""),
       box: { x: Math.round(r.left), y: Math.round(r.top + scrollY), w: Math.round(r.width), h: Math.round(r.height) },
-      bordered:
-        parseFloat(c.borderTopWidth) > 0 && c.borderTopStyle !== "none" && c.borderTopColor !== "rgba(0, 0, 0, 0)",
+      bordered: bordered(el),
+      boxed: !bordered(el) && !!around,
     });
   }
   return [...kinds.values()].slice(0, 12);
 }
 
 /** Fields in use: a ring that stands off a border draws two lines around the same box. */
-async function readFields(page, at) {
+async function readFields(page, at, known = new Set()) {
   const findings = [];
-  const fields = await page.evaluate(markFields);
+  const fields = (await page.evaluate(markFields)).filter((f) => (f.bordered || f.boxed) && !known.has(f.key));
+  if (!fields.length) return findings;
   const cdp = await page.context().newCDPSession(page);
   try {
     await cdp.send("DOM.enable");
     await cdp.send("CSS.enable");
     const { root } = await cdp.send("DOM.getDocument", { depth: 0 });
-    for (const f of fields.filter((x) => x.bordered)) {
+    for (const f of fields) {
+      known.add(f.key);
       const q = { nodeId: root.nodeId, selector: `[data-check-id="${f.id}"]` };
       const { nodeId } = await cdp.send("DOM.querySelector", q);
       if (!nodeId) continue;
       await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: ["focus", "focus-visible"] });
       const ring = await page.evaluate((id) => {
         const c = getComputedStyle(document.querySelector(`[data-check-id="${id}"]`));
-        return c.outlineStyle === "none" ? null : [parseFloat(c.outlineWidth), parseFloat(c.outlineOffset)];
+        return c.outlineStyle === "none" || c.outlineColor === "rgba(0, 0, 0, 0)"
+          ? null
+          : [parseFloat(c.outlineWidth), parseFloat(c.outlineOffset)];
       }, f.id);
       await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] });
-      if (ring && ring[0] >= 1 && ring[1] >= 1)
-        findings.push(
-          finding(f, "double-focus", "error", `in use it has two edges: its border, and a ring ${ring[1]}px away`, at),
-        );
+      if (ring && ring[0] >= 1 && (f.boxed || ring[1] >= 1)) {
+        const second = f.boxed
+          ? "the border of its box, and a ring inside it"
+          : `its border, and a ring ${ring[1]}px away`;
+        findings.push(finding(f, "double-focus", "error", `in use it has two edges: ${second}`, at));
+      }
     }
   } finally {
     await cdp.detach().catch(() => {});
@@ -386,6 +441,9 @@ function watchWidths() {
     return r.width >= 240 && r.height >= 120 && !el.closest(".pv-bar") && el.checkVisibility();
   });
   const seen = list.slice(0, 60).map((el) => ({ el, w: [el.getBoundingClientRect().width] }));
+  // another page fades in as a whole, and may name some of the same things: that is no blink
+  const title = () => [...document.querySelectorAll("main h1")].find((h) => h.checkVisibility())?.textContent;
+  const page = title();
   const words = new Map(); // text and which one of its kind → [clearest so far, palest since, now]
   const clear = (el) => {
     let o = 1;
@@ -426,7 +484,7 @@ function watchWidths() {
         .sort((a, b) => b.all - a.all)[0];
       const blinked = [...words].filter(([, w]) => w.top && w.dip < 0.5 && w.last > 0.85).map(([t]) => t.split("#")[0]);
       done({
-        flash: blinked.length >= 3 ? { words: blinked.length, first: blinked[0] } : null,
+        flash: blinked.length >= 3 && title() === page ? { words: blinked.length, first: blinked[0] } : null,
         jump: worst && {
           from: Math.round(worst.from),
           to: Math.round(worst.to),
@@ -450,6 +508,8 @@ async function readStates(page, controls, known, at) {
     const { root } = await cdp.send("DOM.getDocument", { depth: 0 });
     for (const k of controls) {
       if (k.on || known.has(k.kind) || known.size >= KINDS) continue;
+      // a control the page put the focus in is already drawn in use: another of its kind can say how it rests
+      if (k.inUse) continue;
       known.add(k.kind);
       const { nodeId } = await cdp.send("DOM.querySelector", {
         nodeId: root.nodeId,
@@ -463,16 +523,30 @@ async function readStates(page, controls, known, at) {
         if (found) around.push(found);
       }
       const rest = await page.evaluate(look, k.id);
+      const still = await page.evaluate(onFill, k.id);
+      let over = null;
       const forced = async (states) => {
         // the pointer is over the boxes around a control too; focus is the control's own (and :focus-within's)
         const nodes = states.includes("hover") ? [nodeId, ...around] : [nodeId];
         for (const n of nodes) await cdp.send("CSS.forcePseudoState", { nodeId: n, forcedPseudoClasses: states });
         const now = await page.evaluate(look, k.id);
+        if (states.includes("hover")) over = await page.evaluate(onFill, k.id);
         for (const n of nodes) await cdp.send("CSS.forcePseudoState", { nodeId: n, forcedPseudoClasses: [] });
         return now;
       };
       if ((await forced(["hover"])) === rest)
         findings.push(finding(k, "no-hover", "error", "looks the same under the pointer", at));
+      // text too faint at rest is the probe's to say
+      else if (over && still && still.ratio >= still.need && over.ratio < over.need)
+        findings.push(
+          finding(
+            k,
+            "hover-contrast",
+            "error",
+            `under the pointer its text falls from ${still.ratio.toFixed(2)}:1 to ${over.ratio.toFixed(2)}:1, needs ${over.need}:1`,
+            at,
+          ),
+        );
       if ((await forced(["focus", "focus-visible"])) === rest)
         findings.push(finding(k, "no-focus", "error", "looks the same with keyboard focus", at));
     }
@@ -480,6 +554,32 @@ async function readStates(page, controls, known, at) {
     await cdp.detach().catch(() => {});
   }
   return findings;
+}
+
+/** The contrast of a filled control's words on its own fill, and what they need; null when it has no fill. In the page. */
+function onFill(id) {
+  const el = document.querySelector(`[data-check-id="${id}"]`);
+  if (!el || !el.innerText?.trim()) return null;
+  const holder = [el, ...el.querySelectorAll("*")].find((n) =>
+    [...n.childNodes].some((c) => c.nodeType === 3 && c.data.trim()),
+  );
+  const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const rgba = (c) => {
+    pen.clearRect(0, 0, 1, 1);
+    pen.fillStyle = c;
+    pen.fillRect(0, 0, 1, 1);
+    return [...pen.getImageData(0, 0, 1, 1).data];
+  };
+  const cs = getComputedStyle(holder ?? el);
+  const [fill, ink] = [rgba(getComputedStyle(el).backgroundColor), rgba(cs.color)];
+  if (fill[3] < 255 || ink[3] < 255 || getComputedStyle(el).backgroundImage !== "none") return null;
+  const lum = ([r, g, b]) =>
+    [r, g, b]
+      .map((v) => (v /= 255) && (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const [hi, lo] = [lum(fill), lum(ink)].sort((a, b) => b - a);
+  const size = parseFloat(cs.fontSize);
+  return { ratio: (hi + 0.05) / (lo + 0.05), need: size >= 24 || (size >= 18.66 && +cs.fontWeight >= 700) ? 3 : 4.5 };
 }
 
 /** A text field in an open dialog or form, and the choices beside it that shouldn't empty it. Marks them. In the page. */
@@ -554,90 +654,174 @@ async function readTyping(page, done, at) {
   return [];
 }
 
+/** What is on the screen once it stops changing: a page may leave before the next one is there. Half a second at most. */
+async function settled(page, ticking) {
+  let last = await page.evaluate(scene, { ticking });
+  for (let same = 0, i = 0; same < 2 && i < 12; i++) {
+    await page.waitForTimeout(40);
+    const now = await page.evaluate(scene, { ticking });
+    same = now === last ? same + 1 : 0;
+    last = now;
+  }
+  return last;
+}
+
 /**
- * Walks an interactive version: presses each distinct control once and measures every new screen, menu and dialog that
- * opens, and the controls found there in turn. `open` brings the version back to its first screen.
+ * Walks an interactive version: presses each distinct control and measures every new screen, menu and dialog that
+ * opens, and the controls found there in turn. `visitors` are pages that each show the version by themselves, with an
+ * `open` that brings it back to its first screen; they share one list of what is left to press. The kinds pressed least
+ * come first, so when the time runs out it has seen some of everything.
  */
-async function walk(page, open, at, { clicks: most, ms }) {
+async function walk(visitors, at, { clicks: most, ms }) {
   const findings = [];
   const shifts = new Map(); // presses that add or take away something big, one of each kind
   const known = new Set();
-  const pressed = new Map(); // kind → names already pressed
+  const planned = new Map(); // kind → names already pressed or waiting
+  const tried = new Map(); // kind → how many were pressed
+  const dull = new Map(); // kind → how many of them opened nothing with a new control in it
   const scenes = new Set();
   const typed = new Set(); // fields already typed in
+  const focused = new Set(); // kinds of field already seen in use
   const until = Date.now() + ms;
   let clicks = 0;
-  const press = async (step) => {
-    const k = (await page.evaluate(markControls, 400)).find((c) => c.kind === step.kind && c.name === step.name);
-    if (!k) return false;
-    await page.locator(`[data-check-id="${k.id}"]`).click({ timeout: 800 });
-    await page.waitForTimeout(80);
-    await page.mouse.move(0, 0);
-    return true;
+  const label = (k) => k.name || k.kind.split("|")[1];
+  const trailOf = (steps) => steps.map(label).join('" › "');
+  const isNew = (k) => {
+    if (k.leaves || k.tag === "SELECT") return false;
+    const names = planned.get(k.kind);
+    return !names || (!names.has(k.name) && names.size < WALK.alike);
   };
-  const replay = async (steps) => {
-    await open();
-    for (const step of steps) if (!(await press(step).catch(() => false))) return false;
-    return true;
+  const screens = [[]]; // opened, with something not pressed yet
+  const presses = []; // { steps, k }
+  const isDull = (kind) => (dull.get(kind) ?? 0) >= WALK.dull;
+  const next = () => {
+    if (screens.length) return { steps: screens.shift() };
+    let best = -1;
+    const rank = ({ k }) => (tried.get(k.kind) ?? 0) + (isDull(k.kind) ? 1000 : 0);
+    for (let i = 0; i < presses.length; i++) if (best < 0 || rank(presses[i]) < rank(presses[best])) best = i;
+    return best < 0 ? null : presses.splice(best, 1)[0];
   };
-  const queue = [[]];
-  while (queue.length && clicks < most && Date.now() < until) {
-    const steps = queue.shift();
-    if (!(await replay(steps))) continue;
-    const trail = steps.map((s) => s.name || s.kind.split("|")[1]).join('" › "');
-    const where = steps.length ? `${at}, after "${trail}"` : at;
-    let before = await page.evaluate(scene);
-    scenes.add(before);
-    const controls = await page.evaluate(markControls, 400);
-    findings.push(...(await readStates(page, controls, known, where)));
-    const tables = await page.evaluate(columns);
-    const big = await page.evaluate(bigThings);
-    for (const k of controls) {
-      if (k.leaves || k.tag === "SELECT") continue;
-      if (clicks >= most || Date.now() > until) break;
-      const names = pressed.get(k.kind) ?? new Set();
-      if (names.has(k.name) || names.size >= WALK.alike) continue;
-      pressed.set(k.kind, names.add(k.name));
-      clicks++;
-      if (!(await press(k).catch(() => false))) {
-        if (!(await replay(steps))) break; // covered by something else: the screenshot shows what
-        continue;
+  const ticking = await tickingPlaces(visitors[0].page);
+
+  const visit = async ({ page, open }) => {
+    let here = null; // the steps this page has taken, when nothing was pressed since
+    let before;
+    let tables;
+    let big;
+    const press = async (step) => {
+      const k = (await page.evaluate(markControls, 400)).find((c) => c.kind === step.kind && c.name === step.name);
+      if (!k) return false;
+      await page.locator(`[data-check-id="${k.id}"]`).click({ timeout: 800 });
+      await page.waitForTimeout(80);
+      await page.mouse.move(0, 0);
+      return true;
+    };
+    const go = async (steps) => {
+      if (here === steps) return true;
+      here = null;
+      await open();
+      for (const step of steps) if (!(await press(step).catch(() => false))) return false;
+      before = await settled(page, ticking);
+      tables = await page.evaluate(columns);
+      big = await page.evaluate(bigThings);
+      here = steps;
+      return true;
+    };
+    const lookAt = async (steps) => {
+      if (!(await go(steps))) return;
+      scenes.add(before);
+      const controls = await page.evaluate(markControls, 400);
+      for (const k of controls) {
+        if (!isNew(k)) continue;
+        planned.set(k.kind, (planned.get(k.kind) ?? new Set()).add(k.name));
+        presses.push({ steps, k });
       }
-      const after = await page.evaluate(scene).catch(() => null);
+      findings.push(
+        ...(await readStates(page, controls, known, steps.length ? `${at}, after "${trailOf(steps)}"` : at)),
+      );
+    };
+    const tryOne = async ({ steps, k }) => {
+      const trail = trailOf(steps);
+      const where = steps.length ? `${at}, after "${trail}"` : at;
+      tried.set(k.kind, (tried.get(k.kind) ?? 0) + 1);
+      clicks++;
+      if (!(await go(steps))) return;
+      const mine = before;
+      if (!(await press(k).catch(() => false))) {
+        here = null; // covered by something else: the screenshot shows what
+        return;
+      }
+      let after = await page.evaluate(scene, { ticking }).catch(() => null);
+      if (after !== mine && after !== null) after = await settled(page, ticking).catch(() => null);
       // what closes may leave a moment later, once it has faded
       if (!shifts.has(k.kind) && /close|dismiss|hide|collapse|back|cancel/i.test(k.name))
         await page.waitForTimeout(350);
       if (!shifts.has(k.kind) && shifts.size < 8 && (await page.evaluate(bigThings).catch(() => big)) !== big)
         shifts.set(k.kind, { steps, k });
-      if (after === before) {
+      if (after === mine) {
         if (!k.on) findings.push(finding(k, "does-nothing", "warning", "a click changes nothing on the screen", where));
-        continue;
+        return;
       }
-      if (after !== null && !scenes.has(after)) {
-        scenes.add(after);
-        queue.push([...steps, { kind: k.kind, name: k.name }]);
-        // measured while it is open: the clicks may run out before this screen's own turn comes
-        const opened = `${at}, after "${[trail, k.name || k.kind.split("|")[1]].filter(Boolean).join('" › "')}"`;
-        findings.push(...(await page.evaluate(probe, {}).catch(() => [])).map((f) => ({ ...f, at: opened })));
-        // the same table under another filter or tab keeps its columns where they were
-        for (const t of await page.evaluate(columns).catch(() => [])) {
-          const was = tables.find((o) => o.length === t.length && o.every(([h], i) => h === t[i][0]));
-          if (!was || was[0][1] !== t[0][1]) continue;
-          const moved = t.map(([h, x], i) => [h || "the last", Math.abs(x - was[i][1])]).filter(([, d]) => d > 3);
-          if (moved.length) {
-            const list = moved.slice(0, 3).map(([h, d]) => `${h} by ${d}px`);
-            findings.push(
-              finding(k, "columns-jump", "warning", `it moves the table's columns (${list.join(", ")})`, where),
-            );
-          }
+      here = null;
+      const seen = after === null || scenes.has(after);
+      const fresh = !seen && (await page.evaluate(markControls, 400).catch(() => [])).some(isNew);
+      if (!fresh) dull.set(k.kind, (dull.get(k.kind) ?? 0) + 1);
+      if (seen) return;
+      scenes.add(after);
+      if (fresh) screens.push([...steps, { kind: k.kind, name: k.name }]);
+      // measured while it is open: the time may run out before this screen's own turn comes
+      const opened = `${at}, after "${[trail, label(k)].filter(Boolean).join('" › "')}"`;
+      findings.push(
+        ...(await page.evaluate(probe, {}).catch(() => []))
+          .filter((f) => f.rule !== "only-rows") // said of the first screen: a list may well be a page of its own
+          .map((f) => ({ ...f, at: opened })),
+      );
+      // the same table under another filter or tab keeps its columns where they were
+      for (const t of await page.evaluate(columns).catch(() => [])) {
+        const was = tables.find((o) => o.length === t.length && o.every(([h], i) => h === t[i][0]));
+        if (!was || was[0][1] !== t[0][1]) continue;
+        const moved = t.map(([h, x], i) => [h || "the last", Math.abs(x - was[i][1])]).filter(([, d]) => d > 3);
+        if (moved.length) {
+          const list = moved.slice(0, 3).map(([h, d]) => `${h} by ${d}px`);
+          findings.push(
+            finding(k, "columns-jump", "warning", `it moves the table's columns (${list.join(", ")})`, where),
+          );
         }
-        findings.push(...(await readTyping(page, typed, opened).catch(() => []))); // last: it changes the screen
       }
-      if (!(await replay(steps))) break;
-      before = await page.evaluate(scene);
-    }
-  }
-  return { findings, clicks, screens: scenes.size, complete: !queue.length, shifts: [...shifts.values()] };
+      findings.push(...(await readFields(page, opened, focused).catch(() => [])));
+      findings.push(...(await readTyping(page, typed, opened).catch(() => []))); // last: it changes the screen
+    };
+    return { lookAt, tryOne };
+  };
+
+  let busy = 0;
+  await Promise.all(
+    visitors.map(async (visitor) => {
+      const { lookAt, tryOne } = await visit(visitor);
+      while (Date.now() < until && clicks < most) {
+        const task = next();
+        if (!task) {
+          if (!busy) return;
+          await new Promise((done) => setTimeout(done, 40)); // another page may still open something
+          continue;
+        }
+        busy++;
+        try {
+          await (task.k ? tryOne(task) : lookAt(task.steps));
+        } finally {
+          busy--;
+        }
+      }
+    }),
+  );
+  // the time ran out: what nobody has seen the like of, apart from more of what was pressed and opened nothing new
+  const left = [];
+  let similar = 0;
+  for (const { steps, k } of presses)
+    if (isDull(k.kind)) similar++;
+    else left.push([trailOf(steps), label(k)].filter(Boolean).join('" › "'));
+  for (const steps of screens) left.push(trailOf(steps));
+  return { findings, clicks, screens: scenes.size, left, similar, shifts: [...shifts.values()] };
 }
 
 /** The same thing found on several elements, widths or pages is one finding with a count. */
@@ -689,44 +873,57 @@ export function localUrl(target) {
 }
 
 /** Opens one mockup, or one running page, at every width and page, and returns its grouped findings. */
-export async function checkFile(browser, file, { interactive = false, out = null, storage = null } = {}) {
+export async function checkFile(
+  browser,
+  file,
+  { interactive = false, quick = false, minutes = 1, out = null, storage = null } = {},
+) {
   const live = isUrl(file);
   const findings = [];
   const shots = [];
-  let walked = { clicks: 0, screens: 0, complete: true, ms: 0 };
+  let walked = { clicks: 0, screens: 0, complete: true, left: [], similar: 0, ms: 0 };
+  const most = { clicks: WALK.clicks * minutes, ms: WALK.ms * minutes };
   const loaded = new Set();
   const name = live ? slug(file) : path.basename(file, path.extname(file));
   for (const [width, viewport] of Object.entries(WIDTHS)) {
-    const context = await browser.newContext({
-      viewport,
-      javaScriptEnabled: interactive || live,
-      reducedMotion: "reduce",
-      ...(live ? { bypassCSP: true, ...(storage ? { storageState: storage } : {}) } : {}),
-    });
-    try {
+    const contexts = [];
+    let moves = null;
+    /** Another page showing the version by itself: what one page stores or presses never reaches the next. */
+    const visitor = async () => {
+      const context = await browser.newContext({
+        viewport,
+        javaScriptEnabled: interactive || quick || live,
+        reducedMotion: "reduce",
+        ...(live ? { bypassCSP: true, ...(storage ? { storageState: storage } : {}) } : {}),
+      });
+      contexts.push(context);
       await guardContext(context);
       // the gate can't see a method inside TLS: refuse writes here too
       if (live) await context.route("**/*", (r) => (SAFE_METHODS.has(r.request().method()) ? r.continue() : r.abort()));
       const page = await context.newPage();
       page.setDefaultTimeout(15_000);
       page.on("request", (r) => r.url().startsWith("file:") && loaded.add(fileURLToPath(r.url().split(/[?#]/)[0])));
-      let moves = null;
       const open = async (n) => {
         await page.goto(live ? file : pathToFileURL(file).href, { waitUntil: "load" });
         if (live) await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => {});
         await page.evaluate(() => document.fonts.ready.then(() => true)).catch(() => {});
-        // as most people see it: the rest of the check asks for reduced motion
-        await page.emulateMedia({ reducedMotion: "no-preference" });
-        moves = await page.evaluate(motionOf);
-        await page.emulateMedia({ reducedMotion: "reduce" });
+        if (!moves) {
+          // as most people see it: the rest of the check asks for reduced motion
+          await page.emulateMedia({ reducedMotion: "no-preference" });
+          moves = await page.evaluate(motionOf);
+          await page.emulateMedia({ reducedMotion: "reduce" });
+        }
         await page.evaluate((css) => {
           document.head.append(Object.assign(document.createElement("style"), { textContent: css }));
         }, still);
-        if (interactive) await page.waitForTimeout(150);
-        // the page bar's radios (multi-page.html) are set as a click on their label would
-        if (n)
-          await page.evaluate((i) => (document.querySelectorAll(".pv-bar input[type=radio]")[i].checked = true), n);
+        if (interactive || quick) await page.waitForTimeout(150);
+        // the page bar's radios (multi-page.html), pressed: a version that draws its pages with a script hears it too
+        if (n) await page.evaluate((i) => document.querySelectorAll(".pv-bar input[type=radio]")[i].click(), n);
       };
+      return { page, open };
+    };
+    try {
+      const { page, open } = await visitor();
       await open(0);
       const pages = Math.max(1, await page.locator(".pv-bar input[type=radio]").count());
       for (let n = 0; n < pages; n++) {
@@ -765,14 +962,21 @@ export async function checkFile(browser, file, { interactive = false, out = null
           if (interactive) {
             // each page gets an even share of what is left, so the last page is looked at as well as the first
             const left = pages - n;
-            const share = { clicks: Math.ceil((WALK.clicks - walked.clicks) / left), ms: (WALK.ms - walked.ms) / left };
+            const share = { clicks: Math.ceil((most.clicks - walked.clicks) / left), ms: (most.ms - walked.ms) / left };
             const began = Date.now();
-            const { findings: more, shifts, ...rest } = await walk(page, () => open(n), at, share);
+            const others = await Promise.all(Array.from({ length: WALKERS - 1 }, visitor));
+            const visitors = [{ page, open }, ...others].map((v) => ({ page: v.page, open: () => v.open(n) }));
+            const { findings: more, shifts, ...rest } = await walk(visitors, at, share);
+            await Promise.all(contexts.splice(1).map((c) => c.close()));
+            // side by side, whoever ends first reports first: put them back in the page's own order
+            more.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
             findings.push(...more, ...(await watchShifts(browser, file, shifts, n)));
             walked = {
               clicks: walked.clicks + rest.clicks,
               screens: walked.screens + rest.screens,
-              complete: walked.complete && rest.complete,
+              complete: walked.complete && !rest.left.length,
+              left: [...walked.left, ...rest.left],
+              similar: walked.similar + rest.similar,
               ms: walked.ms + Date.now() - began,
             };
           }
@@ -780,7 +984,7 @@ export async function checkFile(browser, file, { interactive = false, out = null
         findings.push(...found.map((f) => ({ ...f, at })));
       }
     } finally {
-      await context.close();
+      await Promise.all(contexts.map((c) => c.close()));
     }
   }
   return {
@@ -823,12 +1027,27 @@ const slug = (url) => {
 export const reportFile = (file, out = null) =>
   isUrl(file) ? path.join(out, `${slug(file)}.check.json`) : `${file}.check.json`;
 
+/** An unfinished walk isn't a pass: it says what nobody has looked at. */
+const unfinished = ({ clicks, screens, left }) =>
+  `  NOT FINISHED  time ran out after ${clicks} presses and ${screens} screens; ${left.length} more were never tried: ${left
+    .slice(0, 8)
+    .map((n) => `"${n}"`)
+    .join(
+      ", ",
+    )}${left.length > 8 ? "…" : ""}. Run it again with --minutes 3 (10 at most), or try these by hand and say so`;
+/** What the time didn't reach but was tried on its like: said once, and no reason to run again. */
+const skipped = ({ similar }) =>
+  similar ? [`  ${similar} more controls of kinds that had opened nothing new were left when the time ran out`] : [];
+
 export function describe(report) {
   const open = report.findings.filter((f) => f.level === "error" && !f.accepted);
   const line = (f) =>
     `  ${f.level === "error" ? (f.accepted ? "accepted" : "ERROR") : "look"}  ${f.rule}: ${f.what} · ${f.selector} at ${f.box.x},${f.box.y}${f.count > 1 ? ` · ${f.count} places` : ""} (${f.at.slice(0, 3).join("; ")}${f.at.length > 3 ? "…" : ""})${f.accepted ? ` · ${f.accepted}` : ""}`;
   return [
     `${isUrl(report.file) ? report.file : path.basename(report.file)}: ${open.length} open error${open.length === 1 ? "" : "s"}, ${report.findings.filter((f) => f.level === "warning").length} to look at`,
+    ...(report.quick ? ["  QUICK  nothing was pressed: run the whole check before saving the round"] : []),
+    ...(report.walked && !report.walked.complete ? [unfinished(report.walked)] : []),
+    ...(report.walked ? skipped(report.walked) : []),
     ...report.findings.map(line),
   ].join("\n");
 }
@@ -838,6 +1057,8 @@ async function main(argv) {
   const accept = [];
   let out = null;
   let interactive = false;
+  let quick = false;
+  let minutes = 1;
   let json = false;
   let storage = null;
   const origins = [];
@@ -845,7 +1066,11 @@ async function main(argv) {
     if (argv[i] === "--out") out = path.resolve(argv[++i] ?? "");
     else if (argv[i] === "--accept") accept.push(argv[++i] ?? "");
     else if (argv[i] === "--interactive") interactive = true;
-    else if (argv[i] === "--json") json = true;
+    else if (argv[i] === "--quick") quick = true;
+    else if (argv[i] === "--minutes") {
+      minutes = Number(argv[++i]);
+      if (!(minutes >= 1 && minutes <= 10)) throw new Error("--minutes takes 1 to 10");
+    } else if (argv[i] === "--json") json = true;
     else if (argv[i] === "--storage") storage = path.resolve(argv[++i] ?? "");
     else if (argv[i] === "--allow-origin") origins.push(localUrl(argv[++i] ?? "").origin);
     else if (argv[i].startsWith("--")) throw new Error(`Unknown option ${argv[i]}`);
@@ -853,7 +1078,7 @@ async function main(argv) {
   }
   if (!files.length)
     throw new Error(
-      'Usage: mockup-check.mjs <mockup.html …> [--out <folder>] [--interactive] [--accept "<rule>: <reason>"]',
+      'Usage: mockup-check.mjs <mockup.html …> [--out <folder>] [--interactive | --quick] [--accept "<rule>: <reason>"]',
     );
   const reasons = accept.map((a) => {
     const m = /^([a-z-]+)(?:\s+([^:]+))?:\s*(\S.{4,})$/.exec(a);
@@ -863,13 +1088,22 @@ async function main(argv) {
   const live = files.some(isUrl);
   if (live && !files.every(isUrl)) throw new Error("Check files and running pages in separate runs");
   if (live && !out) throw new Error("A running page needs --out, a folder for its report and screenshots");
+  if (quick && interactive) throw new Error("--quick presses nothing: leave out --interactive, or run the whole check");
   if (live && interactive)
     throw new Error("A running page is only looked at: no control is pressed there (leave out --interactive)");
   if (!live) for (const f of files) fs.accessSync(f, fs.constants.R_OK);
   if (storage) fs.accessSync(storage, fs.constants.R_OK);
   if (out) fs.mkdirSync(out, { recursive: true });
   const save = (file, body) => {
-    const report = { tool: "mockup-check", version: VERSION, file, interactive, at: new Date().toISOString(), ...body };
+    const report = {
+      tool: "mockup-check",
+      version: VERSION,
+      file,
+      interactive,
+      ...(quick ? { quick } : {}),
+      at: new Date().toISOString(),
+      ...body,
+    };
     fs.writeFileSync(reportFile(file, out), JSON.stringify(report, null, 2));
     return report;
   };
@@ -884,7 +1118,7 @@ async function main(argv) {
         Array.from({ length: Math.min(3, files.length, os.availableParallelism()) }, async () => {
           while (next < files.length) {
             const i = next++;
-            const r = await checkFile(browser, files[i], { interactive, out, storage });
+            const r = await checkFile(browser, files[i], { interactive, quick, minutes, out, storage });
             for (const f of r.findings) {
               const why = reasons.find((a) => a.rule === f.rule && (!a.selector || f.selector.includes(a.selector)));
               if (f.level === "error" && why) f.accepted = why.reason;

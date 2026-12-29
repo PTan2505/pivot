@@ -47,6 +47,7 @@ export function probe({ phone = false } = {}) {
     if (r.width < 1 || r.height < 1) return false;
     if (r.width <= 2 && r.height <= 2) return false; // kept for screen readers only
     if (r.right <= 0 || r.bottom + scrollY <= 0) return false; // a skip link waiting for focus
+    if (r.bottom <= 0 && cs(el).position === "fixed") return false; // the same, above a scrolled page
     if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
     const c = cs(el);
     return !(c.clip !== "auto" && c.position === "absolute") && c.clipPath !== "inset(50%)";
@@ -252,7 +253,9 @@ export function probe({ phone = false } = {}) {
       .toLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, " ")
       .trim();
-  for (const el of all.filter((k) => k.matches("button[aria-label], a[aria-label], [role=button][aria-label]"))) {
+  // a drop-down shows its value and is named by its label, as a <select> is
+  const NAMED = ":is(button, a, [role=button])[aria-label]:not([role=combobox])";
+  for (const el of all.filter((k) => k.matches(NAMED))) {
     const first = [el, ...el.querySelectorAll("*")].find((k) => visible.has(k) && /\p{L}{3}/u.test(words(k)));
     if (!first || first.closest("[aria-hidden=true]")) continue;
     const shown = plain(words(first));
@@ -319,6 +322,23 @@ export function probe({ phone = false } = {}) {
 
   // ---- alignment and spacing ----------------------------------------------------------------------------------------
   const near = (d) => d >= 1 && d <= 4;
+  /** The bars of a chart among these: like things that stand on one line (or hang from it), three heights or more. */
+  const barsIn = (els) => {
+    const kinds = new Map();
+    for (const el of els) kinds.set(sig(el), [...(kinds.get(sig(el)) ?? []), { el, r: el.getBoundingClientRect() }]);
+    const bars = new Set();
+    for (const like of kinds.values()) {
+      const level = (side) => like.every(({ r }) => Math.abs(r[side] - like[0].r[side]) < 1);
+      const heights = new Set(like.map(({ r }) => Math.round(r.height)));
+      const side = heights.size >= 3 && ["bottom", "top"].find(level);
+      if (!side) continue;
+      // the one bar in another colour stands on the same line
+      for (const el of els)
+        if (el.tagName === like[0].el.tagName && Math.abs(el.getBoundingClientRect()[side] - like[0].r[side]) < 1)
+          bars.add(el);
+    }
+    return bars;
+  };
   for (const parent of all.concat(document.body)) {
     const c = cs(parent);
     const items = kids(parent).filter((k) => inFlow(k) && cs(k).transform === "none");
@@ -331,9 +351,10 @@ export function probe({ phone = false } = {}) {
       const boxes = items
         .map((el, i) => ({ el, r: rects[i] }))
         .filter(({ el }) => boxed(el) || el.matches("input, select, img"));
+      const bars = barsIn(items);
       for (let i = 1; i < boxes.length; i++) {
         const [a, b] = [boxes[i - 1], boxes[i]];
-        if (Math.abs(a.r.height - b.r.height) > 12) continue;
+        if (Math.abs(a.r.height - b.r.height) > 12 || (bars.has(a.el) && bars.has(b.el))) continue;
         const off = Math.abs(a.r.top + a.r.height / 2 - (b.r.top + b.r.height / 2));
         if (near(off))
           add(
@@ -430,7 +451,68 @@ export function probe({ phone = false } = {}) {
       else add("not-centred", "warning", el, what);
     }
   }
+  // a sliding mark that stopped somewhere else than on the chosen item
+  const CHOSEN = "[aria-pressed=true], [aria-selected=true], [aria-current]:not([aria-current=false])";
+  for (const el of all) {
+    if (cs(el).position === "static") continue;
+    const on = [...el.querySelectorAll(CHOSEN)].filter((k) => visible.has(k));
+    if (on.length !== 1) continue;
+    const items = [...el.querySelectorAll("button, a, [role=tab]")].filter((k) => visible.has(k));
+    if (items.length < 2 || !items.includes(on[0])) continue;
+    const r = el.getBoundingClientRect();
+    const o = on[0].getBoundingClientRect();
+    const marks = [];
+    for (const side of ["::before", "::after"]) {
+      const c = getComputedStyle(el, side);
+      if (["none", "normal"].includes(c.content) || c.position !== "absolute" || c.display === "none") continue;
+      const fill = rgba(c.backgroundColor);
+      if (px(c.opacity) < 0.1 || (!(fill?.a > 0.02) && c.backgroundImage === "none")) continue;
+      const at = ["left", "top", "width", "height"].map((k) => parseFloat(c[k]));
+      if (at.some(Number.isNaN)) continue;
+      const m = new DOMMatrix(c.transform === "none" ? "" : c.transform);
+      const left = r.left + el.clientLeft - el.scrollLeft + at[0] + m.e;
+      const top = r.top + el.clientTop - el.scrollTop + at[1] + m.f;
+      marks.push({ left, top, width: at[2] * m.a, height: at[3] * m.d });
+    }
+    for (const k of el.children)
+      if (visible.has(k) && cs(k).position === "absolute" && !k.innerText?.trim() && !k.childElementCount && filled(k))
+        marks.push(k.getBoundingClientRect());
+    const row = items.every((k) => Math.abs(k.getBoundingClientRect().top - items[0].getBoundingClientRect().top) < 4);
+    const [start, size] = row ? ["left", "width"] : ["top", "height"];
+    for (const m of marks) {
+      // as long as an item, roughly: a rule under the whole group or a small dot is something else
+      if (m[size] < o[size] * 0.4 || m[size] > o[size] * 1.6 || m[size] > r[size] * 0.9) continue;
+      const off = Math.abs(m[start] + m[size] / 2 - o[start] - o[size] / 2);
+      if (off <= Math.max(6, o[size] * 0.15)) continue;
+      add("marker-off", "error", on[0], `is the chosen one, but the mark behind it sits ${r1(off)}px away`);
+      break;
+    }
+  }
+  // the mockup's own page bar pushes a side menu as high as the screen off its foot
+  const bar = document.querySelector(".pv-bar")?.getBoundingClientRect();
+  if (bar?.height && scrollY === 0)
+    for (const el of all) {
+      const r = el.getBoundingClientRect();
+      if (r.width > W * 0.35 || r.height < innerHeight * 0.75 || r.top < bar.bottom - 1) continue;
+      if (r.bottom <= innerHeight + 2 || r.bottom - bar.height > innerHeight + 2) continue;
+      if (!["sticky", "fixed"].includes(cs(el).position) && !el.matches("nav, aside")) continue;
+      const last = Math.max(0, ...[...el.querySelectorAll("a, button")].map((k) => k.getBoundingClientRect().bottom));
+      if (last <= innerHeight - 4) continue;
+      add(
+        "foot-cut",
+        "error",
+        el,
+        `its foot is ${r1(r.bottom - innerHeight)}px below the screen: the mockup's page bar takes that room, so subtract it (100dvh - var(--pv-bar))`,
+      );
+      break;
+    }
   // text or an icon against the edge of its box
+  const deepText = (el) => [
+    ...textRects(el),
+    ...kids(el)
+      .filter((k) => !boxed(k))
+      .flatMap(deepText),
+  ];
   for (const el of all) {
     if (
       !boxed(el) ||
@@ -456,6 +538,20 @@ export function probe({ phone = false } = {}) {
         break;
       }
     }
+    // a block of a schedule or a tile, with its words almost on its left edge; centred words fill what there is
+    if (
+      r.width < 40 ||
+      r.height < 32 ||
+      r.height > 240 ||
+      label(el).length < 3 ||
+      out.at(-1)?.selector === selector(el)
+    )
+      continue;
+    if (cs(el).textAlign === "center" || /center|space/.test(cs(el).justifyContent)) continue;
+    const rects = deepText(el);
+    const left = Math.min(...rects.map((q) => q.left)) - r.left;
+    if (rects.length && left > -1 && left < 6)
+      add("tight-text", "warning", el, `its words start ${r1(Math.max(0, left))}px from its left edge: 8 reads calmer`);
   }
   for (const el of all) {
     if (el.tagName !== "SELECT" || el.multiple || el.size > 1) continue;
@@ -491,6 +587,152 @@ export function probe({ phone = false } = {}) {
     for (const el of all)
       if (el.tagName === "SELECT" && !el.multiple && el.size <= 1 && cs(el).appearance !== "base-select")
         add("system-list", "error", el, "opens the system's own list: draw the list too, with the shared menu's look");
+      else if (el.matches("input[type=date], input[type=datetime-local], input[type=month], input[type=week]"))
+        add(
+          "system-list",
+          "error",
+          el,
+          "opens the browser's own calendar: draw the calendar too, with the shared look",
+        );
+
+  // a day you can only step through: fine for tomorrow, no way to reach the 3rd of next month
+  const STEP = /^(previous|prev|next|earlier|later)\b.*\b(day|week|month|date)|^(ngày|tuần|tháng) (trước|sau|kế)/i;
+  const OPENS =
+    /calendar|date picker|(choose|pick|select|change|go to|jump to)\b.*\b(day|date|week|month)|chọn (ngày|tuần|tháng)|lịch/i;
+  const DATED = /\b\d{1,2}\b.*\b[a-zà-ỹ]{3,}|\b[a-zà-ỹ]{3,}\b.*\b\d{1,2}\b|\d{1,2}[/.-]\d{1,2}/i;
+  const steppers = controls.filter((el) => STEP.test(label(el)));
+  for (const el of steppers.length > 1 ? steppers.slice(0, 1) : []) {
+    let group = el.parentElement;
+    while (group.parentElement && group.parentElement !== document.body && !steppers.every((s) => group.contains(s)))
+      group = group.parentElement;
+    group = group.parentElement ?? group;
+    const picker = controls.some(
+      (c) =>
+        group.contains(c) &&
+        !steppers.includes(c) &&
+        (OPENS.test(label(c)) || (c.hasAttribute("aria-haspopup") && DATED.test(label(c)))),
+    );
+    // the arrows of an open calendar: the days are right there
+    const days = [...group.querySelectorAll("button, td, [role=gridcell]")].filter((d) => /^\d{1,2}$/.test(words(d)));
+    if (!picker && days.length < 20)
+      add(
+        "no-date-picker",
+        /month|tháng/i.test(label(el)) ? "warning" : "error",
+        el,
+        "the date only moves one step at a time: let it open a calendar to pick from",
+      );
+  }
+
+  // ---- the shell --------------------------------------------------------------------------------------------------
+  // a sidebar as tall as the screen takes its width from the work all day, so people can fold it
+  if (!phone && W >= 1200)
+    for (const el of all) {
+      const r = el.getBoundingClientRect();
+      if (!el.matches("aside, nav, [class*=sidebar], [class*=side-nav]")) continue;
+      if (r.left > 8 || r.width < 160 || r.width > 340 || r.height < innerHeight * 0.75) continue;
+      const items = all.filter((k) => el.contains(k) && k.matches("nav a, nav button, nav [role=link], nav label"));
+      if (!items.length && !el.matches("nav")) continue;
+      const folds = [...document.querySelectorAll("button, [role=button], label, summary")].some(
+        (c) =>
+          visible.has(c) &&
+          (/\b(collapse|expand|fold|sidebar|side bar)\b|thu gọn|mở rộng|thanh bên/i.test(
+            `${label(c)} ${c.title ?? ""}`,
+          ) ||
+            (el.id && c.getAttribute("aria-controls") === el.id)),
+      );
+      if (!folds)
+        add("sidebar-fixed", "warning", el, `the ${Math.round(r.width)}px sidebar can't be folded to its icons`);
+      break;
+    }
+
+  // ---- tables -----------------------------------------------------------------------------------------------------
+  // the room left over goes to every column, not to one: a hole in the middle breaks the row the eye follows
+  if (!phone)
+    for (const table of all) {
+      if (table.tagName !== "TABLE" || !visible.has(table)) continue;
+      const heads = [...(table.tHead?.rows[0]?.cells ?? [])];
+      const rows = [...table.querySelectorAll("tbody tr")]
+        .filter((r) => r.cells.length === heads.length && visible.has(r))
+        .slice(0, 40);
+      if (heads.length < 4 || rows.length < 3) continue;
+      const cols = heads.map((h, c) => {
+        const inks = [h, ...rows.map((r) => r.cells[c])]
+          .filter((cell) => cell.innerText.trim() || cell.querySelector("svg, img, input"))
+          .map((cell) => {
+            // the content, not the cell's own ground
+            const parts = [...textRects(cell), ...kids(cell).map(ink)].filter((q) => q.width > 0);
+            return parts.length
+              ? { left: Math.min(...parts.map((q) => q.left)), right: Math.max(...parts.map((q) => q.right)) }
+              : null;
+          })
+          .filter(Boolean);
+        return inks.length
+          ? { h, left: Math.min(...inks.map((q) => q.left)), right: Math.max(...inks.map((q) => q.right)) }
+          : null;
+      });
+      const drawn = cols.filter(Boolean);
+      const gaps = drawn.slice(1).map((c, i) => ({ after: drawn[i], px: c.left - drawn[i].right }));
+      if (gaps.length < 3) continue;
+      const sorted = gaps.map((g) => g.px).sort((x, y) => x - y);
+      const widest = gaps.reduce((x, y) => (y.px > x.px ? y : x));
+      const usual = Math.max(sorted[Math.floor((sorted.length - 1) / 2)], 12);
+      if (widest.px > 140 && widest.px > usual * 4)
+        add(
+          "uneven-columns",
+          "error",
+          widest.after.h,
+          `${Math.round(widest.px)}px of nothing after this column, about ${Math.round(usual)}px after the others: share the spare width between the columns`,
+        );
+    }
+
+  // a title stands over its own column: figures on the right have theirs on the right too, to the pixel. An arrow
+  // that is drawn beside it counts, one that only keeps its place while hidden doesn't
+  if (!phone)
+    for (const table of all) {
+      if (table.tagName !== "TABLE" || !visible.has(table)) continue;
+      const heads = [...(table.tHead?.rows[0]?.cells ?? [])];
+      const rows = [...table.querySelectorAll("tbody tr")]
+        .filter((r) => r.cells.length === heads.length && visible.has(r))
+        .slice(0, 40);
+      if (rows.length < 3) continue;
+      const ends = (cell) => {
+        const q = [cell, ...cell.querySelectorAll("*")].flatMap((n) => [...textRects(n)]).filter((t) => t.width > 0);
+        return q.length ? { left: Math.min(...q.map((t) => t.left)), right: Math.max(...q.map((t) => t.right)) } : null;
+      };
+      const spread = (list) => Math.max(...list) - Math.min(...list);
+      heads.forEach((h, c) => {
+        const cells = rows.map((r) => ends(r.cells[c])).filter(Boolean);
+        const own = ends(h);
+        const figures = rows.filter((r) => /^[^\p{L}]*\d/u.test(r.cells[c].innerText.trim()));
+        if (!own || cells.length < 3 || figures.length < cells.length * 0.6) return;
+        if (spread(cells.map((q) => q.right)) > 2 || spread(cells.map((q) => q.left)) < 4) return;
+        const drawn = [...h.querySelectorAll("svg")].filter((g) =>
+          g.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+        );
+        const right = Math.max(own.right, ...drawn.map((g) => g.getBoundingClientRect().right));
+        const off = cells[0].right - right;
+        if (Math.abs(off) > 4)
+          add(
+            "title-off-column",
+            "error",
+            h,
+            `its figures end ${Math.round(Math.abs(off))}px ${off > 0 ? "to the right of" : "before"} it: a title ends where its figures end`,
+          );
+      });
+      const first = rows.map((r) => ends(r.cells[0])).filter(Boolean);
+      let card = table.parentElement;
+      while (card && card !== document.body && !px(cs(card).borderTopLeftRadius)) card = card.parentElement;
+      if (card && card !== document.body && first.length >= 3 && innerWidth >= 1024) {
+        const room = Math.min(...first.map((q) => q.left)) - card.getBoundingClientRect().left;
+        if (room >= 0 && room < 16)
+          add(
+            "tight-table",
+            "warning",
+            table,
+            `its first column starts ${Math.round(room)}px from the card's edge: 20 reads calmer`,
+          );
+      }
+    }
 
   const pen = document.createElement("canvas").getContext("2d");
   for (const el of all) {
@@ -513,7 +755,9 @@ export function probe({ phone = false } = {}) {
   }
   for (const [, group] of rowsOf) {
     const mid = (el) => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
+    const bars = barsIn(group);
     for (const el of group) {
+      if (bars.has(el)) continue;
       const beside = group.filter((k) => k !== el && Math.abs(mid(k) - mid(el)) < 6 && boxed(k) && !iconOnly(k));
       if (!boxed(el) || iconOnly(el) || !beside.length) continue;
       const h = el.getBoundingClientRect().height;
@@ -744,10 +988,29 @@ export function probe({ phone = false } = {}) {
     b: top.b * top.a + under.b * (1 - top.a),
     a: 1,
   });
+  /** A piece drawn under the children of `e` by its ::before or ::after (a marker that slides to the chosen tab), where it lies behind `el`. */
+  const pieces = (e, el) => {
+    if (cs(e).position === "static") return [];
+    const [t, o] = [el.getBoundingClientRect(), e.getBoundingClientRect()];
+    return ["::before", "::after"].flatMap((which) => {
+      const p = getComputedStyle(e, which);
+      const fill = rgba(p.backgroundColor);
+      if (p.content === "none" || p.position !== "absolute" || !(Number(p.zIndex) < 0) || !fill?.a) return [];
+      if (p.transform !== "none" || p.backgroundImage !== "none" || Number(p.opacity) < 1) return [];
+      const x = o.left + e.clientLeft - e.scrollLeft + px(p.left);
+      const y = o.top + e.clientTop - e.scrollTop + px(p.top);
+      const inside =
+        t.left >= x - 1 && t.right <= x + px(p.width) + 1 && t.top >= y - 1 && t.bottom <= y + px(p.height) + 1;
+      return inside ? [fill] : [];
+    });
+  };
   const ground = (el) => {
     const layers = [];
     for (let e = el; e; e = e.parentElement) {
       const c = cs(e);
+      const under = pieces(e, el);
+      layers.push(...under);
+      if (under.some((p) => p.a === 1)) break;
       if (c.backgroundImage !== "none" || Number(c.opacity) < 1 || c.mixBlendMode !== "normal") return null; // judged by eye
       const b = rgba(c.backgroundColor);
       if (b?.a) layers.push(b);
@@ -772,6 +1035,134 @@ export function probe({ phone = false } = {}) {
         add("invisible-text", "warning", el, "its text has the colour of what is behind it");
     } else if (ratio < (large ? 3 : 4.5) - 0.005)
       add("contrast", "error", el, `text contrast ${ratio.toFixed(2)}:1, needs ${large ? 3 : 4.5}:1`);
+  }
+  // ---- a first screen that is only words in rows (craft/app.md, "Show it as what it is") --------------------------
+  if (!phone && W >= 1280) {
+    const first = (el) => {
+      const r = el.getBoundingClientRect();
+      return r.top + scrollY < innerHeight && r.bottom + scrollY > 0;
+    };
+    const kind = (el) => `${el.tagName}.${el.classList[0] ?? ""}`;
+    const inRow = new Set();
+    for (const el of all) {
+      const kids = [...el.children].filter((k) => visible.has(k) && first(k));
+      const same = kids.filter((k) => {
+        const r = k.getBoundingClientRect();
+        return kind(k) === kind(kids[0]) && r.width >= 240 && r.height <= 110;
+      });
+      const stacked = same.length >= 4 && new Set(same.map((k) => Math.round(k.getBoundingClientRect().top))).size >= 4;
+      if (stacked) for (const k of same) inRow.add(k);
+    }
+    let [words, rows] = [0, 0];
+    for (const el of all) {
+      if (!first(el)) continue;
+      const text = [...el.childNodes].map((n) => (n.nodeType === 3 ? n.data : "")).join(" ");
+      const n = text.split(/\s+/).filter(Boolean).length;
+      words += n;
+      for (let e = el; n && e; e = e.parentElement)
+        if (inRow.has(e)) {
+          rows += n;
+          break;
+        }
+    }
+    const drawn = [...document.querySelectorAll("svg, canvas, img, picture, video")].some((el) => {
+      const r = el.getBoundingClientRect();
+      return seen(el) && first(el) && !el.closest(".pv-bar, [data-mockup-note]") && r.width >= 120 && r.height >= 80;
+    });
+    if (words >= 150 && rows / words >= 0.5 && !drawn)
+      add(
+        "only-rows",
+        "warning",
+        document.body,
+        `${Math.round((100 * rows) / words)}% of the first screen's words sit in rows and nothing is drawn: is a table the best answer to each question here?`,
+      );
+  }
+  // a chart, map or calendar that could use the empty foot of the window, or a card stretched around nothing to fill it
+  if (W >= 1200 && scrollY === 0) {
+    const H = innerHeight;
+    const over = document.querySelector(".pv-bar")?.getBoundingClientRect().height ?? 0;
+    const scrolls =
+      doc.scrollHeight > H + over + 2 ||
+      all.some(
+        (el) =>
+          /auto|scroll/.test(cs(el).overflowY) && el.clientHeight > H * 0.5 && el.scrollHeight > el.clientHeight + 2,
+      );
+    const menus = all.filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.left < W * 0.05 && r.width < W * 0.35 && r.height > H * 0.75;
+    });
+    const page = all.filter(
+      (el) => !menus.some((m) => m.contains(el)) && !el.closest("dialog, [role=dialog]") && cs(el).position !== "fixed",
+    );
+    const big = page.filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width >= 160 && r.height >= 90 && r.height < H * 0.92 && boxed(el) && !el.matches("svg, img, canvas");
+    });
+    const cards = big.filter((el) => !big.some((k) => k !== el && el.contains(k)));
+    const beside = cards.some((x) =>
+      cards.some((y) => {
+        const [p, q] = [x.getBoundingClientRect(), y.getBoundingClientRect()];
+        return x !== y && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 40;
+      }),
+    );
+    const pictures = [...document.querySelectorAll("svg, canvas, img, picture")].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return seen(el) && !el.closest(".pv-bar, [data-mockup-note]") && r.width >= 120 && r.height >= 80;
+    });
+    const holds = (el) => {
+      const own = [el, ...el.querySelectorAll("*")].filter((k) => visible.has(k));
+      return [
+        ...own.flatMap(textRects),
+        ...own
+          .filter((k) => k.matches("input, select, textarea, button, img, canvas"))
+          .map((k) => k.getBoundingClientRect()),
+        ...own.filter((k) => !k.childElementCount && filled(k)).map((k) => k.getBoundingClientRect()),
+        ...[...el.querySelectorAll("svg")].filter(seen).map((k) => k.getBoundingClientRect()),
+      ];
+    };
+    const LIST = "table, ul, ol, [role=list], [role=table], [role=grid]";
+    if (!scrolls && beside) {
+      // pieces that stay the same however much data there is: a drawing, a chart, one large panel that isn't a list
+      const fixed =
+        pictures.length > 0 ||
+        page.some((el) => el.childElementCount >= 4 && barsIn(kids(el)).size >= 4) ||
+        big.some((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width * r.height > W * H * 0.2 && !el.querySelector(LIST);
+        });
+      const ends = [
+        ...cards.map((el) => ({ el, bottom: el.getBoundingClientRect().bottom })),
+        ...page
+          .filter((el) => ownText(el) || el.matches("input, select, textarea, button"))
+          .map((el) => ({ el, bottom: el.getBoundingClientRect().bottom })),
+        ...pictures.map((el) => ({ el, bottom: el.getBoundingClientRect().bottom })),
+      ].sort((x, y) => y.bottom - x.bottom);
+      const free = H - ends[0].bottom;
+      const rows = !!ends[0].el.closest(LIST);
+      // never an error: a form, a list or a few figures end where they end, and filling the foot is worse
+      if (fixed && !rows && free > Math.max(96, H * 0.12))
+        add(
+          "short-page",
+          "warning",
+          ends[0].el,
+          `ends ${Math.round(free)}px above the foot of the window at ${W}×${H}: give the room to a calendar, map or main chart if it reads better taller, else leave it; add nothing to fill it`,
+        );
+    }
+    if (beside)
+      for (const el of cards) {
+        const r = el.getBoundingClientRect();
+        const inside = holds(el);
+        if (!inside.length || el.querySelector("nav, aside, main")) continue; // a small drawing of a whole screen
+        const top = Math.min(...inside.map((q) => q.top)) - r.top;
+        const free = r.bottom - Math.max(...inside.map((q) => q.bottom));
+        if (free > 110 && free > r.height * 0.4 && free > top * 2.5)
+          add(
+            "hollow-card",
+            "warning",
+            el,
+            `${Math.round(free)}px of its ${Math.round(r.height)}px stand empty under its content: let it end with its content, or give the room to a neighbour that reads better taller`,
+          );
+      }
   }
   if (phone)
     for (const el of all.filter((e) => e.matches("button, select, input, [role=button], [role=tab], a.btn, nav a"))) {

@@ -13,14 +13,18 @@ export interface CheckedMockup {
   warnings: number;
   /** Why the check couldn't run (no Chromium…): the version is saved, and the owner is told. */
   unverified?: string;
+  /** What an interactive version's walk had no time for. */
+  notWalked?: string[];
 }
 
 interface Report {
   tool?: unknown;
   files?: unknown;
   interactive?: unknown;
+  quick?: unknown;
   failed?: unknown;
   findings?: unknown;
+  walked?: unknown;
 }
 
 const MAX_REPORT = 5 * 1024 * 1024;
@@ -48,6 +52,7 @@ export async function readCheck(file: string, interactive: boolean): Promise<Che
     if (!now || sha256(now) !== digest) return { problem: `${name} changed after it was checked` };
   }
   if (typeof report.failed === "string") return { accepted: [], warnings: 0, unverified: str(report.failed, 300) };
+  if (report.quick === true) return { problem: "it only had a quick check, where nothing is pressed" };
   if ((report.interactive === true) !== interactive)
     return {
       problem: interactive
@@ -64,7 +69,10 @@ export async function readCheck(file: string, interactive: boolean): Promise<Che
       problem: `${open.length} open error${open.length === 1 ? "" : "s"}: ${first.join("; ")}${open.length > 4 ? "; …" : ""}`,
     };
   }
+  const walked = (report.walked ?? {}) as { complete?: unknown; left?: unknown };
+  const left = Array.isArray(walked.left) ? walked.left.map((n) => str(n, 80)).filter(Boolean) : [];
   return {
+    ...(walked.complete === false ? { notWalked: left } : {}),
     accepted: errors.map((f) => ({ rule: str(f.rule, 40), what: str(f.what, 110), reason: str(f.accepted) })),
     warnings: findings.filter((f) => f.level === "warning").length,
   };
@@ -74,10 +82,20 @@ export async function readCheck(file: string, interactive: boolean): Promise<Che
 export function checkLines(checks: CheckedMockup[]): string[] {
   const n = (i: number) => `version ${i + 1}`;
   const accepted = [...new Set(checks.flatMap((c, i) => c.accepted.map((a) => `${n(i)}, ${a.rule}: ${a.reason}`)))];
+  const partly = checks.flatMap((c, i) =>
+    c.notWalked
+      ? [
+          `${n(i)}: ${c.notWalked.length} left${c.notWalked.length ? `, such as "${c.notWalked.slice(0, 3).join('", "')}"` : ""}`,
+        ]
+      : [],
+  );
   const unverified = checks.flatMap((c, i) => (c.unverified ? [`${n(i)} (${c.unverified})`] : []));
   return [
     unverified.length
       ? `NOT CHECKED, the check couldn't run: ${unverified.join("; ")}. Say so to the user, and look at these versions yourself at every width.`
+      : "",
+    partly.length
+      ? `ONLY PARTLY CHECKED, the time ran out before every control was pressed (${partly.join("; ")}). Run the check again with --minutes, or try those by hand; tell the user what nobody has tried.`
       : "",
     accepted.length ? `Errors left on purpose; tell the user each one: ${accepted.join("; ")}.` : "",
   ].filter(Boolean);

@@ -6,14 +6,21 @@ const ALLOWED = {
   passphrase: ["data-dir", "replace", "stdin"],
   extension: ["data-dir"],
   builder: ["repo", "data-dir"],
+  add: ["dir", "port", "data-dir", "project"],
 };
-const VALUED = new Set(["port", "data-dir", "repo"]);
+const VALUED = new Set(["port", "data-dir", "repo", "dir"]);
+/** Commands that take one plain word besides their options. */
+const NAMED = new Set(["add"]);
 
 export function parseArgs(args, command) {
   const allowed = ALLOWED[command];
   if (!allowed) throw new Error(`Unknown command ${JSON.stringify(command)}. Run pivot-studio help.`);
   const opts = { open: true };
   for (let i = 0; i < args.length; i++) {
+    if (NAMED.has(command) && opts.name === undefined && !args[i].startsWith("-")) {
+      opts.name = args[i];
+      continue;
+    }
     const m = /^--([a-z-]+)(?:=(.*))?$/.exec(args[i]);
     if (!m || !allowed.includes(m[1]))
       throw new Error(`Unknown option ${JSON.stringify(args[i])} for ${command}. Nothing was done.`);

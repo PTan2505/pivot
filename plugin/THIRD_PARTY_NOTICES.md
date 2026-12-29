@@ -1,6 +1,6 @@
 # Third-party notices
 
-PIVOT's craft rules (`skills/design/craft/`) and its reviewer (`agents/reviewer.md`) are written for PIVOT, in its own words. Some of their ideas were learned from the skills below, whose authors share them under open licences. No file of theirs is included. None of these projects endorses PIVOT.
+PIVOT's craft rules (`skills/design/craft/`) and its reviewer (`agents/reviewer.md`) are written for PIVOT, in its own words. Some of their ideas were learned from the skills below, whose authors share them under open licences. No file of theirs is included; the fonts below are. None of these projects endorses PIVOT.
 
 | Source                                                                   | What was learned from it                                                                                                                                        | Version read                | Licence                                          |
 | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------ |
@@ -9,6 +9,10 @@ PIVOT's craft rules (`skills/design/craft/`) and its reviewer (`agents/reviewer.
 | [Emil Kowalski's skills](https://github.com/emilkowalski/skill)          | how buttons, menus and tooltips respond                                                                                                                         | `3ee2f065beba` (2026-12-26) | MIT                                              |
 
 The rules taken from Impeccable were rewritten, shortened and combined with others (a changed work, as the Apache licence asks to be said).
+
+## Fonts
+
+The house styles come with three typefaces, as files in `skills/design/craft/fonts/`: Geist and Geist Mono (The Geist Project Authors), Manrope (The Manrope Project Authors) and Be Vietnam Pro (The Be Vietnam Pro Project Authors). They are under the SIL Open Font License 1.1, not PIVOT's MIT licence: [full text](skills/design/craft/fonts/OFL.txt). They may be used, embedded and passed on with that licence, never sold by themselves.
 
 ## UI UX Pro Max
 

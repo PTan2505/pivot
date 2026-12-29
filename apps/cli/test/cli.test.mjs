@@ -1,6 +1,7 @@
 // The pivot-studio CLI without a built server: options, the launch refusals, the links to native packages, doctor,
 // passphrase and extension. The package itself (npm pack, npx, a real start) is checked by hand; see apps/cli/README.md.
 import { execFile } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -9,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { afterAll, describe, expect, it } from "vitest";
 import { builtVersion, externalsOf, REQUIRED, RUNTIME } from "../build.mjs";
+import { add, safePath } from "../lib/add.mjs";
 import { parseArgs } from "../lib/args.mjs";
 import { BUILDER_FILES, blobSha, setEnvValue, setupBuilder } from "../lib/builder.mjs";
 import { checks } from "../lib/doctor.mjs";
@@ -281,6 +283,103 @@ it("records the install for the design skill's scripts", () => {
     app: "pivot",
     kind: "npm",
     requireFrom: "/r/package.json",
+  });
+});
+
+describe("add", () => {
+  const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
+  const MARK = Buffer.from([0, 1, 2, 255]);
+  const item = (over = {}) => ({
+    id: "i",
+    title: "Ticket card",
+    name: "ticket-card",
+    type: "my_design",
+    files: [
+      { path: "TicketCard.tsx", code: "export {};\r\n" },
+      { path: "styles/card.css", code: ".card {}\n" },
+    ],
+    assets: [{ path: "public/mark.bin", assetId: "m", sha256: sha(MARK) }],
+    packages: [{ name: "react", version: "19.2.0" }],
+    registry: [],
+    steps: ["Load the font"],
+    ...over,
+  });
+  /** PIVOT as `add` sees it. */
+  const pivot =
+    (body, status = 200) =>
+    async (url) => {
+      const p = new URL(url).pathname;
+      if (p === "/api/capabilities") return Response.json({ app: "pivot" });
+      if (p === "/api/assets/m") return new Response(MARK);
+      return Response.json(body, { status });
+    };
+  const run = async (opts, fetchImpl, cwd = dir("project")) => {
+    const lines = [];
+    const code = await add(
+      { name: "ticket-card", dataDir: dir("data"), ...opts },
+      { cwd, env: {}, log: (l) => lines.push(l), fetchImpl },
+    );
+    return { code, out: lines.join("\n"), cwd };
+  };
+
+  it("writes every file byte for byte in a folder of its own, and says what is left to do", async () => {
+    const { cwd, out } = await run({}, pivot(item()));
+    const at = path.join(cwd, "pivot/ticket-card");
+    expect(fs.readFileSync(path.join(at, "TicketCard.tsx"), "utf8")).toBe("export {};\r\n");
+    expect(fs.readFileSync(path.join(at, "public/mark.bin")).equals(MARK)).toBe(true);
+    expect(out).toContain("npm install react@19.2.0");
+    expect(out).toContain("Load the font");
+    // again: nothing to do, nothing changed
+    expect((await run({}, pivot(item()), cwd)).out).toContain("3 already there, unchanged");
+  });
+
+  it("writes nothing when a file there differs", async () => {
+    const cwd = dir("project");
+    fs.mkdirSync(path.join(cwd, "ui/styles"), { recursive: true });
+    fs.writeFileSync(path.join(cwd, "ui/styles/card.css"), "mine");
+    await expect(run({ dir: "ui" }, pivot(item()), cwd)).rejects.toThrow(
+      /Nothing was written.*\n.*ui\/styles\/card\.css/,
+    );
+    expect(fs.existsSync(path.join(cwd, "ui/TicketCard.tsx"))).toBe(false);
+    expect(fs.readFileSync(path.join(cwd, "ui/styles/card.css"), "utf8")).toBe("mine");
+  });
+
+  it("never leaves the project: by a path, by --dir or through a linked folder", async () => {
+    for (const bad of ["../x", "/etc/x", "a/../../x", "a\\b", "C:/x", ".git/config", "", "a//b"])
+      expect(safePath(bad)).toBe(false);
+    await expect(run({}, pivot(item({ files: [{ path: "../x.js", code: "" }] })))).rejects.toThrow(
+      /Nothing was written/,
+    );
+    await expect(run({ dir: "../out" }, pivot(item()))).rejects.toThrow(/inside/);
+    const cwd = dir("project");
+    const away = dir("away");
+    fs.symlinkSync(away, path.join(cwd, "pivot"));
+    await expect(run({}, pivot(item()), cwd)).rejects.toThrow(/outside/);
+    expect(fs.readdirSync(away)).toEqual([]);
+  });
+
+  it("refuses a file that isn't as PIVOT saved it, a name two items share, and a PIVOT that isn't there", async () => {
+    const changed = item({ assets: [{ path: "public/mark.bin", assetId: "m", sha256: sha("other") }] });
+    await expect(run({}, pivot(changed))).rejects.toThrow(/as it was saved/);
+    const two = { error: "2 saved items have that name", matches: [{ id: "one", title: "A", type: "component" }] };
+    await expect(run({}, pivot(two, 409))).rejects.toThrow(/one {2}A \(component\)/);
+    await expect(run({}, async () => new Response("", { status: 500 }))).rejects.toThrow(/isn't running/);
+    await expect(run({ name: undefined }, pivot(item()))).rejects.toThrow(/Which one/);
+  });
+
+  it("with --project writes a project of its own, or says it can't", async () => {
+    const project = [{ path: "package.json", code: "{}\n" }];
+    const { cwd, out } = await run({ project: true }, pivot(item({ project })));
+    expect(fs.readFileSync(path.join(cwd, "ticket-card/package.json"), "utf8")).toBe("{}\n");
+    expect(fs.existsSync(path.join(cwd, "ticket-card/TicketCard.tsx"))).toBe(true);
+    expect(out).toMatch(/cd ticket-card\n {2}npm install\n {2}npm run dev/);
+    await expect(run({ project: true }, pivot(item()))).rejects.toThrow(/can't run by itself yet/);
+  });
+
+  it("takes one name and its options", () => {
+    expect(parseArgs(["ticket-card", "--dir", "src/ui"], "add")).toMatchObject({ name: "ticket-card", dir: "src/ui" });
+    expect(() => parseArgs(["a", "b"], "add")).toThrow(/Unknown option/);
+    expect(() => parseArgs(["a"], "start")).toThrow(/Unknown option/);
   });
 });
 

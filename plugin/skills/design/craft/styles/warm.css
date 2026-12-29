@@ -1,0 +1,224 @@
+/* Warm: cream ground, a brown rail of large tiles, softly tinted cards, chunky controls. It opens with what needs
+   doing and for whom, not with figures. Loaded after ../house.css, which holds the parts and the motion. */
+:root,
+[data-theme="light"] {
+  --ground: #f6efe1;
+  --panel: #f6efe1; /* no sheet: the cards stand on the ground */
+  --tint: #fbf6ec;
+  --card: #fffdf8;
+  --raised: #fffdf8;
+  --sunken: #ece2d0;
+  --hover: #f8f1e4;
+  --wash: rgb(70 40 20 / 0.08);
+  --ink: #2b1d14;
+  --ink-2: #6b5646;
+  --line: rgb(70 40 20 / 0.12);
+  --edge: #94806c;
+  --solid-over: var(--ink);
+  --solid: #b3500f; /* the primary action is the warm colour itself, and focus with it */
+  --on-solid: #fffaf2;
+  --accent: #b3500f;
+  --bad: #a3123a; /* toward rose, so a danger never looks like the primary action */
+  --bad-bg: #fbe0e5;
+  --rail: #40281c;
+  --on-rail: #f3e4d0;
+  --tone-1: #f7ddc4; /* four soft grounds: a category or a person, never a state */
+  --tone-2: #dde7cf;
+  --tone-3: #d5e3ea;
+  --tone-4: #e7deee;
+  --lift: 0 1px 2px rgb(70 40 20 / 0.05);
+}
+[data-theme="dark"] {
+  --ground: #17110d;
+  --panel: #17110d;
+  --tint: #251c16;
+  --card: #211913;
+  --raised: #46362a;
+  --sunken: #2e231b;
+  --hover: #2c2119;
+  --wash: rgb(255 235 215 / 0.09);
+  --ink: #f8eee1;
+  --ink-2: #bda894;
+  --line: rgb(255 235 215 / 0.1);
+  --edge: #88735f;
+  --solid-over: var(--ink);
+  --solid: #f2a35e;
+  --on-solid: #2b1308;
+  --accent: #f2a35e;
+  --bad: #ff93a5;
+  --bad-bg: #471b28;
+  --rail: #261b14;
+  --on-rail: #e6d3bd;
+  --tone-1: #4a3220;
+  --tone-2: #323d29;
+  --tone-3: #293a43;
+  --tone-4: #3c3246;
+  --lift: 0 0 0 0 transparent;
+}
+:root {
+  --font: "Manrope", "Nunito Sans", system-ui, sans-serif;
+  --r-panel: 0px;
+  --r-card: 22px;
+  --r-field: 14px;
+  --r-item: 16px;
+  --r-press: 14px;
+  --ctl: 44px;
+  --gap: 16px;
+}
+.app {
+  font-size: 15px;
+}
+.app h1 {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.app h2 {
+  font-size: 17px;
+  letter-spacing: -0.015em;
+}
+.label {
+  font-size: 13.5px;
+}
+.figure {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.card {
+  padding: 20px 22px;
+  box-shadow: var(--lift);
+}
+.card.tone-1 {
+  background: var(--tone-1);
+}
+.card.tone-2 {
+  background: var(--tone-2);
+}
+.card.tone-3 {
+  background: var(--tone-3);
+}
+.card.tone-4 {
+  background: var(--tone-4);
+}
+[class*="tone-"] .chip {
+  background: var(--card);
+}
+.seg {
+  padding: 4px;
+}
+.seg button {
+  height: 36px;
+  padding: 0 16px;
+}
+.seg button,
+.seg::before {
+  border-radius: 11px;
+}
+.chip {
+  height: 27px;
+  padding: 0 11px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.btn {
+  font-weight: 600;
+}
+.list,
+.setting {
+  box-shadow: var(--lift);
+}
+.list-bar {
+  padding: 14px 16px;
+}
+.list-foot {
+  padding: 12px 20px;
+}
+.table td {
+  height: 66px;
+  padding: 0 16px;
+}
+.table th {
+  height: 44px;
+  padding: 0 16px;
+  font-size: 13.5px;
+}
+.setting > div {
+  padding: 22px 24px;
+}
+.setting > footer {
+  padding: 12px 24px;
+}
+.float {
+  border-radius: 18px;
+}
+/* a person or a thing, before its name */
+.who-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--tone-1);
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (min-width: 901px) {
+  .app {
+    padding: 14px 0 0 14px;
+  }
+  .side {
+    width: 104px;
+    height: calc(100vh - 28px);
+    padding: 12px 10px;
+    border-radius: 24px;
+    background: var(--rail);
+    color: var(--on-rail);
+  }
+  .places {
+    gap: 6px;
+  }
+  .nav {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    height: 70px;
+    padding: 0 4px;
+    color: var(--on-rail);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .nav:hover {
+    background: rgb(255 235 215 / 0.12);
+    color: var(--on-rail);
+  }
+  .nav[aria-current] {
+    color: var(--ink);
+  }
+  .nav svg {
+    width: 22px;
+    height: 22px;
+  }
+  .nav .count {
+    position: absolute;
+    top: 7px;
+    right: 12px;
+    min-width: 20px;
+    margin: 0;
+    border-radius: 7px;
+    background: var(--solid);
+    color: var(--on-solid);
+    font-size: 12px;
+    line-height: 20px;
+  }
+  .side .group {
+    display: none;
+  }
+  .sheet {
+    padding: 14px 28px 32px;
+    box-shadow: none;
+  }
+}

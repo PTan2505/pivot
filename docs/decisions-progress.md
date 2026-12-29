@@ -10,7 +10,130 @@ Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 - **Fault:** the app told people who run `npx pivot-studio` to use a checkout's commands. The worst was in the approval dialog, `pnpm owner:passphrase`: without it nobody can approve in PIVOT. Settings, the skill dialog, capture errors and the extension had others.
 - **Fix:** `packages/core/src/install-commands.ts` gives the commands of the install PIVOT runs from, with `--data-dir` when the folder isn't the default. The plugin's and marketplace's descriptions name every skill.
 - Not covered: a whole design session run by Claude in that empty home, and Linux or Windows by hand (GitHub runs the tests on Linux).
-- `pivot-studio` 0.12.4, plugin 0.16.1. SPEC §20 updated. No migration.
+- `pivot-studio` 0.14.1, plugin 0.22.1 (brought up to date with `dev` on 2026-12-29). SPEC §20 updated. No migration.
+
+## A saved design is a project that runs, and shared parts are stored once (2026-12-29)
+
+- Status: Built on `feat/standalone-designs`. pivot-studio 0.14.0, plugin 0.22.0.
+- **The owner's question:** are the saved designs built on their own, and is what someone copies enough to build? Mostly not. Of twelve, one built as it was copied; four consoles opened as finished pages but had no code that builds; the others asked for files of the project they came from, and nothing said so.
+- **Approved:** each design taken along is a small project that runs after `npm install`; PIVOT tries that build when a design is saved and names what is missing; the sample consoles become React with plain CSS, one project each without a bar to switch between them; what they share is stored once and goes along in every copy.
+- **Built:** `standalone.ts` (what is missing, and the project around a design), `add --project`, the project files in the zip, the page's **Alone**, **Built with** and **Used by**, and the `kit` kind. The four designs taken out of other projects stay as they are and say what they need.
+- **The mockup check** took the highlighted bar of a chart for a box out of line: a bar in another colour on the same line is a bar now.
+- SPEC §22 and §25, DESIGN.md and `build.md` updated. No migration.
+- **The full-height rule, changed with the owner's yes.** They asked whether it made sense after seeing the consoles again. It was right for a calendar and a map, and wrong as a gate: to pass it, hourly bars nobody understood went into cards, and sliders were pulled apart. Now the frame runs to the foot of the window and the content ends where it ends; height goes to what reads better taller; nothing is added to fill a hole; every chart answers a question and shows its values; `short-page` only mentions it. SPEC #52, `craft/app.md` and the reviewer updated.
+
+## Taking a design along: copy, look, add (2026-12-28)
+
+- Status: Built on `feat/copy-options-and-full-view`: steps 1 and 2 of the proposal the owner approved. pivot-studio 0.13.0, plugin 0.21.0.
+- **The owner's request:** designs written so that people on any stack can use them; the copy options 21st offers, for a design as well as a component; full pages that are responsive, with a full-screen, interactive view.
+- **Format:** React with plain CSS, and the look in custom properties. CSS goes into any project as it is; Tailwind classes only into one that has Tailwind. PIVOT makes the Tailwind names from the tokens, so nothing is lost for those who use it.
+- **Built:** the Copy code menu, `GET /api/add` and `pivot-studio add`, three widths and Full screen, the preview's tools moved off the preview, and `checkedPage` on `save_my_design`.
+- **Tried** on a scratch PIVOT with a console, a 21st component and a small piece, with a mouse, the keyboard and a phone's screen: every copy read back from the clipboard, the command run in an empty project. An iframe of the design used to have PIVOT's buttons over its own top-right corner.
+- **Not done yet** (step 3, waits for the owner): the four sample consoles are still HTML and JavaScript, and one of them leaves the foot of its first page empty.
+- SPEC §25 is new; §8, §20, §21, §22 and DESIGN.md updated. No migration.
+
+## A page of fixed pieces fills the window (2026-12-28)
+
+- Status: Built on `feat/fixed-pages-fill-the-window`. Plugin 0.20.1.
+- **The owner's rule:** a page whose layout is fixed, such as a dashboard that shows set figures and doesn't grow with its data, shares out the full height. They had said it once of a sample dashboard; the skill then got one sentence, for dashboards only, that nothing measured, and the next trials left the foot of the window empty again.
+- **Now:** `craft/app.md` says it for every page of fixed pieces, the reviewer looks for it, and the check measures it: `short-page` (an error when more than 12% of the window stands empty under the last piece; a warning when a list ends the page) and `hollow-card` (a card more than 40% empty at its foot, so that stretching isn't the way out).
+- Tried on 90 past mockups at 1800x1000 and 1440x900: nine of them end early, among them two pages of a console from the last trials and one of our own samples; the dashboard the owner had us correct passes, also at 1920x1300.
+- npm: no release. SPEC #52 updated.
+
+## Four trials on real projects (2026-12-28)
+
+- Status: Built on `fix/skill-after-real-projects`. Plugin 0.20.0.
+- **The trials:** copies of three real projects, with and without references, with and without a design system. A person answered as an ordinary user who doesn't know code, gave one round of feedback, and approved nothing. Criteria and the user's answers were written before the runs.
+- **What held:** the right skill was picked from plain words in all four; each run read the project's rules and kept those that were tried; the look came from the trade when there was no reference; an existing design system won over a reference in other colours, and the agent said why. Finish faults found by hand: 2, 2, 1 and 0. Each case ran once, and the person who played the user also judged.
+- **Questions:** five to eight at the start, always one about `pivot:console`, once one about CSS or GSAP. Now at most four, once, in the user's words; the rest is decided and said in one line.
+- **What the check missed:** the mark behind a tab standing 288px from the chosen one (`marker-off`), and words on the edge of a schedule's block (`tight-text`). The first was on a page the check never really opened: it set the page bar's radio without pressing it, so a page drawn by a script stayed on the page before. It is pressed now.
+- **The mockup's own bar** pushed side menus 36px down, so their foot was cut in two of the four (`foot-cut`). The bar has one height, `--pv-bar`, and the skill says to leave it room.
+- **Time:** 60 and 68 minutes for the two consoles of four pages, the wait for answers included. Much of it went into walking the whole console again after each small fix, up to three minutes a time. `--quick` measures the same three consoles in 6 to 11 seconds; the whole walk is for before the reviewer and for the end.
+- Tried on 70 past mockups: the three rules speak on 15 of them; the ones looked at are real, a few of them slight.
+- Not tried yet: a new design session with these rules. npm: no release. SPEC #28, #44, #52 and §23 updated.
+
+## Fix: the WebRTC test that failed on a busy machine, and a reset that could end a script (2026-12-27)
+
+- Status: Done on `fix/webrtc-backstop-flake`.
+- **The failure:** the init script that removes the WebRTC constructors, measured alone on full Chromium, let packets out of a sandboxed frame inside a sandboxed `srcdoc` frame. Reproduced under load: 11 of 28 rounds at load 17 to 19. Nothing got past the switches, or both guards together (what `runPlan` uses): 0 packets from any vector at load 25, including rounds where the init script had missed the frame.
+- **Why:** it is a race the script can't win. Full Chromium runs a sandboxed frame in its own process, and attaches a `srcdoc` one without pausing it (`waitingForDebugger: false` in the protocol log), though Playwright asks for every frame to be paused. Its content, and any frame inside it, may run before the script arrives. A frame with a URL is paused: nested in one of those, the script held in 28 of 28 rounds.
+- **Not made reliable, on purpose.** Turning off the separate process (`IsolateSandboxedIframes`) works (24 of 24), but the preview window shares these launch options, and a mockup would then run in the same process as the window's controls. A CSP `webrtc 'block'` has no effect in either binary.
+- **What the test asserts now:** on full Chromium, the init script alone is no longer held to zero on that one vector (the plain `srcdoc` frame was already excepted). A new vector, a sandboxed frame inside one with a URL, keeps it tested on nested frames. The switches alone and both guards together are still held to zero on every vector, and the headless shell on all of them.
+- **The unhandled `read ECONNRESET`** was a bug in the gate, not in the test: a `CONNECT` socket had no error listener while the gate decided, nor after a refusal. Full Chromium's own background requests are refused there, and when the browser closes while the machine is slow, the refusal is written to a closed connection and comes back as a reset. It would have ended `motion-qa`, `mockup-check` or `preview`. With the event loop stalled on purpose, closing real browsers raised it 4 times in 44 launches before the fix and never in 51 after. A client that leaves while the gate decides, by a reset or a plain close, is now connected nowhere. A new test covers 24 ways to leave, without a browser.
+- **Three sessions had fixed parts of this side by side.** This branch holds the best of each: the 24 cases from `fix/qa-gate-socket-error`, and from `fix/webrtc-guard-test` five more measurements of both guards on the two frames where only the switches hold.
+- Files changed: `plugin/skills/design/scripts/motion-qa.mjs`, `motion.md`, `motion-qa.test.mjs`, SPEC (motion QA). Plugin 0.19.2; npm: `pivot-studio` 0.12.4, since the package includes `motion-qa.mjs`.
+- Checks run and results: the WebRTC test passes on both binaries in 3 of 3 runs at load 20 to 25, where it failed in 2 of 3 before. `pnpm check` and `pnpm plugin:validate` pass.
+
+## The mockup check reaches the whole console (2026-12-28)
+
+- Status: Built on `fix/check-walk-speed`. Plugin 0.19.1.
+- **The complaint,** from the agents of the last trials: a console of four screens wasn't walked through in three minutes, and a ticking clock made every screen look new.
+- **Now:** up to four pages walk side by side, sharing one list; a screen with no new control in it isn't visited again; the kinds pressed least go first; what changes while nobody touches the page is left out of the comparison.
+- **Measured on six consoles:** in one minute 168 to 278 presses instead of 94 to 107 on the four that were run both ways, with every kind of fault the old walk found still found. Five of the six leave nothing new untried in about a minute (on two of them 31 and 116 more of kinds that had opened nothing new were left), the largest in two (460 presses; before, three minutes left 90 controls untried).
+- **False alarms fixed:** the bars of a chart as `mixed-height` or `off-line`; a control the page had put the focus in as `no-focus`; a skip link above a scrolled page; a chosen marker on a map; a busy button that does nothing; `only-rows` said of any list, now only of the first screen.
+- npm: no release. SPEC #52 updated.
+
+## Blind, without the skill was better (2026-12-28)
+
+- Status: Rules rewritten on `fix/skill-after-swim-trial` (plugin 0.19.0). The second blind round is judged: the skill's version won both pairs.
+- **The test:** two fresh agents, the same page of text from a lift-maintenance firm, one with the skill and one with nothing. The files were shuffled and stripped of what gives a side away. An agent that didn't know the sides judged them against twelve criteria written before the runs, and the owner chose without knowing either.
+- **The result:** the owner chose the one **without** the skill, for looks and for daily use: more colour, more kinds of component; the other was all data and might bewilder. The judge chose the same, about 75% sure. On the criteria the skill's version was slightly ahead (10 met against 9). It took 35 minutes against 28.
+- **Why, measured:** both first screens hold the same number of words (409 and 413). In the skill's version 0.8% of the pixels had colour, against 10.4%, and about 70% of the words sat in rows with nothing drawn. Its three looks were one arrangement in three dressings.
+- **The rules asked for exactly that:** "the same content in every version", "each version is another of the house styles", "little colour, on purpose", a long section on tables and none on anything else.
+- **Now:** `craft/look.md` starts from the trade (what leads, the questions people ask, what the trade already looks at, where the colour comes from) and the house styles come after, as parts to build with; versions differ in idea, lead, main picture and arrangement. `craft/app.md` has "Show it as what it is": for each question, the form that answers it, a table being one of nine. The check says when a first screen is only words in rows (`only-rows`, a warning): it speaks on all three looks of that trial and on neither the version the owner chose nor the swim school's.
+- **Shorter:** build and QA moved out of the main file into `plugin/skills/design/build.md`, read after the approval. What every session reads went from about 12,000 words to 9,800.
+- **From here on,** a change to the design rules is judged blind against no skill, not by whether its result passes our own check.
+- **The second round, with the new rules:** two pairs, the same lift firm again and a regional blood bank the rules had never seen. The owner chose the skill's version in both, without knowing the sides: easier on the eye on every page of the blood bank; type, colour and tables on the lifts.
+- **What that doesn't prove:** two pairs, one judge. All four agents could see the owner's comments on the first round, so the side without the skill knew their taste too; a clean run needs a session of its own. Nobody checked the second round against the criteria. The skill's runs took about 40 and 43 minutes against 26 and 25, partly for the look round.
+- **Still open, from the agents' reports:** the check's walk doesn't finish a console of four screens in three minutes, a ticking clock makes every screen look new to it, and it calls data bars `mixed-height`.
+- **Not fair in that round:** the prompt for the side without the skill said the result would be judged on its looks; the other prompt didn't. In the second round both say it.
+- npm: no release. SPEC #52, #53 and #54 updated.
+
+## A console from business rules alone, and four corrections (2026-12-28)
+
+- Status: Built on `fix/skill-after-swim-trial`. Plugin 0.19.0.
+- **Trial:** can the released skill (0.18.0) make a good console when there is nothing but the business? A swim school, one page of text: who works there, limits, waiting list, payments. No references, no brand, no sample console to look at. 24 minutes, about 365,000 tokens, nothing touched by hand before judging.
+- **Held:** three clearly different looks, a detail of the trade's own (places in a group drawn as floats on a lane rope), and every rule that was tried by clicking: group limits, the 24-hour offer, one catch-up in the same level, certificates, no check-in while unpaid, no income at the desk.
+- **Failed:** four things the client's text implies have no control (reporting sickness, moving a lesson, moving up a level, the owner's view); a rule with two readings was settled without asking; all three looks shared one typeface.
+- **Typefaces:** the skill forbade Geist as a default while `house.css` defaulted to it, and no font came with it. Each style now brings its own open face, and `scripts/house-style.mjs` writes a style as one sheet with the face inside, Vietnamese included. They are under the SIL Open Font License, kept beside them.
+- **Hover:** a primary button in a brand colour was mixed with the page's cream under the pointer, and its text fell from 4.96:1 to 3.97:1 in Warm. It now goes toward the ink (`--solid-over`). The check reads contrast under the pointer too (`hover-contrast`), and a test holds every style to it.
+- **Every line of the request lands somewhere:** the brief lists its tasks, rules and roles with the control that does each, or says it is left out; the reviewer starts there.
+- **The walk said nothing when it ran out of time.** On this console it pressed 105 controls and never reached 78. It now says `NOT FINISHED` with their names, takes `--minutes`, and the save repeats it.
+- npm: no release. SPEC #52 and #53 updated.
+
+## A house style for app screens (2026-12-28)
+
+- Status: Built on `feat/house-style`. Plugin 0.18.0.
+- **The same console again, with 0.17.0:** the look round ran as written: three clearly different looks on one screen, each with a sheet of the parts, four references from the library and none from the web, eight findings by the reviewer, all fixed. The round took about 18 minutes of work and 94,000 output tokens. The full screens, folding and calendar were not drawn yet, so those rules are still unproven.
+- **The owner's verdict:** good and consistent, but each look is a different taste. They asked for a skill that designs the way they like, and sent eight dashboards and sidebars. This replaces the earlier answer (2026-12-27) that the skills shouldn't follow the owner's taste.
+- **What the eight have in common:** hardly any colour, three grounds, large light figures with a small change chip, pills for what is pressed, one card or chart that leads, hatched bars with one solid, an icon rail or a quiet sidebar with a raised current item, light and dark as equals.
+- **Then they picked, from 22 more:** the motion of nine live components, the look and layout of two app screens, the layout of a third. That changed the first draft: smaller type and radii, hairlines on cards, a black sidebar as a second face, a list as one card with its filters in the head, settings as cards with their own Save. The turned-over lead card and the hatched bars are gone.
+- **Motion, measured on the nine:** they set off within a frame or two, cover half the way in 20 to 110 ms and land softly after 130 to 330 ms, some with a slight give. `house.css` has these times (140, 260, 380 ms) and curves; `craft/motion.md` now lets a filter's rows close up and a chart bend to a new period.
+- **Now:** `craft/house.md` says it and `craft/house.css` holds it, written for PIVOT and copied from none of them. An interactive sample console (overview, list, settings, dialog, in three faces) passes the mockup check. A test keeps both themes on the same roles and every text at 4.5:1.
+- **The owner on the interactive sample:** beautiful. One change: a focused field had a blue border whatever the primary colour was. Focus now takes the primary action's colour, in `house.css` and as a rule in `craft/core.md`. Looking at it also showed a second line inside the field: `double-focus` only knew inputs that draw their own border, and now also reads a bare input inside a bordered box.
+- **A bigger hole behind it:** the check measured a new screen 80 ms after the press. A page that fades out before the next comes in was measured empty, and the page after it was taken for one already seen, so on such a console only the first page was really checked. It now waits until the screen stands still (half a second at most), reads fields on every screen it opens, and clears its marks from pages that have gone. On the sample it went from 18 presses to 27.
+- **A false alarm fixed on the way:** `mockup-check.mjs` read hover before it had arrived on pages whose reduced-motion rule keeps colours easing with `!important`, which is what `motion.md` asks for, and reported `no-hover`. Its own freeze now wins.
+- **Four styles, not one (the owner, the same day):** they like too many different things for one style. `craft/house.md` now holds Quiet, Big figures (the first draft, from the eight dashboards) and Ruled (from the three sidebars among them). Both kept. Then Warm, for shops and counters: it opens with three jobs and the people waiting, not with figures. One set of parts and one motion, dressed four ways. The sample exists in all four, light and dark, with a page of parts: drop-down, calendar, drawer, dialog, toast. It stays with the owner, not in this repo: MIT would let anyone resell it.
+- **Four sample projects, one per style** (the owner's, kept out of the repository): customer support, a café chain, a stockroom and a clinic. Nine kinds of page each, from an inbox and a drag-and-drop board to a rota, a what-if, a bay map, an order in steps, a day calendar and a bill. All four are drawn from one kit of parts.
+- **What the owner asked for while they were made:** the client's logo at the head of every navigation, and pages under a place in every style, not only Ruled. The place keeps its pages under it in a sidebar and shows them as a menu beside a rail, a bar or a folded sidebar. Both are rules in `craft/house.md`; `house.css` has the parts (`.nest`).
+- **What only use found:** walking every flow with real clicks and keys showed four faults no picture or measurement had: a search that lost the caret after one letter, text areas that couldn't be pressed, a dialog under the drawer that opened it, and a folded sidebar scrolled past its own icons.
+- **The owner on the four projects,** four faults: a table too close to its card's edge, a dashboard that left the rest of a tall window empty, a half-ticked box whose dash sat at its edge, and a page of bills with nothing in its right third. A fifth stood in their picture: titles 18px off their figures, pushed by a hidden sort arrow. `craft/app.md` now has a line for the table's edge and titles, and one for filling the window. The check has `title-off-column` (an error) and `tight-table` (a warning); both speak on the version the owner saw. On 98 past mockups they spoke in two and three.
+- A false `flash` fixed: another page that names some of the same things is a new page, not a list drawn again.
+- Three more false alarms fixed: a drawn drop-down named by its label (`name-differs`), the arrows of an open calendar (`no-date-picker`), and text on a marker drawn by `::before`, which was measured against the bar under it (`contrast`, `invisible-text`).
+- It is a default, not a rule: the user's words, DESIGN.md and the brand win.
+- Not proven yet: no agent has designed with it.
+- npm: no release. SPEC #54 updated.
+
+## The look first, and a shell worth using every day (2026-12-27)
+
+- Status: Built on `feat/console-look-and-shell`. Plugin 0.17.0.
+- **Trial:** a console from an empty project, with the released plugin (0.16.0) and the owner's real PIVOT, from one plain sentence that named no skill. It chose `pivot:console` by itself, asked six questions in two dialogs, proposed nine references, wrote screen contracts, passed its own check, sent the reviewer and saved two directions: 39 minutes, about 165,000 output tokens.
+- **The owner's verdict:** motion and functions fine, the first direction clearer. Five faults: table columns too wide or too tight, no step for the design system and a look that isn't beautiful, a sidebar and top bar without care (no folding, little motion), no date picker.
+- **Why they got through:** the rules said "set widths" and nothing about the spare room; told the agent to propose "one calm direction", so the look was a text draft that came last; said where navigation goes and nothing about its quality; and never mentioned dates.
+- **Now:** `craft/look.md`, a look round before the screens; rules for folding, column widths and dates in `craft/app.md`; the reviewer asks about each. Three measurements: `uneven-columns` and `no-date-picker` are errors, `sidebar-fixed` a warning: it also spoke in 16 past sessions, and a redesign inside an existing shell rarely gets to change it. On 133 past mockups `uneven-columns` spoke in three sessions.
+- **References, the owner's rule:** the trial proposed three marketing pages among five layouts for a console, and found them on the web, since real app screens sit behind a login. The skills now search only the library, keep only the right kind of screen, propose at most six and say when there is none. `propose_references` refuses a marketing page for an app screen unless the user named it. The Reference sources question is gone. The catalogs, the 21st.dev hook and `search_external` still work; the skills no longer start them.
+- Not proven yet: no agent has run the look round, or a design with no references.
+- npm: no release. SPEC #54 updated.
 
 ## Component previews sit in the middle of the view (2026-12-27)
 

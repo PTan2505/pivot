@@ -200,3 +200,40 @@ export async function writeInside(dir: string, files: PlannedWrite[]): Promise<W
   }
   return result;
 }
+
+// ---- a design written to be kept (SPEC §25) ----------------------------------------------------------------------
+
+const REACT = /\.(tsx|jsx)$/i;
+const CSS = /\.css$/i;
+/** Utility classes in a className: a few of the commonest shapes, several in one string. */
+const UTILITIES =
+  /class(?:Name)?=(?:"|\{["`])(?:[^"`}]*\s)?(?:flex|grid|p[xytblr]?-\d|m[xytblr]?-\d|gap-\d|text-(?:sm|lg|xl|\w+-\d00)|bg-\w+-\d00|rounded-\w+)(?:\s[^"`}]*)?["`]/g;
+
+/** What keeps a design from being usable beside any styling set-up: a note for the agent, never a refusal. */
+export function formatNote(files: { path: string; role: string; code: string }[]): string | null {
+  const own = files.filter((f) => f.role === "component" || f.role === "demo");
+  const react = own.some((f) => REACT.test(f.path));
+  const css = files.some((f) => CSS.test(f.path));
+  const tailwind =
+    files.some((f) => CSS.test(f.path) && /@import\s+["']tailwindcss|@tailwind\s/.test(f.code)) ||
+    own.reduce((n, f) => n + (f.code.match(UTILITIES)?.length ?? 0), 0) >= 5;
+  const why = [
+    ...(react ? [] : ["it isn't React (.tsx or .jsx)"]),
+    ...(css ? [] : ["it has no CSS file of its own"]),
+    ...(tailwind ? ["it is styled with Tailwind classes, which a project without Tailwind can't use"] : []),
+  ];
+  return why.length ? why.join("; ") : null;
+}
+
+/**
+ * The time of the newest code file, to tell whether the page that was checked was built before it. A page that is one of
+ * the files is compared by its content instead (the report's own hashes).
+ */
+export async function newestAfter(root: string, paths: string[], page: string): Promise<string | null> {
+  const built = (await fs.stat(page)).mtimeMs;
+  for (const p of paths) {
+    const real = await fs.realpath(path.resolve(root, p));
+    if (real !== page && (await fs.stat(real)).mtimeMs > built + 1000) return p;
+  }
+  return null;
+}

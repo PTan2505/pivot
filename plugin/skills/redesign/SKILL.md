@@ -58,7 +58,7 @@ Pick a **path** and a **risk level**, and say both in one line before doing anyt
 
 If it's unclear which component or page to match ("make it look like the rest of the app"), ask, then take path A.
 
-**Options.** For a Minor or Major redesign, ask the user the `pivot:design` §1 options checkpoint right after this classification, with the same tool, skip and record rules: motion level, screen priority, pages, and specialists always; motion technology when the redesign changes motion; directions only for a Major redesign; reference sources only on path A. Small fixes skip it. The Specialists question offers the stack you choose for this surface (`specialists.md` §0: the roles this risk calls for, each with the best-fitting installed skill, plus one or two alternatives), and the user's choice is recorded with `set_design_stack` once the session is open.
+**Options.** For a Minor or Major redesign, settle the `pivot:design` §1 options checkpoint right after this classification, with the same limit (four questions, once, in the user's words), tool, skip and record rules, and the same split between what you ask and what you decide; motion technology when the redesign changes motion; directions only for a Major redesign. The screens that exist answer most of it: ask what is wrong with today's page before anything about style. Small fixes skip it. Where the Specialists question is asked (not on app screens), it offers the stack you choose for this surface (`specialists.md` §0: the roles this risk calls for, each with the best-fitting installed skill, plus one or two alternatives), and the user's choice is recorded with `set_design_stack` once the session is open.
 
 **Motion.** Add the motion level to the classification line, from `pivot:design`'s [motion.md](../design/motion.md) §2 (`Motion: none | standard | advanced — <reason>`). Changing how anything moves (adding, removing or retiming motion) is an **interaction** change, so it is **Major**, with motion.md's brief block, preview and approval rules. A Minor redesign keeps the existing motion exactly as it is, and its checks confirm that.
 
@@ -97,8 +97,8 @@ These steps differ from `pivot:design`:
   - **One of the owner's saved designs** ("like my ODIN logo hero"): `search_references` with `types: ["my_design"]`, then `get_reference` and `get_reference_images` with `which: "shots"` (`pivot:design` §2 step 0).
 - **Fill gaps only:**
   - PIVOT first, the owner's own designs before the rest: `search_references` with `types: ["my_design"]`, and show a match as "Yours" at gate 1 (`pivot:design` §2 step 0 and §4). Before any general library search, call `list_facets` once per task, as `pivot:design` §2 says, and reuse its result after a resume.
-  - Then `search_external`: free providers only, never paid sources' tools, and web search only when the user asks. For a component, 21st.dev's search follows `pivot:design` §2 (look only, no code before the user's pick), and each picked one's original is saved as its §4 says.
-  - Keep 2–4 references in all.
+  - Then stop: the library is the only place you search, and only for the right kind of screen (`pivot:design` §2). When it has none, say so and work from the current screen, the project and the craft rules.
+  - Keep 2–4 references in all, or fewer.
 - **Brief:** `pivot:design`'s shape, titled "Redesign brief", plus:
   - **Keep** and **Impact** lines (the consumers from §1);
   - a reference row for the current state ("this project, screenshot/code"), and one for the consistency target.
@@ -168,7 +168,7 @@ If the write tools fail or the connection is read-only, say so in one line and s
 - Follow the project's repo rules. List the references that shaped it in the PR description or summary (title + link).
 - **A 21st.dev component in the approved direction** is built as `pivot:design` §9 says: `get_saved_component` first, 21st's original saved when PIVOT lacks it, the code review before the first edit, and `save_component` again once built.
 - **One of the owner's saved designs in the approved direction** is rebuilt exactly as `pivot:design` §9 says: `get_my_design` with `writeTo`, the stored versions installed, only import paths and token names changed, and every difference from its screenshots reported. A redesign that changes the saved design itself is new work: save it again only when the owner asks.
-- **Saving the result to My designs** happens only when the owner asks, as `pivot:design` says ([Save to My designs](../design/SKILL.md#save-a-design-to-my-designs-only-when-the-owner-asks)).
+- **Saving the result to My designs** happens only when the owner asks, as `pivot:design` says ([Save to My designs](../design/build.md#save-a-design-to-my-designs-only-when-the-owner-asks)).
 
 ## 6. Verification by risk
 

@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { component21stKey, is21stPage } from "@pivot/core/component-page";
 import { z } from "zod";
 import {
@@ -32,12 +34,15 @@ import { cssVarsInput, undefinedCssVars } from "@pivot/core/css-vars";
 import { sessionStackLines } from "./stack-tools";
 import { tweakLine } from "@pivot/core/mockup-tweaks";
 import { missingDependencies, missingFilesLine, missingLocalFiles } from "@pivot/core/imports";
+import { standaloneLine, standaloneOf } from "@pivot/core/standalone";
 import { checkLines, readCheck, type CheckedMockup } from "./mockup-report";
 import { inlineMockup, MockupRejected } from "./mockups";
 import { previewCheckData, previewCheckLines } from "./preview-check";
 import {
   exactText,
+  formatNote,
   mimeOf,
+  newestAfter,
   pathProblem,
   readInside,
   readMedia,
@@ -616,6 +621,11 @@ const groupedCandidates = (cs: DesignCandidateDTO[]) => {
 
 const proposeInput = {
   sessionId: z.string().regex(UUID).describe("The design session (exploring)."),
+  designing: z
+    .enum(["app_screen", "web_page", "component"])
+    .describe(
+      "What this session designs. app_screen: a console, dashboard, settings, form, anything used behind a sign-in. web_page: a public page.",
+    ),
   candidates: z
     .array(
       z.object({
@@ -625,7 +635,7 @@ const proposeInput = {
           .url()
           .optional()
           .describe(
-            "An external page you found and checked is real (a web search, a gallery, a component catalog): the page itself, never a search-results page.",
+            "An external page the user gave, or one you opened after they asked you to look outside the library: the page itself, never a search-results page.",
           ),
         title: z.string().max(200).optional().describe("Defaults to the reference's title, or the page's host."),
         source: z
@@ -639,6 +649,13 @@ const proposeInput = {
           .describe(
             'What it shows: "layout" for a whole page, site or design (a gallery site, a Dribbble shot, a saved page), "component" for a single component (React Bits, shadcn/ui, Magic UI, a saved snippet or UI library). PIVOT infers it when left out, from the library type or the catalog site; the session page and the list show the two groups apart.',
           ),
+        shows: z
+          .enum(["app_screen", "marketing_page", "docs_page", "other"])
+          .optional()
+          .describe(
+            "What its picture really shows, once you looked at it. A page that sells software is a marketing_page, even with product screenshots on it. Required for a layout when designing an app_screen.",
+          ),
+        namedByUser: z.boolean().optional().describe("The user gave or named this one themselves."),
         why: z.string().min(1).max(1000).describe("Why it fits this brief, from what you saw."),
         take: z.string().max(1000).optional().describe("What to take from it."),
         avoid: z.string().max(1000).optional().describe("What to leave or avoid."),
@@ -656,13 +673,28 @@ const proposeReferences: PivotTool<typeof proposeInput> = {
   title: "Propose references for the user to pick (gate 1)",
   description: `Puts the references you recommend on the design session's page in PIVOT, numbered, so the user can see them and pick: library references by id, and real external pages by URL. PIVOT captures its own preview of each external page (public http/https only) and returns those previews here so you can check each one is what you said; a page that can't be captured (blocked, login, timeout) is listed with the reason. 21st.dev pages are never captured (its terms forbid it): they show their name and link only, and the user opens them to review. External pages are NOT saved to the library (save_reference only if the user asks). Never invent a URL: propose only pages you found and opened. After this, show the user the numbered list with the session link and wait for their pick (gate 1); record it with select_references. ${NOT_IN_REPO}`,
   inputSchema: proposeInput,
-  async run(source, { sessionId, candidates }) {
+  async run(source, { sessionId, designing, candidates: given }) {
     const w = writer(source);
     if (!w.proposeReferences || !w.listCandidates)
       throw new ToolError(
         "not_supported",
         "This PIVOT app can't hold proposed references yet (update and restart it).",
       );
+    // the owner's rule (2026-12-27): a console learns nothing from the page that sells one
+    const wrong =
+      designing === "app_screen"
+        ? given.filter((c) => c.category !== "component" && !c.namedByUser && c.shows !== "app_screen")
+        : [];
+    if (wrong.length)
+      throw new ToolError(
+        "invalid_input",
+        `Nothing was proposed. For an app screen, a layout reference must show an app screen: ${wrong
+          .map((c) => `${c.title ?? c.url ?? c.resourceId} (${c.shows ?? "you didn't say what it shows"})`)
+          .join(
+            "; ",
+          )}. Look at each one and leave out what doesn't. When nothing is left, tell the user the library has no app screen for this yet and go on without references.`,
+      );
+    const candidates = given.map(({ shows: _shows, namedByUser: _named, ...c }) => c);
     const { candidates: added } = await w.proposeReferences(sessionId, candidates);
     const ids = new Set(added.map((c) => c.id));
     // wait for PIVOT to finish capturing the external pages, so the user and you see the same previews
@@ -1578,12 +1610,27 @@ const saveMyDesignInput = {
     .boolean()
     .optional()
     .describe("Only when the owner asked to replace the code PIVOT holds for this design."),
+  kit: z
+    .string()
+    .regex(UUID)
+    .optional()
+    .describe(
+      "The PIVOT id of the shared kit this design is built with (a saved design of kind kit). Leave the kit's files out of `files`: PIVOT stores them once and joins them again on every copy, build and download.",
+    ),
+  checkedPage: z
+    .string()
+    .min(1)
+    .max(1000)
+    .optional()
+    .describe(
+      'Needed for a whole page (kind "page") whose code is new: the absolute path of the page as one HTML file (its own index.html, or the bundle you built from it), checked with mockup-check.mjs --interactive, which opens it from a wide desktop to a phone. Its report has to be beside it, with no open error.',
+    ),
 };
 
 const saveMyDesign: PivotTool<typeof saveMyDesignInput> = {
   name: "save_my_design",
   title: "Save one of the owner's designs, to rebuild it exactly",
-  description: `Keeps a design the owner likes (made by them or by you) in PIVOT's My designs, so a later session rebuilds it exactly with get_my_design. Only when the owner asks to save it. List every file it needs by path under root: PIVOT's MCP server reads them from disk itself, so never retype or paste code. Environment files, keys, node_modules, .git, paths outside root and links pointing out of it are refused, and code holding a credential is refused. Give exact dependency versions, usage notes and screenshots (desktop and phone; a video when it moves). PIVOT scans the code and returns the flags. Different code for a saved design is refused unless the owner asked to replace it (replaceCode).`,
+  description: `Keeps a design the owner likes (made by them or by you) in PIVOT's My designs, so a later session rebuilds it exactly with get_my_design. Only when the owner asks to save it. List every file it needs by path under root: PIVOT's MCP server reads them from disk itself, so never retype or paste code. Environment files, keys, node_modules, .git, paths outside root and links pointing out of it are refused, and code holding a credential is refused. Give exact dependency versions, usage notes and screenshots (desktop and phone; a video when it moves). A whole page (kind "page") is saved only once mockup-check.mjs --interactive has passed it from desktop to phone (checkedPage). PIVOT scans the code and returns the flags. Different code for a saved design is refused unless the owner asked to replace it (replaceCode).`,
   inputSchema: saveMyDesignInput,
   async run(source, input) {
     const w = writer(source);
@@ -1626,6 +1673,37 @@ const saveMyDesign: PivotTool<typeof saveMyDesignInput> = {
     for (const p of input.screenshots ?? []) shots.push({ path: p, data: await readMedia(root, p, "shot") });
     const video = input.video ? { path: input.video, data: await readMedia(root, input.video, "video") } : null;
 
+    // a whole page works on a phone and a tablet before it is kept: the check's report says so, not the agent
+    const newCode = !input.id || input.replaceCode === true;
+    let check: CheckedMockup | null = null;
+    if (input.kind === "page" && newCode) {
+      const how = `Bundle the page into one HTML file, run node "<the pivot:design skill>/scripts/mockup-check.mjs" <page.html> --interactive, fix what it finds at every width, then pass checkedPage. An error the owner accepts takes --accept "<rule>: <reason>". Nothing was saved.`;
+      if (!input.checkedPage)
+        throw new ToolError("invalid_input", `A whole page is saved once it is checked from desktop to phone. ${how}`);
+      if (!path.isAbsolute(input.checkedPage) || !/\.html?$/i.test(input.checkedPage))
+        throw new ToolError(
+          "invalid_input",
+          "checkedPage must be the absolute path of an HTML file. Nothing was saved.",
+        );
+      const page = await fs.realpath(input.checkedPage).catch(() => null);
+      if (!page) throw new ToolError("invalid_input", `${input.checkedPage} doesn't exist. Nothing was saved.`);
+      const read = await readCheck(page, true);
+      if ("problem" in read)
+        throw new ToolError("invalid_input", `The page can't be saved yet: ${read.problem}. ${how}`);
+      const later = await newestAfter(
+        root,
+        files.map((f) => f.path),
+        page,
+      );
+      if (later)
+        throw new ToolError(
+          "invalid_input",
+          `The page can't be saved yet: ${later} changed after the checked page was built. ${how}`,
+        );
+      check = read;
+    }
+    const note = newCode ? formatNote(files) : null;
+
     let saved: Awaited<ReturnType<NonNullable<PivotWriter["saveMyDesign"]>>>;
     try {
       saved = await w.saveMyDesign({
@@ -1648,6 +1726,7 @@ const saveMyDesign: PivotTool<typeof saveMyDesignInput> = {
         facets: input.facets,
         notes: input.notes,
         replaceCode: input.replaceCode,
+        ...(input.kit ? { kit: input.kit } : {}),
       });
     } catch (err) {
       if (err instanceof ToolError && err.code === "conflict") {
@@ -1711,7 +1790,14 @@ const saveMyDesign: PivotTool<typeof saveMyDesignInput> = {
       );
     }
 
-    const d = resource.meta.myDesign as MyDesignMeta;
+    // with its kit joined in, so the answer says what a copy of it would hold
+    const whole = (source.findMyDesign && (await source.findMyDesign({ id }).catch(() => null))) || resource;
+    const d = whole.meta.myDesign as MyDesignMeta;
+    const alone = d.kind === "kit" ? null : standaloneOf(d);
+    // the proof is a build from the saved files alone, in an empty folder
+    const tried = saved.outcome === "unchanged" && d.preview?.status === "ready";
+    const building =
+      alone?.ok && newCode && !tried && w.buildMyDesign ? await w.buildMyDesign(id).catch(() => null) : null;
     const url = componentUrl(w, id);
     const head =
       saved.outcome === "created"
@@ -1730,6 +1816,19 @@ const saveMyDesign: PivotTool<typeof saveMyDesignInput> = {
       added.length ? `Added: ${added.join(", ")}` : "",
       same.length ? `Already saved, unchanged: ${same.join(", ")}` : "",
       failed.length ? `NOT SAVED (tell the owner):\n${failed.map((f) => `- ${f}`).join("\n")}` : "",
+      d.shared && !d.shared.gone
+        ? `Built with the shared kit "${d.shared.title}": ${d.shared.paths.length} files stored there, joined on every copy.`
+        : "",
+      ...(check ? checkLines([check]) : []),
+      alone && !alone.ok
+        ? `NEEDS ITS SOURCE PROJECT: it can't run from its saved files. ${standaloneLine(alone)} Tell the owner. Save it again with those files when it should run by itself.`
+        : "",
+      building
+        ? "PIVOT is building it from its saved files alone. Its page says \"Runs by itself\" once that works; the build's error shows there if it doesn't."
+        : "",
+      note
+        ? `FORMAT: ${note}. A design you write to be kept is React with plain CSS and its colours, radii and type in custom properties, so it fits projects of any stack. One that already lives in a project is kept as it is there.`
+        : "",
       ...scanLines(d.scan),
       "Tell the owner what was saved (the list above) and give them the link.",
     ].filter(Boolean);
