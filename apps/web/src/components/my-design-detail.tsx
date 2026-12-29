@@ -7,11 +7,12 @@
 // "Inspector", 2026-11-25): Preview / Code / How to use tabs, the shots switched by viewport under the stage instead of
 // a pill per shot over it, and the side panel's rows rendered by resource-detail.tsx's inspector from the parts here.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Eye, FileCode, Hammer, Image as ImageIcon, Loader2, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, FileCode, Image as ImageIcon, Play } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
+import { tailwindTheme } from "@pivot/core/copy-code";
 import { myDesignPreviewPlan } from "@pivot/core/preview-plan";
 import type { AssetDTO, DesignSessionDTO, MyDesignKind, MyDesignMeta } from "@pivot/core/types";
 import {
@@ -23,12 +24,17 @@ import {
   CopyButton,
   LivePreview,
   STAGE,
-  StageControls,
+  BuildButton,
+  BuildItem,
+  type BuildAction,
   StageEmpty,
+  StageTabs,
+  StageTools,
   useReducedMotion,
 } from "@/components/code-stage";
 import { Markdown } from "@/components/markdown";
 import { Button } from "@/components/ui/button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -84,6 +90,9 @@ export function myDesignAboutSummary(d: MyDesignMeta) {
 
 // ---- main column: stage, code, install, usage -------------------------------------------------------------------
 
+/** A piece rather than a page: shown at its own size in the middle, not as part of a 1440px screen. */
+export const inFrame = (d: MyDesignMeta) => d.kind === "component" || d.kind === "logo";
+
 /** The live preview when PIVOT has built one, else the screenshots and video saved with the design. */
 function Stage({
   d,
@@ -101,22 +110,25 @@ function Stage({
   const live = d.preview?.sha256 ? d.preview : null;
   const plan = myDesignPreviewPlan(d);
   const [mode, setMode] = useState<"live" | "shots">("live");
-  const build = plan.kind !== "none" ? <BuildButton d={d} id={id} /> : null;
+  const build = useBuild(d, id);
+  const canBuild = plan.kind !== "none";
   const notes = <BuildNotes d={d} />;
   if (live && (mode === "live" || media.length === 0)) {
     return (
       <div>
         <LivePreview
+          id={id}
           sha256={live.sha256!}
           title={title}
-          viewport={1440}
-          extra={
+          viewport={inFrame(d) ? undefined : 1440}
+          centre={inFrame(d)}
+          menu={
             <>
-              {build}
+              {canBuild && <BuildItem build={build} />}
               {media.length > 0 && (
-                <Button variant="secondary" size="xs" onClick={() => setMode("shots")}>
+                <DropdownMenuItem onSelect={() => setMode("shots")}>
                   <ImageIcon /> Show screenshots
-                </Button>
+                </DropdownMenuItem>
               )}
             </>
           }
@@ -131,21 +143,23 @@ function Stage({
   }
   return (
     <div>
+      {(live || (canBuild && media.length > 0)) && (
+        <StageTools>
+          {live ? (
+            <Button variant="secondary" size="sm" onClick={() => setMode("live")}>
+              <Eye /> Show live preview
+            </Button>
+          ) : (
+            <BuildButton build={build} />
+          )}
+        </StageTools>
+      )}
       <ShotStage
         title={title}
         media={media}
         onShowCode={onShowCode}
         emptyBody={plan.kind === "none" ? plan.reason : "Build preview makes a live one on this machine."}
-        extra={
-          <>
-            {build}
-            {live && (
-              <Button variant="secondary" size="xs" onClick={() => setMode("live")}>
-                <Eye /> Show live preview
-              </Button>
-            )}
-          </>
-        }
+        extra={canBuild && <BuildButton build={build} size="xs" />}
       />
       {media.length > 0 && (
         <p className="mt-2 text-xs text-ink-subtle">
@@ -175,6 +189,7 @@ function ShotStage({
   media: AssetDTO[];
   onShowCode: () => void;
   emptyBody: string;
+  /** What the empty stage offers besides Show code. */
   extra?: React.ReactNode;
 }) {
   const shots = media.filter((a) => a.role === "design-shot");
@@ -239,7 +254,6 @@ function ShotStage({
           />
         </div>
       )}
-      {extra && <StageControls>{extra}</StageControls>}
       {media.length > 1 && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {groups.length > 1 && (
@@ -299,10 +313,9 @@ function ShotStage({
  * is bundled; an HTML demo is bundled and inlined. On GitHub Actions when cloud builds are set up, else on this machine.
  * Off while a build runs.
  */
-function BuildButton({ d, id }: { d: MyDesignMeta; id: string }) {
+function useBuild(d: MyDesignMeta, id: string): BuildAction {
   const qc = useQueryClient();
   const [asking, setAsking] = useState(false);
-  const building = d.preview?.status === "building";
   const start = async () => {
     setAsking(true);
     try {
@@ -315,22 +328,15 @@ function BuildButton({ d, id }: { d: MyDesignMeta; id: string }) {
     }
   };
   const npm = myDesignPreviewPlan(d).kind === "react" || d.dependencies.length > 0;
-  return (
-    <Button
-      variant="secondary"
-      size="xs"
-      onClick={start}
-      disabled={building || asking}
-      title={
-        npm
-          ? "Installs its npm packages at their saved versions from registry.npmjs.org (install scripts off) and bundles it: on GitHub Actions when cloud builds are set up, else on this machine"
-          : "Bundles its demo page into one file: on GitHub Actions when cloud builds are set up, else on this machine"
-      }
-    >
-      {building || asking ? <Loader2 className="animate-spin" /> : <Hammer />}
-      {building ? "Building…" : d.preview?.sha256 ? "Rebuild preview" : "Build preview"}
-    </Button>
-  );
+  return {
+    start,
+    building: d.preview?.status === "building",
+    asking,
+    built: !!d.preview?.sha256,
+    title: npm
+      ? "Installs its npm packages at their saved versions from registry.npmjs.org (install scripts off) and bundles it: on GitHub Actions when cloud builds are set up, else on this machine"
+      : "Bundles its demo page into one file: on GitHub Actions when cloud builds are set up, else on this machine",
+  };
 }
 
 function BuildNotes({ d }: { d: MyDesignMeta }) {
@@ -403,6 +409,7 @@ function InstallPanel({ d }: { d: MyDesignMeta }) {
 /** The usage notes, then the tokens it relies on, folded (often a long table). */
 function UsagePanel({ d }: { d: MyDesignMeta }) {
   const headingId = useId();
+  const theme = tailwindTheme(d.tokens);
   return (
     <section aria-labelledby={headingId} className="space-y-3 rounded-[14px] bg-surface p-4">
       <h2 id={headingId} className="text-sm font-medium text-ink">
@@ -417,6 +424,14 @@ function UsagePanel({ d }: { d: MyDesignMeta }) {
             <ChevronRight className="size-3.5 group-open:rotate-90" aria-hidden />
             Tokens it relies on ({d.tokens.length})
           </summary>
+          {theme && (
+            <div className="mt-2 flex items-center gap-3">
+              <p className="min-w-0 flex-1 text-xs text-ink-subtle">
+                In a Tailwind CSS 4 project, these name the same tokens as utilities (bg-…, rounded-…).
+              </p>
+              <CopyButton text={theme} label="Copy for Tailwind" name="the tokens as a Tailwind theme" />
+            </div>
+          )}
           <dl className="mt-2 grid grid-cols-[minmax(0,auto)_1fr] gap-x-4 gap-y-1.5 rounded-[10px] bg-surface-raised p-3 font-mono text-[12.5px]">
             {d.tokens.map((t) => (
               <div key={t.name} className="contents">
@@ -452,34 +467,43 @@ export function MyDesignMain({
   return (
     <div className="min-w-0">
       <Tabs value={view.tab} onValueChange={(t) => view.go({ tab: t as DesignTab })} className="gap-3">
-        <TabsList aria-label="Preview, code or how to use" className="max-sm:w-full">
-          <TabsTrigger value="preview" className={TAB_CLASS}>
-            Preview
-          </TabsTrigger>
-          <TabsTrigger value="code" className={TAB_CLASS}>
-            Code
-          </TabsTrigger>
-          <TabsTrigger value="usage" className={TAB_CLASS}>
-            How to use
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="preview" tabIndex={-1} className={PANEL_CLASS}>
-          <Stage d={d} id={id} title={title} media={media} onShowCode={() => view.go({ tab: "code" })} />
-        </TabsContent>
-        <TabsContent value="code" tabIndex={-1} className={cn("space-y-4 rounded-[14px] bg-surface p-4", PANEL_CLASS)}>
-          <CodeView
-            files={view.files}
-            file={view.file}
-            line={view.line}
-            onFile={(file) => view.go({ tab: "code", file })}
-            roleLabel={(role) => ROLE_LABEL[role as keyof typeof ROLE_LABEL] ?? role}
-          />
-          {d.assets.length > 0 && <OtherFiles d={d} />}
-        </TabsContent>
-        <TabsContent value="usage" tabIndex={-1} className={cn("space-y-3", PANEL_CLASS)}>
-          <InstallPanel d={d} />
-          <UsagePanel d={d} />
-        </TabsContent>
+        <StageTabs
+          list={
+            <TabsList aria-label="Preview, code or how to use" className="max-sm:w-full">
+              <TabsTrigger value="preview" className={TAB_CLASS}>
+                Preview
+              </TabsTrigger>
+              <TabsTrigger value="code" className={TAB_CLASS}>
+                Code
+              </TabsTrigger>
+              <TabsTrigger value="usage" className={TAB_CLASS}>
+                How to use
+              </TabsTrigger>
+            </TabsList>
+          }
+        >
+          <TabsContent value="preview" tabIndex={-1} className={PANEL_CLASS}>
+            <Stage d={d} id={id} title={title} media={media} onShowCode={() => view.go({ tab: "code" })} />
+          </TabsContent>
+          <TabsContent
+            value="code"
+            tabIndex={-1}
+            className={cn("space-y-4 rounded-[14px] bg-surface p-4", PANEL_CLASS)}
+          >
+            <CodeView
+              files={view.files}
+              file={view.file}
+              line={view.line}
+              onFile={(file) => view.go({ tab: "code", file })}
+              roleLabel={(role) => ROLE_LABEL[role as keyof typeof ROLE_LABEL] ?? role}
+            />
+            {d.assets.length > 0 && <OtherFiles d={d} />}
+          </TabsContent>
+          <TabsContent value="usage" tabIndex={-1} className={cn("space-y-3", PANEL_CLASS)}>
+            <InstallPanel d={d} />
+            <UsagePanel d={d} />
+          </TabsContent>
+        </StageTabs>
       </Tabs>
     </div>
   );

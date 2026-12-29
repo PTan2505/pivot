@@ -418,3 +418,116 @@ describe("the owner's designs in search and in the reference tools", () => {
     ).toMatch(/save_my_design/);
   });
 });
+
+describe("a whole page is checked before it is kept", () => {
+  const PAGE = `import "./console.css";\nexport default function Console() {\n  return <main className="console">Hello</main>;\n}\n`;
+  const html = "<!doctype html><main class=console>Hello</main>\n";
+  let page: string;
+  let code: string;
+  const input = (over: Record<string, unknown> = {}) => ({
+    name: "Console",
+    kind: "page",
+    root,
+    files: [
+      { path: "src/console/Console.tsx", role: "component" },
+      { path: "src/console/console.css", role: "style" },
+    ],
+    usage: "Mount it once.",
+    checkedPage: page,
+    ...over,
+  });
+  const report = (over: Record<string, unknown> = {}) =>
+    fs.writeFile(
+      `${page}.check.json`,
+      JSON.stringify({
+        tool: "mockup-check",
+        interactive: true,
+        files: { [path.basename(page)]: sha(html) },
+        findings: [],
+        walked: { complete: true, left: [] },
+        ...over,
+      }),
+    );
+  const save = async (over: Record<string, unknown> = {}) => {
+    const pivot = fakePivot();
+    const out = textOf(await runTool(tool("save_my_design"), pivot.source, input(over)));
+    return { out, saved: pivot.saves.length };
+  };
+
+  beforeEach(async () => {
+    code = path.join(root, "src/console/Console.tsx");
+    page = path.join(tmp, "console.html");
+    await fs.mkdir(path.dirname(code), { recursive: true });
+    await fs.writeFile(code, PAGE);
+    await fs.writeFile(path.join(root, "src/console/console.css"), ":root { --ink: #111; }\n");
+    await fs.writeFile(page, html);
+    await report();
+  });
+
+  it("saves a page whose check is clean, and says nothing about its format", async () => {
+    const { out, saved } = await save();
+    expect(saved).toBe(1);
+    expect(out).not.toMatch(/FORMAT|NOT CHECKED/);
+  });
+
+  it("saves nothing without a check, after a quick one, or with an error open", async () => {
+    const error = { rule: "sideways-scroll", level: "error", what: "phone: 40px wider than the screen" };
+    for (const [over, prepare, why] of [
+      [{ checkedPage: undefined }, async () => {}, /checked from desktop to phone/],
+      [{ checkedPage: "console.html" }, async () => {}, /absolute path/],
+      [{ checkedPage: "/nowhere/console.html" }, async () => {}, /doesn't exist/],
+      [{}, () => fs.rm(`${page}.check.json`), /hasn't been checked/],
+      [{}, () => report({ quick: true }), /quick check/],
+      [{}, () => report({ findings: [error] }), /1 open error: sideways-scroll/],
+    ] as [Record<string, unknown>, () => Promise<unknown>, RegExp][]) {
+      await report();
+      await prepare();
+      const { out, saved } = await save(over);
+      expect(out).toMatch(why);
+      expect(out).toMatch(/Nothing was saved/);
+      expect(saved).toBe(0);
+    }
+  });
+
+  it("saves nothing when the code changed after the checked page was built", async () => {
+    const later = new Date(Date.now() + 60_000);
+    await fs.utimes(code, later, later);
+    const { out, saved } = await save();
+    expect(out).toMatch(/Console\.tsx changed after the checked page was built/);
+    expect(saved).toBe(0);
+  });
+
+  it("passes on the errors the owner accepted, and a check that couldn't run", async () => {
+    await report({
+      findings: [{ rule: "short-page", level: "error", what: "ends early", accepted: "the owner wants the air" }],
+    });
+    expect((await save()).out).toMatch(/short-page: the owner wants the air/);
+    await report({ failed: "no Chromium" });
+    const { out, saved } = await save();
+    expect(out).toMatch(/NOT CHECKED.*no Chromium/);
+    expect(saved).toBe(1);
+  });
+
+  it("needs no check for a piece, or to correct a saved page's notes", async () => {
+    expect((await save({ kind: "component", checkedPage: undefined })).saved).toBe(1);
+    const pivot = fakePivot();
+    await runTool(tool("save_my_design"), pivot.source, input());
+    await runTool(tool("save_my_design"), pivot.source, input({ id: ID, usage: "New notes.", checkedPage: undefined }));
+    expect(pivot.saves).toHaveLength(2);
+  });
+
+  it("points out Tailwind and plain HTML, and saves them all the same", async () => {
+    await fs.writeFile(
+      code,
+      Array.from({ length: 6 }, () => `<div className="flex gap-2 p-4 text-sm" />`).join("\n") + "\n",
+    );
+    const past = new Date(Date.now() - 60_000);
+    await fs.utimes(code, past, past);
+    const tw = await save();
+    expect(tw.saved).toBe(1);
+    expect(tw.out).toMatch(/FORMAT: it is styled with Tailwind classes/);
+    const plain = await save({ kind: "component", files: [{ path: "src/hero/index.html", role: "demo" }] });
+    expect(plain.saved).toBe(1);
+    expect(plain.out).toMatch(/FORMAT: it isn't React.*no CSS file/);
+  });
+});
