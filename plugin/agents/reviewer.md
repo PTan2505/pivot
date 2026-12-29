@@ -33,6 +33,8 @@ craft rules (`core.md`, `app.md`, `motion.md`, and `house.md` when the look star
      end early;
    - charts: which question does each one answer? Search the file: does pointing at a mark show its value?
    - order: two things shouting, a heading as quiet as its list;
+   - marks: a line down one side of something selected, a card, a row or an alert, in any colour, white and grey included.
+     The script looks for it too, but not in a state it never opened;
    - truth: pick two bars, dots or figures and check them against the data beside them: right place, right length, the
      same moment at the same spot?
    - sense: a column that means two things, a figure nobody could explain, a control whose result isn't clear;

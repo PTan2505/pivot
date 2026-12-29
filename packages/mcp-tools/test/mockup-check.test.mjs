@@ -189,6 +189,130 @@ describe("mockup-check", () => {
   });
 
   it(
+    "refuses a line down one side in any colour, and leaves dividers, quotes and timelines",
+    { timeout: 60_000 },
+    async () => {
+      const dark =
+        "main{padding:24px;background:#1c1c1c;color:#eee;min-height:300px}main button{background:none;color:#eee;border:0}";
+      const menu = (css, on = 'aria-pressed="true"', extra = "") =>
+        page(
+          `<main><div class="menu" style="position:relative;width:200px;display:grid;gap:4px"><button class="i">All</button><button class="i" ${on}>Pricing pages${extra}</button><button class="i">Docs</button></div></main>`,
+          `${dark}.i{position:relative;text-align:left;border-radius:8px}${css}`,
+        );
+      const body = (html, css = "") => page(`<main style="padding:24px">${html}</main>`, css);
+      const marks = {
+        "white shadow": menu(".i[aria-pressed=true]{background:#2a2a2a;box-shadow:inset 2px 0 0 #fff}"),
+        "grey border": menu(
+          ".i[aria-current]{background:#2a2a2a;border-left:2px solid #999!important}",
+          'aria-current="page"',
+        ),
+        "silver bar": menu(
+          '.i[aria-selected=true]::before{content:"";position:absolute;left:0;top:8px;width:3px;height:20px;background:silver}',
+          'aria-selected="true"',
+        ),
+        "thin line": menu(".sel{box-shadow:inset 1px 0 0 #fff}", 'class="i sel"').replace(
+          'class="i" class="i sel"',
+          'class="i sel"',
+        ),
+        "a piece of its own": menu(
+          ".i i{position:absolute;left:0;top:8px;width:2px;height:20px;background:#fff}",
+          'aria-checked="true"',
+          "<i></i>",
+        ),
+        "a mark that slides": menu(
+          '.menu::before{content:"";position:absolute;left:0;top:0;width:2px;height:36px;background:#fff;transform:translateY(40px)}',
+        ),
+        "chosen row": body(
+          `<table style="border-spacing:0;width:400px">${["Ann", "Bo", "Cy"].map((n, i) => `<tr${i === 1 ? ' aria-selected="true"' : ""}><td>${n}</td><td>Editor</td></tr>`).join("")}</table>`,
+          "td{padding:8px 12px;border-bottom:1px solid #ddd}tr[aria-selected] td:first-child{box-shadow:inset 3px 0 0 #111}",
+        ),
+        "grey card": body(
+          `<div style="width:300px;padding:16px;border-radius:8px;background:#f4f4f4;border-left:4px solid #888">Backups run at night</div>`,
+        ),
+        "black alert": body(
+          `<div role="alert" style="width:300px;padding:16px;border-left:3px solid #111">Payment failed</div>`,
+        ),
+      };
+      const structure = {
+        "pane divider": body(
+          `<div style="display:flex;width:800px"><aside style="width:200px;padding:12px;border-right:2px solid #999"><button aria-pressed="true" style="background:#eee">All</button></aside><section style="flex:1;padding:12px">Results</section></div>`,
+        ),
+        "divider on the second pane": body(
+          `<div style="display:flex;width:800px"><div style="width:300px;padding:12px">List</div><div style="flex:1;padding:12px;border-radius:4px;background:#f6f6f6;border-left:2px solid #888">Detail</div></div>`,
+        ),
+        "joined buttons": body(
+          `<div style="display:flex;width:200px;border:1px solid #888"><button class="j">List</button><button class="j" aria-pressed="true">Map</button></div>`,
+          ".j{border:0;border-radius:0;flex:1}.j+.j{border-left:1px solid #888}.j[aria-pressed=true]{background:#ddd}",
+        ),
+        cells: body(
+          `<table style="border-collapse:collapse;width:400px">${["Ann", "Bo", "Cy"].map((n, i) => `<tr${i === 1 ? ' aria-selected="true" style="background:#eee"' : ""}><td>${n}</td><td>Editor</td></tr>`).join("")}</table>`,
+          "td{padding:8px 12px;border-left:2px solid #888}",
+        ),
+        quote: body(
+          `<blockquote style="margin:0;width:300px;padding:4px 16px;border-left:3px solid #888">It saved us a week.</blockquote>`,
+        ),
+        timeline: body(
+          `<ol style="list-style:none;margin:0;padding:0;width:300px">${["Ordered", "Packed", "Sent"].map((n, i) => `<li${i === 1 ? ' aria-current="step" style="font-weight:700"' : ""}>${n}</li>`).join("")}</ol>`,
+          "li{padding:10px 16px;border-left:2px solid #888}",
+        ),
+        crumbs: body(
+          `<ol style="list-style:none;margin:0;padding:0;display:flex;gap:12px"><li><a href="#a">Library</a></li><li style="padding-left:12px;border-left:1px solid #888"><span aria-current="page">Pricing pages</span></li></ol>`,
+        ),
+        "column being resized": body(
+          `<div style="display:flex;width:400px"><div aria-selected="true" style="position:relative;width:200px;padding:8px 12px;background:#eee">Name<i class="resizer" style="position:absolute;right:0;top:0;width:3px;height:36px;background:#555;cursor:col-resize"></i></div></div>`,
+        ),
+        caret: body(
+          `<div role="option" aria-selected="true" style="position:relative;width:200px;height:36px;padding:8px 4px;background:#eee"><i class="caret" style="position:absolute;left:4px;top:8px;width:2px;height:20px;background:#111"></i></div>`,
+        ),
+        "a chosen item with a ground": menu(".i[aria-pressed=true]{background:#333;font-weight:600}"),
+      };
+      await check.withBrowser(async (browser) => {
+        const read = (cases) =>
+          Promise.all(
+            Object.entries(cases).map(async ([name, html]) => {
+              const r = await check.checkFile(browser, write(`side-${name.replace(/ /g, "-")}.html`, html));
+              return [name, rules(r, "error").includes("side-stripe")];
+            }),
+          );
+        const all = (cases, found) => Object.keys(cases).map((name) => [name, found]);
+        expect(await read(marks)).toEqual(all(marks, true));
+        expect(await read(structure)).toEqual(all(structure, false));
+      });
+    },
+  );
+
+  it("sees the line a press brings, even when nothing else changes", { timeout: 60_000 }, async () => {
+    const list = (css) =>
+      page(
+        `<main style="padding:24px;background:#1c1c1c;min-height:300px"><div style="width:200px;display:grid;gap:4px">${["All", "Pricing pages", "Docs"].map((n) => `<button class="i" aria-pressed="false">${n}</button>`).join("")}</div></main>
+         <script>document.querySelectorAll(".i").forEach((b) => (b.onclick = () => document.querySelectorAll(".i").forEach((o) => o.setAttribute("aria-pressed", o === b))));</script>`,
+        `.i{position:relative;background:none;color:#eee;border:0;text-align:left}${css}`,
+      );
+    const cases = {
+      shadow: ".i[aria-pressed=true]{box-shadow:inset 2px 0 0 #fff}",
+      bar: '.i[aria-pressed=true]::before{content:"";position:absolute;left:0;top:8px;width:2px;height:20px;background:#fff}',
+      ground: ".i[aria-pressed=true]{background:#333}",
+    };
+    await check.withBrowser(async (browser) => {
+      const [shadow, bar, ground] = await Promise.all(
+        Object.entries(cases).map(([n, css]) =>
+          check.checkFile(browser, write(`pressed-${n}.html`, list(css)), { interactive: true }),
+        ),
+      );
+      for (const r of [shadow, bar]) {
+        const line = r.findings.find((f) => f.rule === "side-stripe");
+        expect(line).toMatchObject({
+          level: "error",
+          at: expect.arrayContaining([expect.stringContaining('after "')]),
+        });
+        expect(line.at.every((at) => at.includes("after"))).toBe(true); // at rest nothing is chosen
+        expect(rules(r)).not.toContain("does-nothing");
+      }
+      expect(rules(ground)).not.toContain("side-stripe");
+    });
+  });
+
+  it(
     "finds the second focus line inside a boxed field, and accepts a box that shows the focus alone",
     { timeout: 60_000 },
     async () => {

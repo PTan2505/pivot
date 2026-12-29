@@ -2,6 +2,16 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## No line down one side, whatever its colour (2026-12-29)
+
+- Status: Built on `fix/side-line-any-colour`. Plugin 0.23.2, no npm release.
+- **Why:** the owner had asked for no lines down the left of selected items, and found a white 2px one on the selected collection in a mockup. `core.md` and `side-stripe` only spoke of coloured stripes, so a white one passed.
+- **Built:** `side-stripe` compares a selected item with the ones beside it that aren't: a line only the selected one has is an error in any colour, drawn as a border, a shadow, a `::before`, an element of its own or a mark that slides. On cards, rows, menu items and alerts a neutral line counts from 2px when it stands out from its ground. Dividers, cell borders, quotes, timelines, carets and resize handles pass.
+- **A second hole:** in an interactive version, a press that changed only a shadow or a `::before` looked like no change, so that state was never measured and the button was reported as dead. The walk now reads how chosen items are marked. Because of that, a walk saved by an earlier version is done once more on pages with a chosen item.
+- `core.md`, `app.md` and the reviewer say any colour. The console skill reads those two and needed no change.
+- **Tried on 683 pages of 243 older mockups:** every earlier finding is kept; new are one neutral line on a selected settings item, one grey bar on a row, and two coloured ones whose colour format the old rule couldn't read. No false alarm was found among them.
+- SPEC #52 updated. No migration.
+
 ## The check looks at a tablet held sideways, and a late fix costs less (2026-12-29)
 
 - Status: Built on `fix/check-tablet-and-rounds`. Plugin 0.23.1, no npm release.
