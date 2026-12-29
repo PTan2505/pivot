@@ -3258,8 +3258,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path6) {
-      let input2 = path6;
+    function removeDotSegments(path7) {
+      let input2 = path7;
       const output2 = [];
       let nextSlash = -1;
       let len = 0;
@@ -3333,11 +3333,11 @@ var require_utils = __commonJS({
       }
       return output2.join("");
     }
-    function removeDotSegmentsRelative(path6) {
-      if (path6 === "" || path6[0] === "/") {
-        return removeDotSegments(path6);
+    function removeDotSegmentsRelative(path7) {
+      if (path7 === "" || path7[0] === "/") {
+        return removeDotSegments(path7);
       }
-      const segments = path6.split("/");
+      const segments = path7.split("/");
       const last = segments.length - 1;
       const output2 = [];
       let trailingDirectory = false;
@@ -3700,8 +3700,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path6 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path6 && path6 !== "/" ? path6 : void 0;
+        const path7 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path7 && path7 !== "/" ? path7 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -7238,12 +7238,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f;
     };
-    function addFormats(ajv, list, fs6, exportName) {
+    function addFormats(ajv, list, fs7, exportName) {
       var _a3;
       var _b;
       (_a3 = (_b = ajv.opts.code).formats) !== null && _a3 !== void 0 ? _a3 : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f of list)
-        ajv.addFormat(f, fs6[f]);
+        ajv.addFormat(f, fs7[f]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -7625,8 +7625,8 @@ function getErrorMap() {
 
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path6, errorMaps, issueData } = params;
-  const fullPath = [...path6, ...issueData.path || []];
+  const { data, path: path7, errorMaps, issueData } = params;
+  const fullPath = [...path7, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -7741,11 +7741,11 @@ var errorUtil;
 
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path6, key) {
+  constructor(parent, value, path7, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path6;
+    this._path = path7;
     this._key = key;
   }
   get path() {
@@ -11701,10 +11701,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path6) {
-  if (!path6)
+function getElementAtPath(obj, path7) {
+  if (!path7)
     return obj;
-  return path6.reduce((acc, key) => acc?.[key], obj);
+  return path7.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -12044,11 +12044,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path6, issues) {
+function prefixIssues(path7, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path6);
+    iss.path.unshift(path7);
     return iss;
   });
 }
@@ -12510,16 +12510,16 @@ function flattenError(error62, mapper = (issue2) => issue2.message) {
 }
 function formatError(error62, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error63, path6 = []) => {
+  const processError = (error63, path7 = []) => {
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path6, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path7, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path6, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path7, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path6, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path7, ...issue2.path]);
       } else {
-        const fullpath = [...path6, ...issue2.path];
+        const fullpath = [...path7, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -12558,17 +12558,17 @@ function formatError(error62, mapper = (issue2) => issue2.message) {
 }
 function treeifyError(error62, mapper = (issue2) => issue2.message) {
   const result = { errors: [] };
-  const processError = (error63, path6 = []) => {
+  const processError = (error63, path7 = []) => {
     var _a3;
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path6, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path7, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path6, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path7, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path6, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path7, ...issue2.path]);
       } else {
-        const fullpath = [...path6, ...issue2.path];
+        const fullpath = [...path7, ...issue2.path];
         if (fullpath.length === 0) {
           result.errors.push(mapper(issue2));
           continue;
@@ -12607,8 +12607,8 @@ function treeifyError(error62, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path6 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path6) {
+  const path7 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path7) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -28159,11 +28159,11 @@ function normalizeObjectSchema(schema) {
   }
   return void 0;
 }
-function getDotPath(path6) {
-  if (path6.length === 0) {
+function getDotPath(path7) {
+  if (path7.length === 0) {
     return "object root";
   }
-  return path6.reduce((acc, seg, index) => {
+  return path7.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -30390,13 +30390,13 @@ function resolveRef(ref, ctx) {
   if (!ref.startsWith("#")) {
     throw new Error("External $ref is not supported, only local refs (#/...) are allowed");
   }
-  const path6 = ref.slice(1).split("/").filter(Boolean);
-  if (path6.length === 0) {
+  const path7 = ref.slice(1).split("/").filter(Boolean);
+  if (path7.length === 0) {
     return ctx.rootSchema;
   }
   const defsKey = ctx.version === "draft-2020-12" ? "$defs" : "definitions";
-  if (path6[0] === defsKey) {
-    const key = path6[1] === void 0 ? void 0 : decodeJSONPointerSegment(path6[1]);
+  if (path7[0] === defsKey) {
+    const key = path7[1] === void 0 ? void 0 : decodeJSONPointerSegment(path7[1]);
     if (!key || !ctx.defs[key]) {
       throw new Error(`Reference not found: ${ref}`);
     }
@@ -38374,6 +38374,10 @@ function failure2(code, message) {
   return { content: [text4(`${code}: ${message}`)], structuredContent: { error: { code, message } }, isError: true };
 }
 
+// ../../packages/mcp-tools/src/write-tools.ts
+import fs5 from "node:fs/promises";
+import path5 from "node:path";
+
 // ../../packages/core/src/component-page.ts
 var PAGE = [
   /^\/@([^/]+)\/components\/([^/]+)/i,
@@ -39169,6 +39173,29 @@ async function writeInside(dir, files) {
     result.written.push(file2.path);
   }
   return result;
+}
+var REACT = /\.(tsx|jsx)$/i;
+var CSS = /\.css$/i;
+var UTILITIES = /class(?:Name)?=(?:"|\{["`])(?:[^"`}]*\s)?(?:flex|grid|p[xytblr]?-\d|m[xytblr]?-\d|gap-\d|text-(?:sm|lg|xl|\w+-\d00)|bg-\w+-\d00|rounded-\w+)(?:\s[^"`}]*)?["`]/g;
+function formatNote(files) {
+  const own2 = files.filter((f) => f.role === "component" || f.role === "demo");
+  const react = own2.some((f) => REACT.test(f.path));
+  const css = files.some((f) => CSS.test(f.path));
+  const tailwind = files.some((f) => CSS.test(f.path) && /@import\s+["']tailwindcss|@tailwind\s/.test(f.code)) || own2.reduce((n, f) => n + (f.code.match(UTILITIES)?.length ?? 0), 0) >= 5;
+  const why = [
+    ...react ? [] : ["it isn't React (.tsx or .jsx)"],
+    ...css ? [] : ["it has no CSS file of its own"],
+    ...tailwind ? ["it is styled with Tailwind classes, which a project without Tailwind can't use"] : []
+  ];
+  return why.length ? why.join("; ") : null;
+}
+async function newestAfter(root, paths, page) {
+  const built = (await fs3.stat(page)).mtimeMs;
+  for (const p of paths) {
+    const real = await fs3.realpath(path3.resolve(root, p));
+    if (real !== page && (await fs3.stat(real)).mtimeMs > built + 1e3) return p;
+  }
+  return null;
 }
 
 // ../../packages/mcp-tools/src/local-repos.ts
@@ -40302,12 +40329,15 @@ var saveMyDesignInput = {
   mockupId: external_exports.string().regex(UUID3).optional().describe("The approved mockup version it was built from."),
   facets: external_exports.array(external_exports.object({ kind: external_exports.enum(TAG_KINDS), name: external_exports.string().min(1).max(80) })).max(20).optional().describe("Facets; prefer existing names (list_facets). Only ever added."),
   notes: external_exports.string().max(5e3).optional().describe("Why the owner likes it; kept on the first save only."),
-  replaceCode: external_exports.boolean().optional().describe("Only when the owner asked to replace the code PIVOT holds for this design.")
+  replaceCode: external_exports.boolean().optional().describe("Only when the owner asked to replace the code PIVOT holds for this design."),
+  checkedPage: external_exports.string().min(1).max(1e3).optional().describe(
+    'Needed for a whole page (kind "page") whose code is new: the absolute path of the page as one HTML file (its own index.html, or the bundle you built from it), checked with mockup-check.mjs --interactive, which opens it from a wide desktop to a phone. Its report has to be beside it, with no open error.'
+  )
 };
 var saveMyDesign = {
   name: "save_my_design",
   title: "Save one of the owner's designs, to rebuild it exactly",
-  description: `Keeps a design the owner likes (made by them or by you) in PIVOT's My designs, so a later session rebuilds it exactly with get_my_design. Only when the owner asks to save it. List every file it needs by path under root: PIVOT's MCP server reads them from disk itself, so never retype or paste code. Environment files, keys, node_modules, .git, paths outside root and links pointing out of it are refused, and code holding a credential is refused. Give exact dependency versions, usage notes and screenshots (desktop and phone; a video when it moves). PIVOT scans the code and returns the flags. Different code for a saved design is refused unless the owner asked to replace it (replaceCode).`,
+  description: `Keeps a design the owner likes (made by them or by you) in PIVOT's My designs, so a later session rebuilds it exactly with get_my_design. Only when the owner asks to save it. List every file it needs by path under root: PIVOT's MCP server reads them from disk itself, so never retype or paste code. Environment files, keys, node_modules, .git, paths outside root and links pointing out of it are refused, and code holding a credential is refused. Give exact dependency versions, usage notes and screenshots (desktop and phone; a video when it moves). A whole page (kind "page") is saved only once mockup-check.mjs --interactive has passed it from desktop to phone (checkedPage). PIVOT scans the code and returns the flags. Different code for a saved design is refused unless the owner asked to replace it (replaceCode).`,
   inputSchema: saveMyDesignInput,
   async run(source2, input2) {
     const w = writer2(source2);
@@ -40346,6 +40376,35 @@ var saveMyDesign = {
     const shots = [];
     for (const p of input2.screenshots ?? []) shots.push({ path: p, data: await readMedia(root, p, "shot") });
     const video = input2.video ? { path: input2.video, data: await readMedia(root, input2.video, "video") } : null;
+    const newCode = !input2.id || input2.replaceCode === true;
+    let check2 = null;
+    if (input2.kind === "page" && newCode) {
+      const how = `Bundle the page into one HTML file, run node "<the pivot:design skill>/scripts/mockup-check.mjs" <page.html> --interactive, fix what it finds at every width, then pass checkedPage. An error the owner accepts takes --accept "<rule>: <reason>". Nothing was saved.`;
+      if (!input2.checkedPage)
+        throw new ToolError("invalid_input", `A whole page is saved once it is checked from desktop to phone. ${how}`);
+      if (!path5.isAbsolute(input2.checkedPage) || !/\.html?$/i.test(input2.checkedPage))
+        throw new ToolError(
+          "invalid_input",
+          "checkedPage must be the absolute path of an HTML file. Nothing was saved."
+        );
+      const page = await fs5.realpath(input2.checkedPage).catch(() => null);
+      if (!page) throw new ToolError("invalid_input", `${input2.checkedPage} doesn't exist. Nothing was saved.`);
+      const read = await readCheck(page, true);
+      if ("problem" in read)
+        throw new ToolError("invalid_input", `The page can't be saved yet: ${read.problem}. ${how}`);
+      const later = await newestAfter(
+        root,
+        files.map((f) => f.path),
+        page
+      );
+      if (later)
+        throw new ToolError(
+          "invalid_input",
+          `The page can't be saved yet: ${later} changed after the checked page was built. ${how}`
+        );
+      check2 = read;
+    }
+    const note = newCode ? formatNote(files) : null;
     let saved;
     try {
       saved = await w.saveMyDesign({
@@ -40445,6 +40504,8 @@ var saveMyDesign = {
       same.length ? `Already saved, unchanged: ${same.join(", ")}` : "",
       failed.length ? `NOT SAVED (tell the owner):
 ${failed.map((f) => `- ${f}`).join("\n")}` : "",
+      ...check2 ? checkLines([check2]) : [],
+      note ? `FORMAT: ${note}. A design you write to be kept is React with plain CSS and its colours, radii and type in custom properties, so it fits projects of any stack. One that already lives in a project is kept as it is there.` : "",
       ...scanLines(d.scan),
       "Tell the owner what was saved (the list above) and give them the link."
     ].filter(Boolean);
@@ -40596,9 +40657,9 @@ var WRITE_TOOLS = [
 ];
 
 // src/http-source.ts
-import fs5 from "node:fs";
+import fs6 from "node:fs";
 import os2 from "node:os";
-import path5 from "node:path";
+import path6 from "node:path";
 import { fileURLToPath } from "node:url";
 
 // ../../packages/core/src/capabilities.ts
@@ -40674,7 +40735,9 @@ var API_FEATURES = [
    * Tweaks on mockups (docs/design-quality-plan.md, Phase 5): `tweaks` on a version when saving mockups (CSS custom
    * properties the owner adjusts in the full-screen view), and `tweaks: [{ name, value }]` on feedback.
    */
-  "design.tweaks"
+  "design.tweaks",
+  /** `GET /api/add?name=`: a saved design or component with its files, for `pivot-studio add`. */
+  "add"
 ];
 
 // ../../packages/mcp-tools/src/required-app-features.json
@@ -40703,20 +40766,20 @@ function appOutdated(base, missing) {
 // src/http-source.ts
 function readToken() {
   if (process.env.PIVOT_TOKEN) return process.env.PIVOT_TOKEN.trim();
-  const dir = process.env.PIVOT_DATA_DIR?.replace(/^~(?=$|\/)/, os2.homedir()) || path5.join(os2.homedir(), ".pivot");
+  const dir = process.env.PIVOT_DATA_DIR?.replace(/^~(?=$|\/)/, os2.homedir()) || path6.join(os2.homedir(), ".pivot");
   try {
-    return fs5.readFileSync(path5.join(dir, "api-token"), "utf8").trim();
+    return fs6.readFileSync(path6.join(dir, "api-token"), "utf8").trim();
   } catch {
     return "";
   }
 }
 function findDesignScript(name) {
   try {
-    const here = path5.dirname(fileURLToPath(import.meta.url));
+    const here = path6.dirname(fileURLToPath(import.meta.url));
     return [
-      path5.join(here, "../skills/design/scripts", name),
-      path5.join(here, "../../../plugin/skills/design/scripts", name)
-    ].find((p) => fs5.existsSync(p));
+      path6.join(here, "../skills/design/scripts", name),
+      path6.join(here, "../../../plugin/skills/design/scripts", name)
+    ].find((p) => fs6.existsSync(p));
   } catch {
     return void 0;
   }
@@ -40878,9 +40941,9 @@ var HttpSource = class {
   async listSources() {
     return await this.json("/api/resources?type=source") ?? [];
   }
-  async post(path6, body, method = "POST", opts) {
+  async post(path7, body, method = "POST", opts) {
     const res = await this.call(
-      path6,
+      path7,
       { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) },
       opts
     );

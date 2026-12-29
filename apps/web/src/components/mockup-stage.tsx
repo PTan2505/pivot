@@ -18,14 +18,8 @@ import {
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { DesignMockupDTO, DesignSessionDetailDTO } from "@pivot/core/types";
-import {
-  ApproveDialog,
-  useMockupNav,
-  useReducedMotion,
-  WIDTH_LABEL,
-  WIDTHS,
-  type Width,
-} from "@/components/design-mockups";
+import { ApproveDialog, useMockupNav, useReducedMotion } from "@/components/design-mockups";
+import { WIDTH_LABEL, WIDTHS, type Width } from "@/components/preview-widths";
 import { DESIGN_STATUS_LABEL, statusSentence } from "@/components/design-session";
 import {
   DesignSystemBox,

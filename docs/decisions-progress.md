@@ -2,6 +2,16 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Taking a design along: copy, look, add (2026-12-28)
+
+- Status: Built on `feat/copy-options-and-full-view`: steps 1 and 2 of the proposal the owner approved. pivot-studio 0.13.0, plugin 0.21.0.
+- **The owner's request:** designs written so that people on any stack can use them; the copy options 21st offers, for a design as well as a component; full pages that are responsive, with a full-screen, interactive view.
+- **Format:** React with plain CSS, and the look in custom properties. CSS goes into any project as it is; Tailwind classes only into one that has Tailwind. PIVOT makes the Tailwind names from the tokens, so nothing is lost for those who use it.
+- **Built:** the Copy code menu, `GET /api/add` and `pivot-studio add`, three widths and Full screen, the preview's tools moved off the preview, and `checkedPage` on `save_my_design`.
+- **Tried** on a scratch PIVOT with a console, a 21st component and a small piece, with a mouse, the keyboard and a phone's screen: every copy read back from the clipboard, the command run in an empty project. An iframe of the design used to have PIVOT's buttons over its own top-right corner.
+- **Not done yet** (step 3, waits for the owner): the four sample consoles are still HTML and JavaScript, and one of them leaves the foot of its first page empty.
+- SPEC §25 is new; §8, §20, §21, §22 and DESIGN.md updated. No migration.
+
 ## A page of fixed pieces fills the window (2026-12-28)
 
 - Status: Built on `feat/fixed-pages-fill-the-window`. Plugin 0.20.1.

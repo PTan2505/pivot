@@ -77,6 +77,8 @@ export const API_FEATURES = [
    * properties the owner adjusts in the full-screen view), and `tweaks: [{ name, value }]` on feedback.
    */
   "design.tweaks",
+  /** `GET /api/add?name=`: a saved design or component with its files, for `pivot-studio add`. */
+  "add",
 ] as const;
 
 export type ApiFeature = (typeof API_FEATURES)[number];
