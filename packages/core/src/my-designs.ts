@@ -23,9 +23,11 @@ import {
   relativePath,
   scanFiles,
 } from "./code-files";
+import { slugOf } from "./copy-code";
 import { getDb } from "./db/client";
 import { resources } from "./db/schema";
 import { getResource, setResourceFields, setResourceTags } from "./resources";
+import { projectFiles } from "./standalone";
 import {
   MY_DESIGN_FILE_ROLES,
   MY_DESIGN_KINDS,
@@ -148,11 +150,78 @@ export const myDesignInput = z.object({
     .optional(),
   notes: z.string().max(5000).optional(),
   replaceCode: z.boolean().optional(),
+  /** The shared kit it is built with (a saved design of kind `kit`); null takes it off. */
+  kit: z.string().regex(UUID).nullable().optional(),
 });
 export type MyDesignInput = z.infer<typeof myDesignInput>;
 
 export const myDesignOf = (r: { meta: Record<string, unknown> | null }) =>
   (r.meta?.myDesign ?? null) as MyDesignMeta | null;
+
+// ---- a kit several designs share -------------------------------------------------------------------------------
+
+/**
+ * A design with its shared kit joined in, for everything that reads, copies or builds it: the kit's files and assets at
+ * their paths, its dependencies and tokens where the design doesn't set its own. `codeSha256` covers both, so a preview
+ * built before the kit changed is seen as older. Stored designs keep only their own files.
+ */
+export async function joinKit(d: MyDesignMeta): Promise<MyDesignMeta> {
+  if (!d.kit) return d;
+  const db = await getDb();
+  const [row] = await db.select().from(resources).where(eq(resources.id, d.kit)).limit(1);
+  const k = row ? myDesignOf(row) : null;
+  if (!row || !k) return { ...d, shared: { id: d.kit, title: "", paths: [], gone: true } };
+  const own = new Set([...d.files.map((f) => f.path), ...d.assets.map((a) => a.path)]);
+  const kitFiles = k.files.filter((f) => !own.has(f.path)).map((f) => ({ ...f, role: "support" as const }));
+  const kitAssets = k.assets.filter((a) => !own.has(a.path));
+  const files = [...d.files, ...kitFiles];
+  const codeSha256 = filesSha(files);
+  return {
+    ...d,
+    files,
+    assets: [...d.assets, ...kitAssets],
+    dependencies: [...d.dependencies, ...k.dependencies.filter((x) => !d.dependencies.some((o) => o.name === x.name))],
+    tokens: [...d.tokens, ...k.tokens.filter((x) => !d.tokens.some((o) => o.name === x.name))],
+    codeSha256,
+    scan: scanOf(files),
+    shared: {
+      id: row.id,
+      title: row.title,
+      paths: [...kitFiles, ...kitAssets].map((f) => f.path),
+      ...(row.deletedAt ? { trashed: true } : {}),
+    },
+  };
+}
+
+/** The same for a resource on its way out of the API; anything that isn't a design with a kit is returned as it is. */
+export async function withKit<T extends { type: string; meta: Record<string, unknown> }>(r: T): Promise<T> {
+  const d = r.type === "my_design" ? myDesignOf(r) : null;
+  return d?.kit ? { ...r, meta: { ...r.meta, myDesign: await joinKit(d) } } : r;
+}
+
+/** The designs built with this kit, trashed ones too (they can come back). */
+export async function designsUsing(kitId: string): Promise<{ id: string; title: string }[]> {
+  const db = await getDb();
+  return db
+    .select({ id: resources.id, title: resources.title })
+    .from(resources)
+    .where(and(eq(resources.type, "my_design"), sql`${resources.meta}->'myDesign'->>'kit' = ${kitId}`))
+    .orderBy(resources.title);
+}
+
+/** Refuses a kit that isn't one, and a path both hold: joined, one of the two files would be lost. */
+async function checkKit(kitId: string, kind: string, own: { files: MyDesignFile[]; assets: MyDesignAsset[] }) {
+  if (kind === "kit") throw new MyDesignError("A kit can't be built with another kit.");
+  const row = await liveRow(kitId);
+  const k = row && myDesignOf(row);
+  if (!k || k.kind !== "kit") throw new MyDesignError("kit must be the id of a saved design of kind kit.");
+  const theirs = new Set([...k.files.map((f) => f.path), ...k.assets.map((a) => a.path)]);
+  const both = [...own.files, ...own.assets].map((f) => f.path).filter((p) => theirs.has(p));
+  if (both.length)
+    throw new MyDesignError(
+      `${both.slice(0, 5).join(", ")} is in the kit too: leave the kit's files out of the design.`,
+    );
+}
 
 const mainFile = (files: MyDesignFile[]) =>
   files.find((f) => f.role === "component") ?? files.find((f) => f.role === "demo") ?? files[0];
@@ -220,6 +289,7 @@ export async function saveMyDesign(raw: unknown): Promise<{ outcome: MyDesignOut
   const db = await getDb();
 
   if (!input.id) {
+    if (input.kit) await checkKit(input.kit, input.kind, { files, assets: [] });
     const meta: MyDesignMeta = {
       kind: input.kind,
       files,
@@ -239,6 +309,7 @@ export async function saveMyDesign(raw: unknown): Promise<{ outcome: MyDesignOut
       scan: scanOf(files),
       savedAt: now,
       codeSavedAt: now,
+      ...(input.kit ? { kit: input.kit } : {}),
     };
     const [row] = await db
       .insert(resources)
@@ -264,11 +335,14 @@ export async function saveMyDesign(raw: unknown): Promise<{ outcome: MyDesignOut
       `PIVOT already holds different code for this design (saved ${current.codeSavedAt.slice(0, 10)}). Pass replaceCode: true only if the owner asked to replace it.`,
     );
   }
+  const kit = input.kit === undefined ? current.kit : (input.kit ?? undefined);
+  if (kit) await checkKit(kit, input.kind, { files, assets: current.assets });
   const sessionIds = [
     ...new Set([...(current.source.sessionIds ?? []), ...(input.source?.sessionId ? [input.source.sessionId] : [])]),
   ];
   const next: MyDesignMeta = {
     ...current,
+    ...(kit ? { kit } : {}),
     kind: input.kind,
     files: codeChanged ? files : current.files,
     dependencies: input.dependencies ?? current.dependencies,
@@ -287,6 +361,7 @@ export async function saveMyDesign(raw: unknown): Promise<{ outcome: MyDesignOut
     scan: codeChanged ? scanOf(files) : current.scan,
     codeSavedAt: codeChanged ? now : current.codeSavedAt,
   };
+  if (!kit) delete next.kit;
   const unchanged = JSON.stringify(current) === JSON.stringify(next);
   await db
     .update(resources)
@@ -402,7 +477,7 @@ export async function findMyDesign(raw: unknown): Promise<ResourceDetailDTO | nu
   const q = myDesignLookup.parse(raw);
   if (q.id) {
     const r = await getResource(q.id);
-    return r && r.type === "my_design" && !r.deletedAt ? r : null;
+    return r && r.type === "my_design" && !r.deletedAt ? withKit(r) : null;
   }
   const db = await getDb();
   const [row] = await db
@@ -417,7 +492,8 @@ export async function findMyDesign(raw: unknown): Promise<ResourceDetailDTO | nu
     )
     .orderBy(desc(resources.updatedAt))
     .limit(1);
-  return row ? getResource(row.id) : null;
+  const found = row ? await getResource(row.id) : null;
+  return found ? withKit(found) : null;
 }
 
 /**
@@ -459,8 +535,9 @@ export function myDesignNotes(title: string, d: MyDesignMeta) {
  */
 export async function myDesignArchive(id: string): Promise<{ fileName: string; data: Buffer }> {
   const row = await liveRow(id);
-  const d = row && myDesignOf(row);
-  if (!row || !d) throw new MyDesignError("There is no saved design with that id.");
+  const stored = row && myDesignOf(row);
+  if (!row || !stored) throw new MyDesignError("There is no saved design with that id.");
+  const d = await joinKit(stored);
   const entries: ZipEntry[] = d.files.map((f) => ({ path: f.path, data: Buffer.from(f.code, "utf8") }));
   const taken = new Set(d.files.map((f) => f.path));
   for (const a of d.assets) {
@@ -471,6 +548,9 @@ export async function myDesignArchive(id: string): Promise<{ fileName: string; d
       taken.add(a.path);
     }
   }
+  // a design that can run by itself comes as a project: unzip, npm install, npm run dev
+  for (const f of projectFiles(row.title, slugOf(row.title), d) ?? [])
+    if (!taken.has(f.path)) entries.push({ path: f.path, data: Buffer.from(f.code, "utf8") });
   entries.push({ path: "_pivot/USAGE.md", data: Buffer.from(myDesignNotes(row.title, d), "utf8") });
   const shots = (await listResourceAssets(id)).filter((a) => a.role === "design-shot" || a.role === "design-video");
   for (const [i, s] of shots.entries()) {

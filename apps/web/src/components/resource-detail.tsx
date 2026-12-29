@@ -61,6 +61,7 @@ import {
   MyDesignTechnical,
 } from "@/components/my-design-detail";
 import { ConfirmButton } from "@/components/confirm-button";
+import { CopyMenu, copySourceOf } from "@/components/copy-menu";
 import { Markdown } from "@/components/markdown";
 import { AddToCollection } from "@/components/selection-bar";
 import { PackField, SkillGuide } from "@/components/skill-guide";
@@ -704,7 +705,8 @@ function Editor({ resource }: { resource: ResourceDetailDTO }) {
 const HEADER_PILL = "max-sm:h-11 max-sm:flex-1";
 
 /**
- * The type's main actions as secondary pills, then one "More actions" menu with the rest: the other copies, the
+ * The type's main actions as secondary pills (Copy code, the one light pill, for what has code), then one "More
+ * actions" menu with the rest: the other copies, the
  * original page, Export, Change type and, last after a separator, Move to trash. Nothing here is mint-filled: the top
  * bar's Add stays the screen's one primary.
  */
@@ -754,20 +756,15 @@ function HeaderActions({
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
-  const copyLabel = component || design ? "Copy code" : "Copy";
+  // a component's and a design's code has a menu of its own (copy-menu.tsx)
+  const code = component || design ? copySourceOf({ ...resource, title: draft.title || resource.title }) : null;
   // the first actions by type: Open site for a page you can visit, the code or the zip for components and designs
   const openIsMain = href && def.visual && !component && !design;
-  const copyIsMain = !design && !openIsMain && !copyIsContext;
+  const copyIsMain = !code && !openIsMain && !copyIsContext;
 
   return (
     <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
-      {design && (
-        <Button variant="secondary" asChild className={HEADER_PILL}>
-          <a href={`/api/my-designs/${resource.id}/zip`} download>
-            <Download /> Download zip
-          </a>
-        </Button>
-      )}
+      {code && <CopyMenu source={code} className="max-sm:flex-1" />}
       {openIsMain && (
         <Button variant="secondary" asChild className={HEADER_PILL}>
           {openLink}
@@ -775,12 +772,14 @@ function HeaderActions({
       )}
       {copyIsMain && (
         <Button variant="secondary" className={HEADER_PILL} onClick={doCopy}>
-          <Copy /> {copyLabel}
+          <Copy /> Copy
         </Button>
       )}
-      <Button variant="secondary" className={HEADER_PILL} onClick={forClaude}>
-        <ClipboardCopy /> Copy for Claude
-      </Button>
+      {!code && (
+        <Button variant="secondary" className={HEADER_PILL} onClick={forClaude}>
+          <ClipboardCopy /> Copy for Claude
+        </Button>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="secondary" size="icon" aria-label="More actions" className="max-sm:size-11">
@@ -788,9 +787,21 @@ function HeaderActions({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-56">
-          {!copyIsMain && !copyIsContext && (
+          {design && (
+            <DropdownMenuItem asChild>
+              <a href={`/api/my-designs/${resource.id}/zip`} download>
+                <Download /> Download zip
+              </a>
+            </DropdownMenuItem>
+          )}
+          {code && (
+            <DropdownMenuItem onSelect={forClaude}>
+              <ClipboardCopy /> Copy notes and pictures
+            </DropdownMenuItem>
+          )}
+          {!code && !copyIsMain && !copyIsContext && (
             <DropdownMenuItem onSelect={doCopy}>
-              <Copy /> {copyLabel}
+              <Copy /> Copy
             </DropdownMenuItem>
           )}
           {openIsMain && (
@@ -1191,7 +1202,7 @@ function Inspector({
         }
       >
         {component && <ComponentFacts c={component} />}
-        {design && <MyDesignAbout d={design} />}
+        {design && <MyDesignAbout d={design} id={resource.id} />}
         {!component && !design && (
           <SourceField value={draft.sourceUrl} onChange={(sourceUrl) => change({ sourceUrl })} />
         )}

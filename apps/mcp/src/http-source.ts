@@ -420,8 +420,14 @@ export class HttpSource implements PivotSource, PivotWriter {
     return this.json<ResourceDetailDTO>(`/api/my-designs/lookup?${sp}`);
   }
 
+  async buildMyDesign(id: string) {
+    return this.post<{ status: string }>(`/api/my-designs/${encodeURIComponent(id)}/preview`, {});
+  }
+
   async saveMyDesign(input: Record<string, unknown>) {
     await this.requireFeature("my-designs");
+    // an app that doesn't know kits would save the design and silently leave the kit out
+    if (input.kit) await this.requireFeature("my-designs.kit");
     return this.post<{ outcome: "created" | "updated" | "unchanged"; resource: ResourceDetailDTO }>(
       "/api/my-designs",
       input,

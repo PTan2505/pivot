@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { component21stKey, is21stPage } from "@pivot/core/component-page";
 import { z } from "zod";
 import {
@@ -32,12 +34,15 @@ import { cssVarsInput, undefinedCssVars } from "@pivot/core/css-vars";
 import { sessionStackLines } from "./stack-tools";
 import { tweakLine } from "@pivot/core/mockup-tweaks";
 import { missingDependencies, missingFilesLine, missingLocalFiles } from "@pivot/core/imports";
+import { standaloneLine, standaloneOf } from "@pivot/core/standalone";
 import { checkLines, readCheck, type CheckedMockup } from "./mockup-report";
 import { inlineMockup, MockupRejected } from "./mockups";
 import { previewCheckData, previewCheckLines } from "./preview-check";
 import {
   exactText,
+  formatNote,
   mimeOf,
+  newestAfter,
   pathProblem,
   readInside,
   readMedia,
@@ -1605,12 +1610,27 @@ const saveMyDesignInput = {
     .boolean()
     .optional()
     .describe("Only when the owner asked to replace the code PIVOT holds for this design."),
+  kit: z
+    .string()
+    .regex(UUID)
+    .optional()
+    .describe(
+      "The PIVOT id of the shared kit this design is built with (a saved design of kind kit). Leave the kit's files out of `files`: PIVOT stores them once and joins them again on every copy, build and download.",
+    ),
+  checkedPage: z
+    .string()
+    .min(1)
+    .max(1000)
+    .optional()
+    .describe(
+      'Needed for a whole page (kind "page") whose code is new: the absolute path of the page as one HTML file (its own index.html, or the bundle you built from it), checked with mockup-check.mjs --interactive, which opens it from a wide desktop to a phone. Its report has to be beside it, with no open error.',
+    ),
 };
 
 const saveMyDesign: PivotTool<typeof saveMyDesignInput> = {
   name: "save_my_design",
   title: "Save one of the owner's designs, to rebuild it exactly",
-  description: `Keeps a design the owner likes (made by them or by you) in PIVOT's My designs, so a later session rebuilds it exactly with get_my_design. Only when the owner asks to save it. List every file it needs by path under root: PIVOT's MCP server reads them from disk itself, so never retype or paste code. Environment files, keys, node_modules, .git, paths outside root and links pointing out of it are refused, and code holding a credential is refused. Give exact dependency versions, usage notes and screenshots (desktop and phone; a video when it moves). PIVOT scans the code and returns the flags. Different code for a saved design is refused unless the owner asked to replace it (replaceCode).`,
+  description: `Keeps a design the owner likes (made by them or by you) in PIVOT's My designs, so a later session rebuilds it exactly with get_my_design. Only when the owner asks to save it. List every file it needs by path under root: PIVOT's MCP server reads them from disk itself, so never retype or paste code. Environment files, keys, node_modules, .git, paths outside root and links pointing out of it are refused, and code holding a credential is refused. Give exact dependency versions, usage notes and screenshots (desktop and phone; a video when it moves). A whole page (kind "page") is saved only once mockup-check.mjs --interactive has passed it from desktop to phone (checkedPage). PIVOT scans the code and returns the flags. Different code for a saved design is refused unless the owner asked to replace it (replaceCode).`,
   inputSchema: saveMyDesignInput,
   async run(source, input) {
     const w = writer(source);
@@ -1653,6 +1673,37 @@ const saveMyDesign: PivotTool<typeof saveMyDesignInput> = {
     for (const p of input.screenshots ?? []) shots.push({ path: p, data: await readMedia(root, p, "shot") });
     const video = input.video ? { path: input.video, data: await readMedia(root, input.video, "video") } : null;
 
+    // a whole page works on a phone and a tablet before it is kept: the check's report says so, not the agent
+    const newCode = !input.id || input.replaceCode === true;
+    let check: CheckedMockup | null = null;
+    if (input.kind === "page" && newCode) {
+      const how = `Bundle the page into one HTML file, run node "<the pivot:design skill>/scripts/mockup-check.mjs" <page.html> --interactive, fix what it finds at every width, then pass checkedPage. An error the owner accepts takes --accept "<rule>: <reason>". Nothing was saved.`;
+      if (!input.checkedPage)
+        throw new ToolError("invalid_input", `A whole page is saved once it is checked from desktop to phone. ${how}`);
+      if (!path.isAbsolute(input.checkedPage) || !/\.html?$/i.test(input.checkedPage))
+        throw new ToolError(
+          "invalid_input",
+          "checkedPage must be the absolute path of an HTML file. Nothing was saved.",
+        );
+      const page = await fs.realpath(input.checkedPage).catch(() => null);
+      if (!page) throw new ToolError("invalid_input", `${input.checkedPage} doesn't exist. Nothing was saved.`);
+      const read = await readCheck(page, true);
+      if ("problem" in read)
+        throw new ToolError("invalid_input", `The page can't be saved yet: ${read.problem}. ${how}`);
+      const later = await newestAfter(
+        root,
+        files.map((f) => f.path),
+        page,
+      );
+      if (later)
+        throw new ToolError(
+          "invalid_input",
+          `The page can't be saved yet: ${later} changed after the checked page was built. ${how}`,
+        );
+      check = read;
+    }
+    const note = newCode ? formatNote(files) : null;
+
     let saved: Awaited<ReturnType<NonNullable<PivotWriter["saveMyDesign"]>>>;
     try {
       saved = await w.saveMyDesign({
@@ -1675,6 +1726,7 @@ const saveMyDesign: PivotTool<typeof saveMyDesignInput> = {
         facets: input.facets,
         notes: input.notes,
         replaceCode: input.replaceCode,
+        ...(input.kit ? { kit: input.kit } : {}),
       });
     } catch (err) {
       if (err instanceof ToolError && err.code === "conflict") {
@@ -1738,7 +1790,14 @@ const saveMyDesign: PivotTool<typeof saveMyDesignInput> = {
       );
     }
 
-    const d = resource.meta.myDesign as MyDesignMeta;
+    // with its kit joined in, so the answer says what a copy of it would hold
+    const whole = (source.findMyDesign && (await source.findMyDesign({ id }).catch(() => null))) || resource;
+    const d = whole.meta.myDesign as MyDesignMeta;
+    const alone = d.kind === "kit" ? null : standaloneOf(d);
+    // the proof is a build from the saved files alone, in an empty folder
+    const tried = saved.outcome === "unchanged" && d.preview?.status === "ready";
+    const building =
+      alone?.ok && newCode && !tried && w.buildMyDesign ? await w.buildMyDesign(id).catch(() => null) : null;
     const url = componentUrl(w, id);
     const head =
       saved.outcome === "created"
@@ -1757,6 +1816,19 @@ const saveMyDesign: PivotTool<typeof saveMyDesignInput> = {
       added.length ? `Added: ${added.join(", ")}` : "",
       same.length ? `Already saved, unchanged: ${same.join(", ")}` : "",
       failed.length ? `NOT SAVED (tell the owner):\n${failed.map((f) => `- ${f}`).join("\n")}` : "",
+      d.shared && !d.shared.gone
+        ? `Built with the shared kit "${d.shared.title}": ${d.shared.paths.length} files stored there, joined on every copy.`
+        : "",
+      ...(check ? checkLines([check]) : []),
+      alone && !alone.ok
+        ? `NEEDS ITS SOURCE PROJECT: it can't run from its saved files. ${standaloneLine(alone)} Tell the owner. Save it again with those files when it should run by itself.`
+        : "",
+      building
+        ? "PIVOT is building it from its saved files alone. Its page says \"Runs by itself\" once that works; the build's error shows there if it doesn't."
+        : "",
+      note
+        ? `FORMAT: ${note}. A design you write to be kept is React with plain CSS and its colours, radii and type in custom properties, so it fits projects of any stack. One that already lives in a project is kept as it is there.`
+        : "",
       ...scanLines(d.scan),
       "Tell the owner what was saved (the list above) and give them the link.",
     ].filter(Boolean);

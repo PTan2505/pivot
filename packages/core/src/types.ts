@@ -1356,6 +1356,7 @@ export interface FidelityReport {
 
 // ---- My designs (added 2026-11-24, docs/my-designs-plan.md) -----------------------------------------------------
 
+/** `kit`: components several designs share; each of them names it in `kit` and holds only its own files. */
 export const MY_DESIGN_KINDS = [
   "component",
   "section",
@@ -1366,6 +1367,7 @@ export const MY_DESIGN_KINDS = [
   "logo",
   "theme",
   "email",
+  "kit",
 ] as const;
 export type MyDesignKind = (typeof MY_DESIGN_KINDS)[number];
 /** `component`: the design itself; `demo`: a page that shows it; `style`: CSS and tokens it needs; `support`: helpers. */
@@ -1417,6 +1419,13 @@ export interface MyDesignMeta {
   codeSavedAt: string;
   /** The live preview, built when the owner asks (Build preview on its page). */
   preview?: PreviewState;
+  /** The id of the shared kit (a design of kind `kit`) this one is built with. Its files are stored once, with the kit. */
+  kit?: string;
+  /**
+   * Never stored: set by `withKit` when the kit's files, assets, dependencies and tokens are joined to the design's own
+   * for reading, copying and building. `paths` are the ones that come from the kit.
+   */
+  shared?: { id: string; title: string; paths: string[]; trashed?: boolean; gone?: boolean };
 }
 
 // ---- A reference's style (docs/design-quality-plan.md Phase 3) ---------------------------------------------------

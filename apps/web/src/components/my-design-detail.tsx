@@ -7,11 +7,13 @@
 // "Inspector", 2026-11-25): Preview / Code / How to use tabs, the shots switched by viewport under the stage instead of
 // a pill per shot over it, and the side panel's rows rendered by resource-detail.tsx's inspector from the parts here.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Eye, FileCode, Hammer, Image as ImageIcon, Loader2, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, FileCode, Image as ImageIcon, Play } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
+import { projectCommand, slugOf, tailwindTheme } from "@pivot/core/copy-code";
+import { standaloneOf } from "@pivot/core/standalone";
 import { myDesignPreviewPlan } from "@pivot/core/preview-plan";
 import type { AssetDTO, DesignSessionDTO, MyDesignKind, MyDesignMeta } from "@pivot/core/types";
 import {
@@ -23,12 +25,17 @@ import {
   CopyButton,
   LivePreview,
   STAGE,
-  StageControls,
+  BuildButton,
+  BuildItem,
+  type BuildAction,
   StageEmpty,
+  StageTabs,
+  StageTools,
   useReducedMotion,
 } from "@/components/code-stage";
 import { Markdown } from "@/components/markdown";
 import { Button } from "@/components/ui/button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -45,6 +52,7 @@ export const KIND_LABEL: Record<MyDesignKind, string> = {
   logo: "Logo",
   theme: "Theme",
   email: "Email",
+  kit: "Shared kit",
 };
 
 const ROLE_ORDER = { component: 0, demo: 1, style: 2, support: 3 } as const;
@@ -84,6 +92,9 @@ export function myDesignAboutSummary(d: MyDesignMeta) {
 
 // ---- main column: stage, code, install, usage -------------------------------------------------------------------
 
+/** A piece rather than a page: shown at its own size in the middle, not as part of a 1440px screen. */
+export const inFrame = (d: MyDesignMeta) => d.kind === "component" || d.kind === "logo";
+
 /** The live preview when PIVOT has built one, else the screenshots and video saved with the design. */
 function Stage({
   d,
@@ -99,24 +110,31 @@ function Stage({
   onShowCode: () => void;
 }) {
   const live = d.preview?.sha256 ? d.preview : null;
-  const plan = myDesignPreviewPlan(d);
+  // a kit has nothing to show on its own, unless it was saved with a demo page
+  const plan =
+    d.kind === "kit" && !d.files.some((f) => f.role === "demo")
+      ? ({ kind: "none", reason: "Shared parts: see them at work in the designs listed under Used by." } as const)
+      : myDesignPreviewPlan(d);
   const [mode, setMode] = useState<"live" | "shots">("live");
-  const build = plan.kind !== "none" ? <BuildButton d={d} id={id} /> : null;
+  const build = useBuild(d, id);
+  const canBuild = plan.kind !== "none";
   const notes = <BuildNotes d={d} />;
   if (live && (mode === "live" || media.length === 0)) {
     return (
       <div>
         <LivePreview
+          id={id}
           sha256={live.sha256!}
           title={title}
-          viewport={1440}
-          extra={
+          viewport={inFrame(d) ? undefined : 1440}
+          centre={inFrame(d)}
+          menu={
             <>
-              {build}
+              {canBuild && <BuildItem build={build} />}
               {media.length > 0 && (
-                <Button variant="secondary" size="xs" onClick={() => setMode("shots")}>
+                <DropdownMenuItem onSelect={() => setMode("shots")}>
                   <ImageIcon /> Show screenshots
-                </Button>
+                </DropdownMenuItem>
               )}
             </>
           }
@@ -131,21 +149,23 @@ function Stage({
   }
   return (
     <div>
+      {(live || (canBuild && media.length > 0)) && (
+        <StageTools>
+          {live ? (
+            <Button variant="secondary" size="sm" onClick={() => setMode("live")}>
+              <Eye /> Show live preview
+            </Button>
+          ) : (
+            <BuildButton build={build} />
+          )}
+        </StageTools>
+      )}
       <ShotStage
         title={title}
         media={media}
         onShowCode={onShowCode}
         emptyBody={plan.kind === "none" ? plan.reason : "Build preview makes a live one on this machine."}
-        extra={
-          <>
-            {build}
-            {live && (
-              <Button variant="secondary" size="xs" onClick={() => setMode("live")}>
-                <Eye /> Show live preview
-              </Button>
-            )}
-          </>
-        }
+        extra={canBuild && <BuildButton build={build} size="xs" />}
       />
       {media.length > 0 && (
         <p className="mt-2 text-xs text-ink-subtle">
@@ -175,6 +195,7 @@ function ShotStage({
   media: AssetDTO[];
   onShowCode: () => void;
   emptyBody: string;
+  /** What the empty stage offers besides Show code. */
   extra?: React.ReactNode;
 }) {
   const shots = media.filter((a) => a.role === "design-shot");
@@ -239,7 +260,6 @@ function ShotStage({
           />
         </div>
       )}
-      {extra && <StageControls>{extra}</StageControls>}
       {media.length > 1 && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {groups.length > 1 && (
@@ -299,10 +319,9 @@ function ShotStage({
  * is bundled; an HTML demo is bundled and inlined. On GitHub Actions when cloud builds are set up, else on this machine.
  * Off while a build runs.
  */
-function BuildButton({ d, id }: { d: MyDesignMeta; id: string }) {
+function useBuild(d: MyDesignMeta, id: string): BuildAction {
   const qc = useQueryClient();
   const [asking, setAsking] = useState(false);
-  const building = d.preview?.status === "building";
   const start = async () => {
     setAsking(true);
     try {
@@ -315,22 +334,15 @@ function BuildButton({ d, id }: { d: MyDesignMeta; id: string }) {
     }
   };
   const npm = myDesignPreviewPlan(d).kind === "react" || d.dependencies.length > 0;
-  return (
-    <Button
-      variant="secondary"
-      size="xs"
-      onClick={start}
-      disabled={building || asking}
-      title={
-        npm
-          ? "Installs its npm packages at their saved versions from registry.npmjs.org (install scripts off) and bundles it: on GitHub Actions when cloud builds are set up, else on this machine"
-          : "Bundles its demo page into one file: on GitHub Actions when cloud builds are set up, else on this machine"
-      }
-    >
-      {building || asking ? <Loader2 className="animate-spin" /> : <Hammer />}
-      {building ? "Building…" : d.preview?.sha256 ? "Rebuild preview" : "Build preview"}
-    </Button>
-  );
+  return {
+    start,
+    building: d.preview?.status === "building",
+    asking,
+    built: !!d.preview?.sha256,
+    title: npm
+      ? "Installs its npm packages at their saved versions from registry.npmjs.org (install scripts off) and bundles it: on GitHub Actions when cloud builds are set up, else on this machine"
+      : "Bundles its demo page into one file: on GitHub Actions when cloud builds are set up, else on this machine",
+  };
 }
 
 function BuildNotes({ d }: { d: MyDesignMeta }) {
@@ -348,7 +360,7 @@ function BuildNotes({ d }: { d: MyDesignMeta }) {
   return null;
 }
 
-function InstallPanel({ d }: { d: MyDesignMeta }) {
+function InstallPanel({ d, id, title }: { d: MyDesignMeta; id: string; title: string }) {
   const cmdRef = useRef<HTMLElement>(null);
   const headingId = useId();
   const command = d.dependencies.length
@@ -366,6 +378,20 @@ function InstallPanel({ d }: { d: MyDesignMeta }) {
       <h2 id={headingId} className="text-sm font-medium text-ink">
         Install
       </h2>
+      {d.kind !== "kit" && standaloneOf(d).ok && (
+        <div className="space-y-1.5">
+          <div className="flex items-start gap-2 rounded-[10px] bg-surface-raised py-2 pr-2 pl-3">
+            <code className="min-w-0 flex-1 pt-0.5 font-mono text-[12.5px] leading-relaxed break-all text-ink-secondary">
+              {projectCommand({ id, title })}
+            </code>
+            <CopyButton text={projectCommand({ id, title })} label="Copy command" name="the new project command" />
+          </div>
+          <p className="text-xs text-ink-subtle">
+            A project of its own in <span className="font-mono">{slugOf(title) || id}</span>: then npm install and npm
+            run dev. For a project you already have, leave out --project.
+          </p>
+        </div>
+      )}
       {command ? (
         <div className="flex items-start gap-2 rounded-[10px] bg-surface-raised py-2 pr-2 pl-3">
           <code
@@ -403,6 +429,7 @@ function InstallPanel({ d }: { d: MyDesignMeta }) {
 /** The usage notes, then the tokens it relies on, folded (often a long table). */
 function UsagePanel({ d }: { d: MyDesignMeta }) {
   const headingId = useId();
+  const theme = tailwindTheme(d.tokens);
   return (
     <section aria-labelledby={headingId} className="space-y-3 rounded-[14px] bg-surface p-4">
       <h2 id={headingId} className="text-sm font-medium text-ink">
@@ -417,6 +444,14 @@ function UsagePanel({ d }: { d: MyDesignMeta }) {
             <ChevronRight className="size-3.5 group-open:rotate-90" aria-hidden />
             Tokens it relies on ({d.tokens.length})
           </summary>
+          {theme && (
+            <div className="mt-2 flex items-center gap-3">
+              <p className="min-w-0 flex-1 text-xs text-ink-subtle">
+                In a Tailwind CSS 4 project, these name the same tokens as utilities (bg-…, rounded-…).
+              </p>
+              <CopyButton text={theme} label="Copy for Tailwind" name="the tokens as a Tailwind theme" />
+            </div>
+          )}
           <dl className="mt-2 grid grid-cols-[minmax(0,auto)_1fr] gap-x-4 gap-y-1.5 rounded-[10px] bg-surface-raised p-3 font-mono text-[12.5px]">
             {d.tokens.map((t) => (
               <div key={t.name} className="contents">
@@ -452,34 +487,43 @@ export function MyDesignMain({
   return (
     <div className="min-w-0">
       <Tabs value={view.tab} onValueChange={(t) => view.go({ tab: t as DesignTab })} className="gap-3">
-        <TabsList aria-label="Preview, code or how to use" className="max-sm:w-full">
-          <TabsTrigger value="preview" className={TAB_CLASS}>
-            Preview
-          </TabsTrigger>
-          <TabsTrigger value="code" className={TAB_CLASS}>
-            Code
-          </TabsTrigger>
-          <TabsTrigger value="usage" className={TAB_CLASS}>
-            How to use
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="preview" tabIndex={-1} className={PANEL_CLASS}>
-          <Stage d={d} id={id} title={title} media={media} onShowCode={() => view.go({ tab: "code" })} />
-        </TabsContent>
-        <TabsContent value="code" tabIndex={-1} className={cn("space-y-4 rounded-[14px] bg-surface p-4", PANEL_CLASS)}>
-          <CodeView
-            files={view.files}
-            file={view.file}
-            line={view.line}
-            onFile={(file) => view.go({ tab: "code", file })}
-            roleLabel={(role) => ROLE_LABEL[role as keyof typeof ROLE_LABEL] ?? role}
-          />
-          {d.assets.length > 0 && <OtherFiles d={d} />}
-        </TabsContent>
-        <TabsContent value="usage" tabIndex={-1} className={cn("space-y-3", PANEL_CLASS)}>
-          <InstallPanel d={d} />
-          <UsagePanel d={d} />
-        </TabsContent>
+        <StageTabs
+          list={
+            <TabsList aria-label="Preview, code or how to use" className="max-sm:w-full">
+              <TabsTrigger value="preview" className={TAB_CLASS}>
+                Preview
+              </TabsTrigger>
+              <TabsTrigger value="code" className={TAB_CLASS}>
+                Code
+              </TabsTrigger>
+              <TabsTrigger value="usage" className={TAB_CLASS}>
+                How to use
+              </TabsTrigger>
+            </TabsList>
+          }
+        >
+          <TabsContent value="preview" tabIndex={-1} className={PANEL_CLASS}>
+            <Stage d={d} id={id} title={title} media={media} onShowCode={() => view.go({ tab: "code" })} />
+          </TabsContent>
+          <TabsContent
+            value="code"
+            tabIndex={-1}
+            className={cn("space-y-4 rounded-[14px] bg-surface p-4", PANEL_CLASS)}
+          >
+            <CodeView
+              files={view.files}
+              file={view.file}
+              line={view.line}
+              onFile={(file) => view.go({ tab: "code", file })}
+              roleLabel={(role) => ROLE_LABEL[role as keyof typeof ROLE_LABEL] ?? role}
+            />
+            {d.assets.length > 0 && <OtherFiles d={d} />}
+          </TabsContent>
+          <TabsContent value="usage" tabIndex={-1} className={cn("space-y-3", PANEL_CLASS)}>
+            <InstallPanel d={d} id={id} title={title} />
+            <UsagePanel d={d} />
+          </TabsContent>
+        </StageTabs>
       </Tabs>
     </div>
   );
@@ -516,8 +560,26 @@ function OtherFiles({ d }: { d: MyDesignMeta }) {
 
 // ---- inspector rows ------------------------------------------------------------------------------------------------
 
-/** The About row: its kind, the project and the sessions it came from. */
-export function MyDesignAbout({ d }: { d: MyDesignMeta }) {
+/** Whether it runs with nothing but its saved files: known from the code, and proved by a preview built from it. */
+type StandaloneState = "yes" | "untried" | "no";
+const STANDALONE_LABEL: Record<StandaloneState, string> = {
+  yes: "Runs by itself",
+  untried: "Should run by itself; not built yet",
+  no: "Needs its source project",
+};
+export function standaloneState(d: MyDesignMeta): StandaloneState {
+  if (!standaloneOf(d).ok) return "no";
+  return d.preview?.status === "ready" && d.preview.builtFrom === d.codeSha256 ? "yes" : "untried";
+}
+
+/** The About row: its kind, whether it runs by itself, its shared kit, the project and the sessions it came from. */
+export function MyDesignAbout({ d, id }: { d: MyDesignMeta; id: string }) {
+  const alone = standaloneOf(d);
+  const { data: users } = useQuery({
+    queryKey: ["kit-users", id],
+    queryFn: () => api<{ designs: { id: string; title: string }[] }>(`/api/my-designs/${id}/used-by`),
+    enabled: d.kind === "kit",
+  });
   const { data } = useQuery({
     queryKey: ["design-sessions"],
     queryFn: () => api<{ sessions: DesignSessionDTO[] }>("/api/design/sessions?limit=200"),
@@ -529,6 +591,57 @@ export function MyDesignAbout({ d }: { d: MyDesignMeta }) {
     <dl className="grid grid-cols-[72px_1fr] gap-x-3 gap-y-2 text-sm">
       <dt className="text-ink-subtle">Kind</dt>
       <dd className="min-w-0 text-ink-secondary">{KIND_LABEL[d.kind]}</dd>
+      {d.kind !== "kit" && (
+        <>
+          <dt className="text-ink-subtle">Alone</dt>
+          <dd className="min-w-0 text-ink-secondary">
+            {STANDALONE_LABEL[standaloneState(d)]}
+            {!alone.ok && (
+              <details className="mt-1 text-xs text-ink-muted">
+                <summary className="w-fit cursor-pointer rounded-full hover:text-ink">What it lacks</summary>
+                {alone.reason && <p className="mt-1">{alone.reason}</p>}
+                {alone.missing.length > 0 && (
+                  <ul className="mt-1 space-y-1">
+                    {alone.missing.map((m) => (
+                      <li key={m.spec} className="font-mono text-[11.5px] break-all" title={`Asked for by ${m.from}`}>
+                        {m.spec}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {alone.packages.length > 0 && <p className="mt-1">Unlisted packages: {alone.packages.join(", ")}</p>}
+              </details>
+            )}
+          </dd>
+        </>
+      )}
+      {d.shared && (
+        <>
+          <dt className="text-ink-subtle">Built with</dt>
+          <dd className="min-w-0 text-ink-secondary">
+            {d.shared.gone ? (
+              "A shared kit that is gone"
+            ) : (
+              <Link href={`/r/${d.shared.id}`} className="block truncate text-accent-text hover:underline">
+                {d.shared.title}
+              </Link>
+            )}
+            {d.shared.trashed && <span className="block text-xs text-ink-muted">The kit is in the trash.</span>}
+          </dd>
+        </>
+      )}
+      {!!users?.designs.length && (
+        <>
+          <dt className="text-ink-subtle">Used by</dt>
+          <dd className="min-w-0 space-y-1">
+            {users.designs.map((u) => (
+              <Link key={u.id} href={`/r/${u.id}`} className="block truncate text-accent-text hover:underline">
+                {u.title}
+              </Link>
+            ))}
+          </dd>
+        </>
+      )}
       {d.source.project && (
         <>
           <dt className="text-ink-subtle">Project</dt>

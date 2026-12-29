@@ -943,10 +943,13 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
     expect(words(motionCraft)).toBeLessThanOrEqual(900);
   });
 
-  it("a page of fixed pieces fills the window (the owner's rule)", () => {
-    expect(app).toContain("**A page of fixed pieces fills the window:**");
-    expect(app).toMatch(/Only a list that grows with its data may end early/);
-    expect(read("plugin/agents/reviewer.md")).toMatch(/fixed pieces/);
+  it("the frame fills the window, the content ends where it ends, and nothing is added to fill a hole", () => {
+    expect(app).toContain("**The frame runs to the foot of the window; the content ends where it ends.**");
+    expect(app).toMatch(/Height goes only to what reads better taller:\*\* a calendar, a map/);
+    expect(app).toContain("**Nothing is there to fill a hole:**");
+    expect(app).toMatch(/Every chart can be read:\*\*.*its value/);
+    expect(app).not.toMatch(/fixed pieces fills the window/);
+    expect(read("plugin/agents/reviewer.md")).toMatch(/only there to reach the foot of the window/);
   });
 
   it("are what app screens use, in both skills, with no third-party skill needed", () => {
