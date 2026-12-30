@@ -25,6 +25,7 @@ import {
 } from "./code-files";
 import { slugOf } from "./copy-code";
 import { getDb } from "./db/client";
+import { designShots } from "./design-shots";
 import { resources } from "./db/schema";
 import { getResource, setResourceFields, setResourceTags } from "./resources";
 import { projectFiles } from "./standalone";
@@ -279,7 +280,8 @@ export type MyDesignOutcome = "created" | "updated" | "unchanged";
 /**
  * Saves one of the owner's designs, or updates the one with `id`. An update refuses different code unless
  * `replaceCode` is set; it replaces the usage, tokens, dependencies and install steps it is given, adds the session,
- * and never changes the title or notes the owner has (facets are only added).
+ * and never changes the title or notes the owner has (facets are only added). The screenshots it had are then of
+ * earlier code: they are kept and marked so, and the next ones take the cover (addMyDesignAsset).
  */
 export async function saveMyDesign(raw: unknown): Promise<{ outcome: MyDesignOutcome; resource: ResourceDetailDTO }> {
   const input = myDesignInput.parse(raw);
@@ -362,6 +364,13 @@ export async function saveMyDesign(raw: unknown): Promise<{ outcome: MyDesignOut
     codeSavedAt: codeChanged ? now : current.codeSavedAt,
   };
   if (!kit) delete next.kit;
+  if (codeChanged) {
+    const had = (await listResourceAssets(existing.id)).filter((a) => ["design-shot", "preview-shot"].includes(a.role));
+    next.earlierShots = had.map((a) => a.id);
+    // before PIVOT noted its choice, the cover it chose was always the first screenshot
+    const first = had.find((a) => a.role === "design-shot")?.id;
+    if (!next.autoCover && first && first === existing.coverAssetId) next.autoCover = first;
+  }
   const unchanged = JSON.stringify(current) === JSON.stringify(next);
   await db
     .update(resources)
@@ -393,7 +402,8 @@ const VIDEO_TYPES = /^video\//;
 
 /**
  * Adds a non-code file (written back to its path on reuse), a screenshot or a video to a saved design. A design-asset at
- * a path already used replaces the file there. The first screenshot becomes the cover.
+ * a path already used replaces the file there. The first screenshot becomes the cover, and after the code was replaced
+ * the first new one does (a desktop one before a mobile one), unless the owner picked a cover of their own.
  */
 export async function addMyDesignAsset(id: string, upload: MyDesignUpload): Promise<ResourceDetailDTO> {
   const row = await liveRow(id);
@@ -412,9 +422,8 @@ export async function addMyDesignAsset(id: string, upload: MyDesignUpload): Prom
     }
     assetPath = parsed.data;
   }
-  const attached = (await listResourceAssets(id)).filter((a) =>
-    (MY_DESIGN_ASSET_ROLES as readonly string[]).includes(a.role),
-  );
+  const everything = await listResourceAssets(id);
+  const attached = everything.filter((a) => (MY_DESIGN_ASSET_ROLES as readonly string[]).includes(a.role));
   const replacing = assetPath ? current.assets.find((a) => a.path === assetPath) : undefined;
   const used = attached.reduce((n, a) => n + (a.id === replacing?.assetId ? 0 : a.size), 0);
   if (used + upload.data.byteLength > MY_DESIGN_LIMITS.totalAssetBytes) {
@@ -424,7 +433,7 @@ export async function addMyDesignAsset(id: string, upload: MyDesignUpload): Prom
   if (upload.role === "design-asset" && !replacing && current.assets.length >= MY_DESIGN_LIMITS.assets) {
     throw new MyDesignError(`A saved design holds at most ${MY_DESIGN_LIMITS.assets} files besides its code.`);
   }
-  if (upload.role === "design-shot" && count("design-shot") >= MY_DESIGN_LIMITS.shots) {
+  if (upload.role === "design-shot" && designShots(attached, row.meta).current.length >= MY_DESIGN_LIMITS.shots) {
     throw new MyDesignError(`A saved design holds at most ${MY_DESIGN_LIMITS.shots} screenshots.`);
   }
   if (upload.role === "design-video" && count("design-video") >= MY_DESIGN_LIMITS.videos) {
@@ -462,7 +471,26 @@ export async function addMyDesignAsset(id: string, upload: MyDesignUpload): Prom
       await detachAsset(id, replacing.assetId);
     }
   }
-  if (upload.role === "design-shot" && !row.coverAssetId) await setResourceFields(id, { coverAssetId: asset.id });
+  if (upload.role === "design-shot") {
+    // a picture saved again shows the code as it is now
+    const earlierShots = current.earlierShots?.filter((x) => x !== asset.id);
+    const cover = everything.find((a) => a.id === row.coverAssetId);
+    const ours = !!cover && (cover.id === current.autoCover || cover.role === "preview-shot");
+    // a mobile one stands in only until a desktop one comes
+    const standsIn = cover?.role === "design-shot" && cover.meta.viewport === "mobile" && upload.viewport !== "mobile";
+    const takesCover = !row.coverAssetId || (ours && !!earlierShots && (earlierShots.includes(cover.id) || standsIn));
+    const patch: Partial<MyDesignMeta> = {
+      ...(earlierShots ? { earlierShots } : {}),
+      ...(takesCover ? { autoCover: asset.id } : {}),
+    };
+    if (Object.keys(patch).length) {
+      // only these two keys, so a preview build finishing meanwhile keeps what it wrote
+      await setResourceFields(id, {
+        meta: sql`jsonb_set(${resources.meta}, '{myDesign}', ${resources.meta}->'myDesign' || ${JSON.stringify(patch)}::jsonb)` as never,
+        ...(takesCover ? { coverAssetId: asset.id } : {}),
+      });
+    }
+  }
   return (await getResource(id))!;
 }
 
@@ -531,7 +559,8 @@ export function myDesignNotes(title: string, d: MyDesignMeta) {
 
 /**
  * A saved design as a zip: its code files and non-code files at their paths, byte for byte, and `_pivot/` with the
- * notes (usage, install, dependencies, tokens) and the screenshots. Only the owner downloads it, from its page.
+ * notes (usage, install, dependencies, tokens) and the screenshots, those of earlier code in a folder of their own.
+ * Only the owner downloads it, from its page.
  */
 export async function myDesignArchive(id: string): Promise<{ fileName: string; data: Buffer }> {
   const row = await liveRow(id);
@@ -552,14 +581,20 @@ export async function myDesignArchive(id: string): Promise<{ fileName: string; d
   for (const f of projectFiles(row.title, slugOf(row.title), d) ?? [])
     if (!taken.has(f.path)) entries.push({ path: f.path, data: Buffer.from(f.code, "utf8") });
   entries.push({ path: "_pivot/USAGE.md", data: Buffer.from(myDesignNotes(row.title, d), "utf8") });
-  const shots = (await listResourceAssets(id)).filter((a) => a.role === "design-shot" || a.role === "design-video");
-  for (const [i, s] of shots.entries()) {
-    const asset = await getAsset(s.id);
-    const data = asset && (await readAssetBytes(asset));
-    const viewport = (s.meta as { viewport?: string } | null)?.viewport;
-    const ext = s.fileName.includes(".") ? s.fileName.slice(s.fileName.lastIndexOf(".")) : "";
-    const label = viewport ?? (s.role === "design-video" ? "video" : "shot");
-    if (data) entries.push({ path: `_pivot/screenshots/${i + 1}-${label}${ext}`, data });
+  const media = (await listResourceAssets(id)).filter((a) => a.role === "design-shot" || a.role === "design-video");
+  const { earlier } = designShots(media, row.meta);
+  for (const [folder, shots] of [
+    ["_pivot/screenshots", media.filter((a) => !earlier.includes(a))],
+    ["_pivot/screenshots/earlier", earlier],
+  ] as const) {
+    for (const [i, s] of shots.entries()) {
+      const asset = await getAsset(s.id);
+      const data = asset && (await readAssetBytes(asset));
+      const viewport = (s.meta as { viewport?: string } | null)?.viewport;
+      const ext = s.fileName.includes(".") ? s.fileName.slice(s.fileName.lastIndexOf(".")) : "";
+      const label = viewport ?? (s.role === "design-video" ? "video" : "shot");
+      if (data) entries.push({ path: `${folder}/${i + 1}-${label}${ext}`, data });
+    }
   }
   return { fileName: archiveName(row.title), data: zipFiles(entries) };
 }

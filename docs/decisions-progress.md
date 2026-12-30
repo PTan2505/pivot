@@ -2,6 +2,15 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## A saved design's cover follows its new code (2026-12-30)
+
+- Status: Built on `fix/design-cover-after-replace`. npm: publishes 0.14.2 (fixes the cover). Plugin 0.24.2.
+- **Why:** `save_my_design` with `replaceCode` and new screenshots kept the first screenshot ever saved as the cover, and `which: "shots"` returned pictures of code that was gone.
+- **Built:** replacing the code marks the screenshots it had (`earlierShots`), and the next desktop screenshot takes the cover when the cover was PIVOT's own choice (`autoCover`, or its screenshot of a preview build). A cover the owner picked stays. SPEC §22, "Screenshots of replaced code".
+- **Earlier screenshots are kept, not deleted:** under **Earlier** on the design's page and in the zip's `earlier/` folder. Share, Export, `get_my_design` and `which: "shots"` leave them out while there are newer ones, and the MCP tools say so. They no longer count towards the 12 a design holds, which would have refused new ones after a few replacements.
+- **No migration:** both are optional fields inside `meta.myDesign`. A design replaced before this fix keeps its old cover until its code is replaced again.
+- **Not covered:** videos of replaced code are still shown with the current ones, and code replaced without new screenshots keeps the old cover even after its preview is built again.
+
 ## No line down one side, whatever its colour (2026-12-29)
 
 - Status: Built on `fix/side-line-any-colour`. Plugin 0.24.1, no npm release.

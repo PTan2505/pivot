@@ -8,6 +8,7 @@ import {
   type MotionItem,
   type MotionTrack,
 } from "@pivot/core/motion-track";
+import { designShots } from "@pivot/core/design-shots";
 import { pageStyleLines, pageStyleOf } from "@pivot/core/page-style";
 import { hostOf } from "@pivot/core/source-match";
 import type { PageStyle } from "@pivot/core/types";
@@ -212,11 +213,17 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 function screenshotsOf(r: ResourceDetailDTO) {
+  const { earlier } = designShots(r.assets, r.meta);
   return r.assets
     .filter((a) => (a.kind === "image" || a.kind === "svg") && !a.missing)
     .map((a: AssetDTO) => ({
       assetId: a.id,
-      role: a.id === r.coverAssetId ? "cover" : ROLE_LABEL[a.role],
+      role:
+        a.id === r.coverAssetId
+          ? "cover"
+          : earlier.includes(a)
+            ? "screenshot of earlier code, since replaced"
+            : ROLE_LABEL[a.role],
       width: a.width,
       height: a.height,
     }));
@@ -638,7 +645,7 @@ const getReferenceImages: PivotTool<typeof imagesInput> = {
       );
     }
     if (which === "motion") return motionStrips(source, r, item, fromSlice, maxImages);
-    if (which === "shots") return designShots(source, r, fromSlice, maxImages);
+    if (which === "shots") return savedShots(source, r, fromSlice, maxImages);
     if (which === "preview") return previewCheckImages(source, r);
     if (which === "keyframes" || which === "states") {
       const motion = motionEvidenceOf(r);
@@ -706,15 +713,22 @@ const getReferenceImages: PivotTool<typeof imagesInput> = {
   },
 };
 
-/** `which: "shots"`: the screenshots saved with one of the owner's designs, desktop first. */
-async function designShots(
+/**
+ * `which: "shots"`: the screenshots saved with one of the owner's designs, desktop first. Those of code since replaced
+ * are left out, and said so; while the code has none of its own they are sent, labelled as earlier.
+ */
+async function savedShots(
   source: PivotSource,
   r: ResourceDetailDTO,
   fromSlice: number,
   maxImages: number,
 ): Promise<ToolResult> {
-  const all = r.assets
-    .filter((a) => a.role === "design-shot" && !a.missing)
+  const { current, earlier } = designShots(
+    r.assets.filter((a) => !a.missing),
+    r.meta,
+  );
+  const outdated = !current.length && earlier.length > 0;
+  const all = (outdated ? earlier : current)
     .map((a) => ({
       assetId: a.id,
       viewport: typeof metaOf(a).viewport === "string" ? (metaOf(a).viewport as string) : null,
@@ -737,6 +751,12 @@ async function designShots(
       `Screenshot ${fromSlice + i + 1} of ${all.length}${shot.viewport ? ` (${shot.viewport})` : ""}, sent at ${img.width}×${img.height} (~${imageTokens(img.width, img.height)} tokens).`,
     );
   }
+  if (outdated)
+    notes.push(
+      "These show EARLIER code: the design's code was replaced since and has no new screenshots. Don't compare a rebuild with them.",
+    );
+  else if (earlier.length)
+    notes.push(`Left out: ${earlier.length} of earlier code, since replaced (kept on its PIVOT page).`);
   if (!picked.length) notes.push(`There are ${all.length} screenshots; fromSlice ${fromSlice} is past the end.`);
   else if (fromSlice + picked.length < all.length)
     notes.push(`Call again with fromSlice ${fromSlice + picked.length} for the rest.`);
@@ -745,6 +765,8 @@ async function designShots(
     structuredContent: {
       which: "shots",
       total: all.length,
+      ofEarlierCode: outdated,
+      earlierLeftOut: outdated ? 0 : earlier.length,
       returned: picked.map((x) => x.assetId),
       images: picked.map((x) => ({ assetId: x.assetId, viewport: x.viewport })),
       next: picked.length && fromSlice + picked.length < all.length ? fromSlice + picked.length : null,

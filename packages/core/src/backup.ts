@@ -298,17 +298,30 @@ export async function previewRestore(dir: string) {
  */
 /**
  * A saved design lists its files by asset id in meta.myDesign.assets; a restore can give a file a new id (one with the
- * same bytes was already here), so those ids follow the restore's map. A file the backup didn't hold is dropped.
+ * same bytes was already here), so those ids, and the ones of its cover and earlier screenshots, follow the restore's
+ * map. A file the backup didn't hold is dropped.
  */
 function withRestoredAssetIds<R extends { meta?: unknown }>(r: R, assetMap: Map<string, string>): R {
   const meta = r.meta as Record<string, unknown> | null | undefined;
-  const design = meta?.myDesign as { assets?: { assetId: string }[] } | undefined;
-  if (!design?.assets?.length) return r;
-  const assets = design.assets.flatMap((a) => {
-    const id = assetMap.get(a.assetId);
-    return id ? [{ ...a, assetId: id }] : [];
-  });
-  return { ...r, meta: { ...meta, myDesign: { ...design, assets } } };
+  const design = meta?.myDesign as
+    { assets?: { assetId: string }[]; autoCover?: string; earlierShots?: string[] } | undefined;
+  if (!design) return r;
+  const { assets, autoCover, earlierShots, ...rest } = design;
+  const cover = autoCover && assetMap.get(autoCover);
+  const restored = {
+    ...rest,
+    ...(assets
+      ? {
+          assets: assets.flatMap((a) => {
+            const id = assetMap.get(a.assetId);
+            return id ? [{ ...a, assetId: id }] : [];
+          }),
+        }
+      : {}),
+    ...(cover ? { autoCover: cover } : {}),
+    ...(earlierShots ? { earlierShots: earlierShots.flatMap((x) => assetMap.get(x) ?? []) } : {}),
+  };
+  return { ...r, meta: { ...meta, myDesign: restored } };
 }
 
 export async function restoreBackup(
