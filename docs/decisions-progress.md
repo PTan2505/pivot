@@ -2,6 +2,25 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## An overview is one page, not a stack of blocks (2026-12-30)
+
+- Status: Built on `feat/dashboard-relates`. Plugin 0.25.0, no npm release.
+- **Why:** the owner had approved a trial console's direction, then called its overview slop that needs no skill: a headline, three figures with bars and a chart of six months. It passed every rule (calm, 113 words, familiar forms, no open error), because the rules only asked for what must not be wrong.
+- **Drawn again by hand on the same data,** and the owner likes it: layout, colour and motion. What changed: the chart sets this month beside the last one, day by day; the team is ranked beside it, and choosing someone turns the chart into theirs; the money still open is shown by when it is due; what waits for a decision takes one row. A first try ended on a strip of the days ahead that said "3 calls, 3 visits" in most cells: filler, replaced.
+- **Built:** `craft/overview.md`: the questions first, blocks that answer each other, totals that open up, one block that leads, small finishing touches, and four tests before it is shown. It says it is not one layout, because rules drawn from one picture have led every console to the same page before. The console, review and redesign skills and the reviewer read it.
+- **Not measured:** the check can't tell whether blocks relate; the reviewer looks for it in the file.
+- **Trial, another trade and a reference** (coworking spaces, two versions): the reference's look was kept without copying it, its four figures over a table were left out, blocks answered each other, every rule tried held. The owner: the design system and the rest are fine; **the charts are not**, too hard to understand and not beautiful; only lines, columns and pies.
+- **Why the charts went wrong:** `overview.md` itself asked for them: "drawn in pieces, one for each quote", "no two blocks look alike". Both are gone.
+- **Three charts, ready made:** `scripts/chart.mjs` and `craft/charts.css` draw a line, columns, bars and a pie as markup that needs no script, shows its values under the pointer and holds a table for screen readers; `craft/charts.md` says which question takes which. `odd-chart` and `tiny-chart` are new in the check: over 33 older mockups they stay quiet on 21, and the others hold rows of pieces, several of which the owner had turned down.
+- **The look follows the design** (the owner, the same day: good, but rather plain; keep the kinds, restyle them for each design): corners, weight, area, grid, track and colours are values of the stylesheet, with three looks to start from beside the plain one.
+- **Words:** both versions stood at 180 and 194 with only a warning. The error starts at 160 now; the approved consoles measured hold up to 150.
+- **Time:** 37 minutes for two versions, 18 of them waiting: five whole walks, for a round that only picks a look. The console skill asked for interactive versions with every role, which overruled "a static file of two pages"; the look round is static again, and says so in both places.
+- **The same agent again, with the chart rules:** both versions redrawn in about 13 minutes with one whole walk. Only lines, columns and pies, in the soft look the reference asked for without being told; 153 and 154 words. The owner: both good.
+- **Consistency from a reference of one page** (the owner's question): six more areas and a second role in each of the two versions, 45 minutes. Every page has its title at the same size and place, the same cards and the same primary action, and what the reference doesn't show (a rooms board, floor plans, contracts in columns, forms, settings) follows from its parts. A change on one page reaches the others, and the sums agree. The owner: well done, both.
+- **Still weak there:** four pages of one version repeat the reference's four figures over a table; short bookings hid their time, and taken rooms hardly stood out from the page (both fixed by hand). Two consoles from one reference look alike until one gets its own colours, which the owner asked for.
+- Not tried: a look round drawn as static files.
+- SPEC #53 updated. No migration.
+
 ## The app in Titanium (2026-12-29)
 
 - Status: Built on `feat/titanium-app`. npm 0.15.0, no plugin release.

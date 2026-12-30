@@ -1,0 +1,471 @@
+/* The charts of chart.mjs (charts.md). The kinds never change; the look does, with the design. Every value a design may
+   want is a name below: give it on any box around the charts (--charts-mark: …), or start from a look with data-charts. */
+[data-charts="soft"] {
+  --charts-round: 10px;
+  --charts-foot: 10px;
+  --charts-width: 40px;
+  --charts-track: 1;
+  --charts-stroke: 3px;
+  --charts-area: 30%;
+  --charts-fade: transparent;
+  --charts-grid: 0;
+  --charts-ring: 13px;
+  --charts-lie: 22px;
+}
+[data-charts="crisp"] {
+  --charts-round: 0px;
+  --charts-width: 24px;
+  --charts-stroke: 1.5px;
+  --charts-area: 0%;
+  --charts-dash: dashed;
+  --charts-ring: 26px;
+  --charts-lie: 10px;
+}
+[data-charts="bold"] {
+  --charts-round: 6px;
+  --charts-width: 200px;
+  --charts-fill: 88%;
+  --charts-stroke: 4px;
+  --charts-area: 100%;
+  --charts-fade: rgb(0 0 0 / 0.12);
+  --charts-ring: 24px;
+  --charts-lie: 32px;
+}
+.ch {
+  --ch-ink: var(--charts-ink, var(--ink, #141413));
+  --ch-soft: var(--charts-soft, var(--ink-2, #55554f));
+  --ch-ground: var(--charts-ground, var(--panel, #fff));
+  --ch-hair: var(--charts-line, var(--line, rgb(20 20 18 / 0.09)));
+  --ch-mark: var(--charts-mark, var(--accent, #2b59d9)); /* the one thing that matters */
+  --ch-mark-end: var(--charts-mark-end, var(--ch-mark)); /* another colour here makes it a gradient */
+  --ch-rest: var(--charts-rest, color-mix(in srgb, var(--ch-ink) 22%, var(--ch-ground)));
+  position: relative;
+  container-type: inline-size;
+  margin: 0;
+  min-width: 0;
+  color: var(--ch-ink);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.ch i {
+  font-style: normal;
+}
+.ch-key {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+  color: var(--ch-soft);
+}
+.ch-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ch-key i,
+.ch-tip i {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ch-mark);
+}
+.ch-key i.s1,
+.ch-tip i.s1 {
+  background: var(--ch-rest);
+}
+.ch-plot {
+  position: relative;
+  height: var(--ch-h);
+  margin-left: var(--ch-gut);
+}
+.ch-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px var(--charts-dash, solid)
+    color-mix(in srgb, var(--ch-hair) calc(var(--charts-grid, 1) * 100%), transparent);
+}
+.ch-line[style="bottom:0%"],
+.ch-line[style="bottom:0"] {
+  border-top: 1px solid var(--ch-hair);
+}
+.ch-line em {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: -8px;
+  font-style: normal;
+  white-space: nowrap;
+  color: var(--ch-soft);
+}
+.ch-x {
+  position: relative;
+  margin: 8px 0 0 var(--ch-gut);
+  height: 16px;
+  color: var(--ch-soft);
+}
+.ch-x .is-on {
+  color: var(--ch-ink);
+  font-weight: 500;
+}
+
+/* line */
+.ch-of-line svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ch-path {
+  fill: none;
+  stroke: var(--ch-mark);
+  stroke-width: var(--charts-stroke, 2px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.ch-path.s1 {
+  stroke: var(--ch-rest);
+}
+.ch-area {
+  fill: color-mix(in srgb, var(--ch-mark) var(--charts-area, 7%), transparent);
+}
+.ch-fill {
+  mask-image: linear-gradient(#000, var(--charts-fade, #000));
+}
+.ch-dot,
+.ch-spot i[style] {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--ch-mark);
+  box-shadow: 0 0 0 2px var(--ch-ground);
+}
+.ch-spot {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.ch-spot::before {
+  content: "";
+  position: absolute;
+  left: var(--at);
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: color-mix(in srgb, var(--ch-ink) 24%, transparent);
+}
+.ch-spot i[style] {
+  left: var(--at);
+}
+.ch-spot i.s1[style] {
+  background: color-mix(in srgb, var(--ch-ink) 45%, var(--ch-ground));
+}
+.ch-spot::before,
+.ch-spot i[style] {
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+  pointer-events: none;
+}
+.ch-spot:hover::before,
+.ch-spot:hover i[style] {
+  opacity: 1;
+}
+/* not laid out until it is asked for: a hidden one would widen a phone's page */
+.ch-spot:not(:hover) .ch-tip,
+.ch-col:not(:hover) .ch-tip {
+  display: none;
+}
+@container (max-width: 420px) {
+  .ch-x .is-between {
+    display: none;
+  }
+}
+.ch-x.is-line span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.ch-x.is-line .is-first {
+  transform: none;
+}
+.ch-x.is-line .is-last {
+  transform: translateX(-100%);
+}
+
+/* what the pointer reads */
+.ch-tip {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: calc(var(--at, 50%) + 12px);
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ch-ground);
+  box-shadow:
+    0 0 0 1px var(--ch-hair),
+    0 8px 24px rgb(0 0 0 / 0.12);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.is-left .ch-tip {
+  left: auto;
+  right: calc(100% - var(--at, 50%) + 12px);
+}
+.ch-tip small {
+  font-size: 12px;
+  color: var(--ch-soft);
+}
+.ch-tip > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ch-tip b {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+/* columns */
+.ch-of-cols .ch-plot {
+  display: flex;
+}
+.ch-col {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ch-col .ch-tip {
+  left: 50%;
+  top: auto;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%);
+}
+.ch-col.is-start .ch-tip {
+  left: 0;
+  transform: none;
+}
+.ch-col.is-end .ch-tip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.ch-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  height: 100%;
+}
+.ch-bar {
+  position: relative;
+  width: min(var(--charts-fill, 56%), var(--charts-width, 32px));
+  border-radius: var(--charts-round, 4px) var(--charts-round, 4px) var(--charts-foot, 0) var(--charts-foot, 0);
+  background: var(--ch-rest);
+  transition: background-color 120ms ease-out;
+}
+.ch-bar + .ch-bar,
+.ch-bar:has(+ .ch-bar) {
+  width: min(calc(var(--charts-fill, 56%) * 0.6), calc(var(--charts-width, 32px) * 0.75));
+}
+/* the quiet column behind each one, for a look that asks for it */
+.ch-bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--ch-h);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--ch-ink) 5%, transparent);
+  opacity: var(--charts-track, 0);
+}
+.ch-bars {
+  isolation: isolate;
+}
+.ch-bar.s0.is-on {
+  background: linear-gradient(var(--ch-mark), var(--ch-mark-end));
+}
+.ch-col:hover .ch-bar:not(.is-on),
+.ch-col:hover .ch-bar.s1 {
+  background: color-mix(in srgb, var(--ch-ink) 34%, var(--ch-ground));
+}
+.ch-bar b {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ch-soft);
+}
+.ch-bar.is-on b {
+  color: var(--ch-ink);
+}
+.is-told {
+  padding-top: 24px;
+}
+.is-told .ch-tip {
+  display: none;
+}
+.ch-x.is-cols {
+  display: flex;
+}
+.ch-x.is-cols span {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* bars lying down */
+.ch-of-bars {
+  display: grid;
+  grid-template-columns: fit-content(40%) 1fr max-content;
+  gap: 12px 16px;
+  font-size: 13px;
+}
+.ch-row {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+}
+.ch-row div {
+  height: var(--charts-lie, 16px);
+  border-radius: var(--charts-foot, 0) var(--charts-round, 4px) var(--charts-round, 4px) var(--charts-foot, 0);
+  background: color-mix(in srgb, var(--ch-ink) calc(var(--charts-track, 0) * 5%), transparent);
+}
+.ch-row i {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: inherit;
+  background: var(--ch-rest);
+}
+.ch-row.is-on i {
+  background: linear-gradient(90deg, var(--ch-mark-end), var(--ch-mark));
+}
+.ch-row b {
+  font-weight: 500;
+  text-align: right;
+}
+
+/* pie */
+.ch-of-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px 32px;
+}
+.ch-round {
+  position: relative;
+  flex: none;
+  width: 176px;
+  height: 176px;
+}
+.ch-round svg {
+  width: 100%;
+  height: 100%;
+}
+.ch-round circle {
+  r: calc(49px - var(--charts-ring, 18px) / 2);
+  fill: none;
+  stroke: var(--t);
+  stroke-width: var(--charts-ring, 18px);
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+  transition: opacity 120ms ease-out;
+}
+.ch-round svg:hover circle:not(:hover) {
+  opacity: 0.45;
+}
+.ch-round p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+}
+.ch-round p b {
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.ch-round small {
+  font-size: 12px;
+  color: var(--ch-soft);
+}
+.ch-of-pie .is-on {
+  --t: var(--ch-mark);
+}
+.ch-of-pie .t0 {
+  --t: var(--charts-1, color-mix(in srgb, var(--ch-ink) 72%, var(--ch-ground)));
+}
+.ch-of-pie .t1 {
+  --t: var(--charts-2, color-mix(in srgb, var(--ch-ink) 46%, var(--ch-ground)));
+}
+.ch-of-pie .t2 {
+  --t: var(--charts-3, color-mix(in srgb, var(--ch-ink) 28%, var(--ch-ground)));
+}
+.ch-of-pie .t3 {
+  --t: var(--charts-4, color-mix(in srgb, var(--ch-ink) 16%, var(--ch-ground)));
+}
+.ch-of-pie .t4 {
+  --t: var(--charts-5, color-mix(in srgb, var(--ch-ink) 9%, var(--ch-ground)));
+}
+.ch-of-pie ul {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr max-content max-content;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.ch-of-pie li {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+}
+.ch-of-pie li i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--t);
+}
+.ch-of-pie li b {
+  font-weight: 500;
+  text-align: right;
+}
+.ch-of-pie li small {
+  min-width: 32px;
+  font-size: 13px;
+  text-align: right;
+  color: var(--ch-soft);
+}
+
+.ch-table {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch * {
+    transition: none !important;
+  }
+}

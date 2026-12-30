@@ -17,7 +17,7 @@ A redesign changes how something **that already exists** looks and is laid out. 
 - `motion`, when the change is about motion;
 - `copy`, when the redesign changes the words on a surface that carries copy (`pivot:design`'s table).
 
-**App screens use `pivot:console`** for `ux`, `motion` and `qa`, and need no other skill: read [the console skill](../console/SKILL.md) and apply it, with [craft/core.md](../design/craft/core.md), [craft/app.md](../design/craft/app.md) and [craft/motion.md](../design/craft/motion.md) before the audit or the brief, count missing motion among today's problems, write the screen contract of each screen (for a redesign: what it does today, then what changes), and run the `pivot:reviewer` agent on every round and on the build, as `pivot:design` §7 and §10 say. A Minor change skips the reviewer.
+**App screens use `pivot:console`** for `ux`, `motion` and `qa`, and need no other skill: read [the console skill](../console/SKILL.md) and apply it, with [craft/core.md](../design/craft/core.md), [craft/app.md](../design/craft/app.md) and [craft/motion.md](../design/craft/motion.md) before the audit or the brief ([craft/overview.md](../design/craft/overview.md) too for a dashboard), count missing motion among today's problems, write the screen contract of each screen (for a redesign: what it does today, then what changes), and run the `pivot:reviewer` agent on every round and on the build, as `pivot:design` §7 and §10 say. A Minor change skips the reviewer.
 
 For other surfaces, you run them yourself, through the `pivot:specialist` agent (`specialists.md` §1); the user doesn't invoke them. A specialist never replaces this skill's approval, design-system or impact rules.
 

@@ -3,7 +3,7 @@
 //
 //   node house-style.mjs <quiet|big-figures|ruled|warm> [--lang <code>] [--face <name>] > look.css
 //
-// house.css, then the style's own sheet, then its font as data, so a mockup is one file that needs no network. Every
+// house.css and charts.css, then the style's own sheet, then its font as data, so a mockup is one file that needs no network. Every
 // style brings its own face, --face swaps it for another one here; --lang adds the letters of a language Latin alone can't write (vi, pl, cs, tr…).
 import fs from "node:fs";
 import path from "node:path";
@@ -54,7 +54,13 @@ export function houseStyle(style, lang = "en", face = "") {
     }),
   );
   const swap = face ? `[data-theme] { --font: "${faces[0].family}", system-ui, sans-serif; }` : "";
-  return [read("house.css"), style === "quiet" ? "" : read("styles", `${style}.css`), swap, ...fonts]
+  return [
+    read("house.css"),
+    read("charts.css"),
+    style === "quiet" ? "" : read("styles", `${style}.css`),
+    swap,
+    ...fonts,
+  ]
     .filter(String)
     .join("\n");
 }

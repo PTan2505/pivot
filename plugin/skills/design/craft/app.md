@@ -71,17 +71,18 @@ Pick the most familiar form that answers the question. People should know it fro
 
 ## Dashboards and charts
 
+The page a console opens on has its own file: [overview.md](overview.md). Read it before you draw one.
+
 - **A dashboard is understood at first sight, by someone new.** Three to five plain questions, each in its own area (not always a card). The title says it in everyday words; beside it stands the answer: a figure with its unit, and a word for how it is ("0 late, all on time").
-- **Familiar pictures:** bars with their numbers on, progress with what is left, a short list. Colour or shape never says something alone: a late mark has its reason beside it.
+- **Familiar pictures:** a line, columns or a pie ([charts.md](charts.md)), progress with what is left, a short list. Colour or shape never says something alone: a late mark has its reason beside it.
 - **What needs a decision leads, by name:** three lines at most, each with its button.
-- **About 100 words.** Many more and nobody skims it; far fewer and people guess. The rest waits on its own page.
+- **About 100 words,** 140 at most. More and nobody skims it; far fewer and people guess. The rest waits on its own page.
 - **A screen worked in all day** (a queue, a schedule, a board) is not a dashboard: it has its own place in the navigation.
 - **The frame runs to the foot of the window; the content ends where it ends.** The sidebar and the lines between panes belong to the frame: no box stuck in a corner.
 - **Height goes only to what reads better taller:** a calendar, a map, a board, a conversation, the main chart. Space under a form, a list or a few figures is fine.
 - **Nothing is there to fill a hole:** no extra chart, no gaps pulled apart, no stretched card.
 - Each figure's label says what it counts; period and comparison only when they change the answer.
-- **A chart needs a question.** Change over time: a line. Comparing things: bars. Parts of a whole, five at most: a stacked bar. No question: a number or nothing.
-- **Every chart can be read:** units labelled; pointing at a mark shows its value.
+- **A chart needs a question,** and is one of the three in [charts.md](charts.md), drawn with its script. No question: a number or nothing.
 - **What is drawn is true to the pixel.** Check two marks against their numbers: a "late" bar stops at now; one moment sits at one place in the header, the bar and the line; a curve reaches its last value; what is over looks different from what is planned.
 - **Pieces that touch are one shape:** only the outer ends are round. The line for "now" lies above the bars.
 
