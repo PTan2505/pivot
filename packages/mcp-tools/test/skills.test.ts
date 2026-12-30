@@ -118,8 +118,8 @@ describe("mockups in PIVOT and the decision watcher", () => {
   });
   it("QA compares the build with the approved version's stored HTML, checks sideways scroll and accessibility", () => {
     expect(d).toContain("**Against the approved version itself, layout and accessibility:**");
-    expect(d).toContain("No sideways scroll at 390, 768 and 1440 px.");
-    expect(d).toContain("run axe-core when it's available");
+    expect(d).toContain("No sideways scroll at 320, 390, 768 and 1440 px.");
+    expect(d).toContain("Go through every control with the keyboard, dialogs and menus too, where a press is safe.");
   });
 
   it("interactive versions open in the gated preview, whose script exists; the viewer is its fallback", () => {
@@ -323,13 +323,16 @@ describe("specialists run by risk", () => {
       expect(t).toContain("Don't preload every specialist's instructions");
     });
   }
-  it("new designs and Major redesigns always get the ux skill on the brief and the qa skill's audit at QA", () => {
+  it("new designs and Major redesigns always get the ux skill on the brief and pivot:audit on the build", () => {
     expect(d).toContain("**New design** (this skill's full flow), or a Major redesign");
-    expect(d).toContain("plus the `qa` skill's audit through `pivot:specialist`");
-    expect(d).toContain("run the session's `qa` skill's audit through `pivot:specialist` after the slop check");
+    expect(d).toContain("the slop check, plus [`pivot:audit`](../audit/SKILL.md) on the build");
+    expect(d).toContain("audit the build with [the audit skill](../audit/SKILL.md)");
+    expect(d).toContain("never `unavailable` for want of one");
+    expect(r).toContain("[`pivot:audit`](../audit/SKILL.md) on the build after the slop check");
     expect(r).toContain("**Major:** the `ux` skill on the brief, always");
     expect(specialists).toContain("the `ux` skill on the brief, always");
-    expect(specialists).toContain("**`qa` skill's audit through `pivot:specialist`** (with `impeccable`");
+    expect(specialists).toContain("**The `qa` role is `pivot:audit`, on every surface.**");
+    expect(specialists).toContain("the **`pivot:audit` audit of the build** (§0)");
     expect(specialists).toContain("required roles");
     expect(specialists).not.toContain("Most tasks need none");
   });
@@ -338,10 +341,10 @@ describe("specialists run by risk", () => {
       expect(d, role).toContain(`| ${role}`);
       expect(types, role).toContain(`"${role.slice(1, -1)}"`);
     }
-    expect(d).toContain("**No skill is a default.**");
+    expect(d).toContain("**No installed skill is a default.**");
     expect(d).toContain("`get_design_session` shows the skills already chosen");
     expect(d).toContain("recorded with `set_design_stack`");
-    expect(r).toContain("no skill is a default");
+    expect(r).toContain("no installed skill is a default");
     expect(r).toContain("`set_design_stack`");
     expect(specialists).toContain("## 0. Choosing the session's skills");
     expect(
@@ -947,7 +950,6 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
     expect(app).toContain("**The frame runs to the foot of the window; the content ends where it ends.**");
     expect(app).toMatch(/Height goes only to what reads better taller:\*\* a calendar, a map/);
     expect(app).toContain("**Nothing is there to fill a hole:**");
-    expect(app).toMatch(/Every chart can be read:\*\*.*its value/);
     expect(app).not.toMatch(/fixed pieces fills the window/);
     expect(read("plugin/agents/reviewer.md")).toMatch(/only there to reach the foot of the window/);
   });
@@ -955,10 +957,28 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
   it("a dashboard is understood at first sight, and its detail has a page of its own (the owner's rule, 2026-12-29)", () => {
     expect(app).toContain("**A dashboard is understood at first sight, by someone new.**");
     expect(app).toContain("**Familiar pictures:**");
-    expect(app).toMatch(/About 100 words\.\*\*.*far fewer and people guess/);
+    expect(app).toMatch(/About 100 words,\*\* 140 at most\..*far fewer and people guess/);
     expect(app).toMatch(/worked in all day\*\*.*is not a dashboard/);
     expect(read("plugin/skills/console/SKILL.md")).toContain("It opens on an overview read in passing");
     expect(reviewer).toContain("look for five seconds as someone who started today");
+  });
+
+  it("an overview is one page whose blocks answer each other, not a stack anyone would draw (2026-12-30)", () => {
+    const overview = read("plugin/skills/design/craft/overview.md");
+    expect(words(overview)).toBeLessThanOrEqual(700);
+    expect(overview).toContain("**The page anyone would draw:**");
+    expect(overview).toContain("**The blocks answer each other.**");
+    expect(overview).toContain("At least one block must change another.");
+    expect(overview).toContain("Never invent a target.");
+    expect(overview).toContain("**Take a block away.**");
+    // it adds to "understood at first sight", and never becomes the one layout every console gets
+    expect(overview).toContain("the check refuses 160");
+    expect(overview).toContain("## It is not one layout");
+    for (const f of ["console", "review", "redesign"])
+      expect(read(`plugin/skills/${f}/SKILL.md`)).toContain("(../design/craft/overview.md)");
+    expect(app).toContain("[overview.md](overview.md)");
+    expect(d).toContain("`craft/overview.md` and `craft/charts.md` for a dashboard");
+    expect(reviewer).toContain("does choosing something in one block change another?");
   });
 
   it("are what app screens use, in both skills, with no third-party skill needed", () => {
@@ -997,6 +1017,51 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
     expect(d).toContain("**Request, line by line:**");
     expect(read("plugin/skills/console/SKILL.md")).toContain("or was named to the user as left out");
     expect(reviewer).toContain("**Take the request line by line:**");
+  });
+
+  it("a console draws three charts, with the script that draws them (the owner's rule, 2026-12-30)", async () => {
+    const rules = read("plugin/skills/design/craft/charts.md");
+    expect(words(rules)).toBeLessThanOrEqual(620);
+    expect(rules).toContain("**Three charts, the ones everybody can read: a line, columns, a pie.**");
+    for (const f of ["app", "house", "look", "overview"])
+      expect(read(`plugin/skills/design/craft/${f}.md`), f).toContain("[charts.md](charts.md)");
+    expect(read("plugin/skills/console/SKILL.md")).toContain("(../design/craft/charts.md)");
+    expect(reviewer).toContain("a line, columns, bars or a pie, nothing else");
+    // a round that only picks the look is drawn once, still, and not walked
+    expect(look).toContain("each a **static file of two pages**");
+    expect(read("plugin/skills/console/SKILL.md")).toContain("**The look round is static**");
+
+    const { charts, browserScript, chartCss } = await import(path.join(root, "plugin/skills/design/scripts/chart.mjs"));
+    const { houseStyle } = await import(path.join(root, "plugin/skills/design/scripts/house-style.mjs"));
+    expect(houseStyle("quiet")).toContain(chartCss());
+    const labels = ["Jan", "Feb", "Mar"];
+    const one = { title: "Rent <paid>", labels, series: [{ name: "Rent", values: [10, 40, 25] }], format: "₫#M" };
+    const cols: string = charts.columns({ ...one, mark: 1 });
+    // true to the numbers: the axis starts at nought and ends at a round step
+    expect([...cols.matchAll(/height:([\d.]+)%/g)].map((m) => +m[1])).toEqual([25, 100, 62.5]);
+    expect(cols).toContain("Rent &lt;paid&gt;");
+    expect(cols).toContain("<b>₫40M</b>");
+    expect(cols.match(/is-on"? style/g)).toHaveLength(1);
+    const line: string = charts.line(one);
+    expect(line).toContain("<th>Feb</th><td>₫40M</td>");
+    expect(line).toContain('class="ch-dot" style="left:100%;top:37.5%"');
+    const pie: string = charts.pie({ title: "Kinds", slices: [1, 1, 1].map((value, i) => ({ name: `k${i}`, value })) });
+    const share = [...pie.matchAll(/<small>(\d+)%<\/small>/g)].map((m) => +m[1]);
+    expect(share.reduce((a, b) => a + b)).toBe(100);
+    // what can't be read is refused, with what to do instead
+    const many = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `s${i}`, value: 1, values: [1, 2, 3] }));
+    expect(() => charts.pie({ title: "x", slices: many(6) })).toThrow(/two to five slices/);
+    expect(() => charts.line({ ...one, series: many(3) })).toThrow(/one to 2 series/);
+    expect(() => charts.columns({ ...one, series: [{ name: "a", values: [1, -2, 3] }] })).toThrow(/from 0 up/);
+    // the kind stays, the look follows the design: every value the rules name is one the stylesheet reads
+    expect(rules).toContain("## The kind stays, the look follows the design");
+    const css: string = chartCss();
+    for (const [, look] of rules.matchAll(/`(?:data-charts=)?"(\w+)"`/g))
+      expect(css, look).toContain(`[data-charts="${look}"]`);
+    for (const [, name] of rules.matchAll(/`(--charts-[\w-]+)`/g)) expect(css, name).toContain(`var(${name}`);
+    // the same functions in the page
+    const inPage = new Function(`${browserScript()}; return charts;`)();
+    expect(inPage.columns({ ...one, mark: 1 })).toBe(cols);
   });
 
   it("each house style comes with its typeface inside, under the font's own licence", async () => {
@@ -1167,7 +1232,7 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
 });
 
 describe("the skills by job and by kind (docs/pivot-skills-plan.md, Phase 2b)", () => {
-  const JOBS = ["review", "animate", "polish", "flow"];
+  const JOBS = ["review", "animate", "polish", "flow", "audit"];
   const skill = (n: string) => read(`plugin/skills/${n}/SKILL.md`);
   const description = (n: string) => /^description: (.+)$/m.exec(skill(n))?.[1] ?? "";
   const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
@@ -1194,6 +1259,16 @@ describe("the skills by job and by kind (docs/pivot-skills-plan.md, Phase 2b)", 
     expect(jobs).toContain("At most **ten findings, worst first**");
     expect(jobs).toContain("**Fix all (Recommended)** · **Only the musts** · **Let me choose** · **Nothing for now**");
     expect(jobs).toContain("A finding is never a way around that.");
+  });
+
+  it("the audit measures a build, says who is stopped and never claims more than it checked", () => {
+    const audit = skill("audit");
+    expect(audit).toContain("scripts/page-audit.mjs");
+    expect(fs.existsSync(P("plugin/skills/design/scripts/page-audit.mjs"))).toBe(true);
+    expect(audit).toContain("**A production build,**");
+    expect(audit).toContain("No score");
+    expect(audit).toContain("**what wasn't checked,**");
+    expect(audit).toContain('Never write "accessible" or "WCAG compliant"');
   });
 
   it("one part is one component: every skill that builds says so, and there is a skill for the system itself", () => {

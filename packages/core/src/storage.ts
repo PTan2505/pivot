@@ -20,8 +20,8 @@ export interface BlobStore {
   get(key: string): Promise<Buffer | null>;
   /** Total size in bytes, or null when the object does not exist. */
   size(key: string): Promise<number | null>;
-  /** Streams the object, or the inclusive byte range [start, end]. */
-  stream(key: string, range?: { start: number; end: number }): Promise<ObjectStream | null>;
+  /** Streams the object, or the inclusive byte range [start, end], until `signal` says that whoever asked has gone. */
+  stream(key: string, range?: { start: number; end: number }, signal?: AbortSignal): Promise<ObjectStream | null>;
   delete(key: string): Promise<void>;
 }
 
@@ -30,6 +30,18 @@ export class StorageError extends Error {}
 function assertKey(key: string) {
   if (!key || key.startsWith("/") || key.split(/[\\/]/).includes(".."))
     throw new StorageError(`Invalid storage key: ${key}`);
+}
+
+/**
+ * Drops an answer nobody will read. An unread body keeps its connection (or its open file), and the client has 50: Next
+ * leaves the body alone when the visitor went away before it arrived, so the store has to let go of it.
+ */
+function untilAborted(body: ReadableStream, signal?: AbortSignal) {
+  // a body that is being sent is locked: Next cancels that one itself
+  const drop = () => void body.cancel().catch(() => {});
+  if (signal?.aborted) drop();
+  else signal?.addEventListener("abort", drop, { once: true });
+  return body;
 }
 
 // ---- Local disk ------------------------------------------------------------
@@ -68,12 +80,12 @@ export class LocalStore implements BlobStore {
       .catch(() => null);
   }
 
-  async stream(key: string, range?: { start: number; end: number }) {
+  async stream(key: string, range?: { start: number; end: number }, signal?: AbortSignal) {
     const file = this.pathOf(key);
     const total = await this.size(key);
     if (total === null) return null;
     const body = Readable.toWeb(fs.createReadStream(file, range)) as ReadableStream;
-    return { body, length: range ? range.end - range.start + 1 : total };
+    return { body: untilAborted(body, signal), length: range ? range.end - range.start + 1 : total };
   }
 
   async delete(key: string) {
@@ -186,7 +198,7 @@ export class R2Store implements BlobStore {
     }
   }
 
-  async stream(key: string, range?: { start: number; end: number }) {
+  async stream(key: string, range?: { start: number; end: number }, signal?: AbortSignal) {
     assertKey(key);
     const { s3, client } = await this.sdk();
     try {
@@ -196,8 +208,10 @@ export class R2Store implements BlobStore {
           Key: key,
           Range: range ? `bytes=${range.start}-${range.end}` : undefined,
         }),
+        { abortSignal: signal },
       );
-      return { body: res.Body!.transformToWebStream() as ReadableStream, length: res.ContentLength ?? 0 };
+      const body = res.Body!.transformToWebStream() as ReadableStream;
+      return { body: untilAborted(body, signal), length: res.ContentLength ?? 0 };
     } catch (err) {
       if (isNotFound(err)) return null;
       throw err;

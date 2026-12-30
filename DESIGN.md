@@ -281,7 +281,7 @@ The extension popup runs at a 13px body with the same families.
 ## Layout
 
 - **Full width, small margins.** Pages use the whole window: 16px at the sides on phones, 20px from `md`, 28px from `lg`. There is no app sidebar.
-- **The cards** (`CARDS` in `components/resource-card.tsx`): saved items, sources, skills and similar items. Equal columns, 20px apart both ways: one on a phone, two from 640px, three from 1024px, four from 1280px, five from 1680px, six from 2160px. A wide window shows more cards, not larger ones, so the eye can scan a row.
+- **The cards** (`CARDS` in `components/resource-card.tsx`): saved items, sources, skills and similar items. Equal columns, 20px apart both ways: one on a phone, two from 640px, three from 1024px, four from 1280px. Four is the most (the owner, 2026-12-30: five looked too small), so a wider window shows larger cards.
 - **The wall** (`WALL`): design sessions, whose picture is a mockup worth reading. Three equal columns from `lg`, two from `sm`, one below; 20px between columns, 32px between rows.
 - **Header:** three islands with no bar behind them, each 52px high. From `lg` they share one row, 12px from the top and 20px from the sides (64px in all), and stay there. Below `lg` search takes a second row (124px in all), the islands scroll away with the page and the places move to the dock at the bottom. Below 380px Add is only its plus. The header writes its own height to `--topbar-h`; scroll targets use `scroll-margin-top` from it.
 - **Under the header, one line of controls:** the Library's tabs on the left; Order, view and Tags on the right. Sessions has its projects as tabs there. Tabs scroll sideways inside their own row on phones; the page never does.
@@ -303,14 +303,15 @@ Depth on the page is tonal: canvas, surface, surface-raised, selected. On top of
 
 Asked for by the owner 2026-12-30, after the kit's titanium wordmark and [Dark Mode Toggle](https://dribbble.com/shots/25202646-Dark-Mode-Toggle) by Voicu Apostol. Every finish keeps the part's own colour token and adds light as a background image, so hover colours still work.
 
-| Finish  | Utility                      | On                                                                                                                  |
-| ------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Backlit | `bg-key`                     | The one primary action.                                                                                             |
-| Satin   | `satin`                      | Secondary buttons, chips, the fill that marks where you are. A chip that is pressed is solid `inverse`, without it. |
-| Plate   | `plate`                      | Panels on the page. Inside, ink-subtle becomes ink-muted.                                                           |
-| Brushed | `bar-metal`, `.metal-ground` | The header's islands and the page, with a fine horizontal grain (`--grain`).                                        |
-| Bezel   | `pic-edge`                   | Every picture without a tile.                                                                                       |
-| Edge    | `edge-light`                 | Added to a satin or plate part: its 1px rim catches the light.                                                      |
+| Finish       | Utility                      | On                                                                                                                                                                                              |
+| ------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backlit      | `bg-key`                     | The one primary action.                                                                                                                                                                         |
+| Satin        | `satin`                      | Secondary buttons, chips, the fill that marks where you are. A chip that is pressed is solid `inverse`, without it.                                                                             |
+| Plate        | `plate`                      | Panels on the page. Inside, ink-subtle becomes ink-muted.                                                                                                                                       |
+| Silver plate | `plate plate-silver`         | A library card. In light mode it is #d9d9dd with a quieter sheen, like the header's islands, so it stands apart from the near-white page (the owner, 2026-12-30). In dark mode it is the plate. |
+| Brushed      | `bar-metal`, `.metal-ground` | The header's islands and the page, with a fine horizontal grain (`--grain`).                                                                                                                    |
+| Bezel        | `pic-edge`                   | Every picture without a tile.                                                                                                                                                                   |
+| Edge         | `edge-light`                 | Added to a satin or plate part: its 1px rim catches the light.                                                                                                                                  |
 
 **The backlight.** "Backlit" was picked by the owner on 2026-12-30 out of six button finishes. Light leaks out from behind a button on two opposite corners: strongly behind the primary one (`--leak`, and `--leak-more` on hover), faintly behind satin ones (`--leak-soft`). A pressed or disabled button has none. Two halves that make one button sit in a `split-button`, which carries the light for both, so it never breaks at the seam.
 
@@ -332,9 +333,9 @@ Controls are pills. Pictures and panels on the page have 16px corners; floating 
 
 Approved with "Two modes" (session `1b793901`). A move takes a thing from where it was to where it lands, and never blocks a click. Tokens in `globals.css`: `--ease-arrive` `cubic-bezier(0.22, 1, 0.36, 1)`, `--ease-move` `cubic-bezier(0.65, 0, 0.35, 1)`, `--t-fast` 120ms, `--t-base` 180ms, `--t-slow` 260ms, `--t-travel` 340ms.
 
-- **M1 PIVOT at work:** the mark is the app's only loading icon, in two forms the owner picked from five (2026-12-30).
-  - **Turn** (`PivotMark busy="turn"`), for a job with room for it, like a page being captured (56px): the three blades slide apart, go once all the way round, faster then slower, lock into the logo again and rest (2s). The dot stands still and is the axle, and the open ring has it in its middle, so no blade ever comes closer to it than in the logo. Always a whole turn: the blades aren't the same shape, and at a third of one they would lie over the dot.
-  - **Light** (`Working`), for everything small (14 to 20px: buttons, toasts, lines of text): nothing moves, light goes round from blade to blade (1.8s). With reduced motion the turn becomes this one. The extension has the same icon (`Working` in its `ui.tsx`).
+- **M1 PIVOT at work:** the mark is the app's only loading icon, with one motion at every size, from 14px in a button to 56px while a page is captured (the owner's choice, updated 2026-12-30): `PivotMark busy`, and `Working` for buttons, toasts and lines of text.
+  - The three blades slide apart, go once all the way round, fast and then slower, lock into the logo again and rest (2s, `ease`). The dot stands still and is the axle, and the open ring has it in its middle, so no blade ever comes closer to it than in the logo. Always a whole turn: the blades aren't the same shape, and at a third of one they would lie over the dot.
+  - With reduced motion nothing moves: light goes round from blade to blade (1.8s). The extension has the same icon (`Working` in its `ui.tsx`).
   - Never a spinning arc or another spinner. Never under 14px. On a key or a toast the blades change to the version that stands out there.
 - **M2 a picture opens** (`usePictureArrival`, `components/picture-motion.ts`): pressing a card carries its picture to the item page's stage while the words fade in (340ms). Skipped when the page took too long to arrive.
 - **M3 Tags** (`usePush`, `components/library-motion.ts`): opening Tags pushes the wall down; closing lets it back up.

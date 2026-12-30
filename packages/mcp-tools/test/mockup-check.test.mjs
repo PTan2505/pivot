@@ -101,7 +101,8 @@ describe("mockup-check", () => {
       );
     const cases = {
       full: [["Overview", "Orders", "Stock"], 0, "Overview", 110],
-      some: [["Tổng quan", "Đơn hàng", "Kho"], 0, "Tổng quan", 80],
+      some: [["Tổng quan", "Đơn hàng", "Kho"], 0, "Tổng quan", 74],
+      much: [["Tổng quan", "Đơn hàng", "Kho"], 0, "Tổng quan", 90],
       calm: [["Overview", "Orders", "Stock"], 0, "Overview", 60],
       opens: [["Board", "Orders", "Stock"], 0, "Board", 100],
       behind: [["Overview", "Board", "Stock"], 1, "Board", 100],
@@ -110,7 +111,35 @@ describe("mockup-check", () => {
     const files = Object.entries(cases).map(([k, c]) => write(`dash-${k}.html`, app(...c)));
     const out = await check.withBrowser((browser) => Promise.all(files.map((f) => check.checkFile(browser, f))));
     const said = out.map((r) => r.findings.find((f) => f.rule === "wordy-dashboard")?.level ?? null);
-    expect(said).toEqual(["error", "warning", null, "warning", null, null]);
+    expect(said).toEqual(["error", "warning", "error", null, "warning", null, null]);
+  });
+
+  it("a console's charts are the three everybody knows, large enough to read", { timeout: 60_000 }, async () => {
+    const { charts, chartCss } = await import(path.resolve(path.dirname(script), "chart.mjs"));
+    const app = (inside) =>
+      page(
+        `<nav style="position:fixed;left:0;top:0;width:200px">${["Overview", "Orders", "Stock"].map((x, i) => `<a href="#${i}" class="pill" style="display:block;color:#111" ${i ? "" : 'aria-current="page"'}>${x}</a>`).join("")}</nav>
+         <main style="margin-left:220px;padding:24px"><h1>Overview</h1>${inside}</main>`,
+        `${chartCss()}@media (max-width:900px){nav{display:none}main{margin:0!important}}`,
+      );
+    const piece = '<i style="width:20px;height:20px;background:#111;border-radius:4px"></i>';
+    const series = [{ name: "Orders", values: [4, 4, 4, 4, 4, 4, 4] }];
+    const labels = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+    const cases = {
+      pieces: `<div style="display:flex;gap:4px">${piece.repeat(9)}</div>`,
+      dots: `<ul>${labels.map((l) => `<li style="display:flex;gap:8px"><i style="width:8px;height:8px;background:#0a0"></i>${l}</li>`).join("")}</ul>`,
+      tiny: `<svg width="120" height="40" viewBox="0 0 120 40"><path fill="none" stroke="#111" d="${labels.map((_, i) => `${i ? "L" : "M"}${i * 20} ${(i % 3) * 10 + 5}.25`).join(" ")} L 119.5 12.25 L 119.75 13.5"/></svg>`,
+      good: charts.columns({ title: "Orders", labels, series }) + charts.line({ title: "Orders", labels, series }),
+    };
+    const files = Object.entries(cases).map(([k, c]) => write(`chart-${k}.html`, app(c)));
+    const out = await check.withBrowser((browser) => Promise.all(files.map((f) => check.checkFile(browser, f))));
+    const said = out.map((r) => {
+      const f = r.findings.find((x) => /-chart$/.test(x.rule));
+      return f ? `${f.level} ${f.rule}` : null;
+    });
+    expect(said).toEqual(["error odd-chart", null, "warning tiny-chart", null]);
+    // a chart from the script passes every other rule as well
+    expect(rules(out[3], "error")).toEqual([]);
   });
 
   it("finds a hole in a table, a date nobody can pick and a sidebar that can't fold", { timeout: 60_000 }, async () => {

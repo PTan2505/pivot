@@ -540,7 +540,9 @@ const qaInput = {
         .string()
         .max(4000)
         .optional()
-        .describe("The text critique against impeccable's critique.md. Required for level new and major."),
+        .describe(
+          "The text critique against PIVOT's craft rules (and impeccable's critique.md when installed). Required for level new and major.",
+        ),
     })
     .describe("pivot:design §10's slop check."),
   specialists: z
@@ -559,7 +561,7 @@ const qaInput = {
     .min(1)
     .max(12)
     .describe(
-      "The specialist ledger: at least the design-stage specialist (brief or mockups); for new and major also the QA audit (phase qa).",
+      "The specialist ledger: at least the design-stage specialist (brief or mockups); for new and major also the QA audit (pivot:audit, phase qa).",
     ),
   unverified: z
     .array(z.string().min(1).max(300))

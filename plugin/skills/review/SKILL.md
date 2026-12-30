@@ -7,7 +7,7 @@ description: Review how a web page or app screen looks and works (UI/UX, not cod
 
 The wide look: would someone who uses this all day trust it, and what would they stumble over first? The other job skills go deep on one subject; this one finds what matters most across all of them.
 
-Read [craft/jobs.md](../design/craft/jobs.md) and work as it says, with [core.md](../design/craft/core.md), and [app.md](../design/craft/app.md) for an app screen.
+Read [craft/jobs.md](../design/craft/jobs.md) and work as it says, with [core.md](../design/craft/core.md), [app.md](../design/craft/app.md) for an app screen, and [overview.md](../design/craft/overview.md) for a dashboard.
 
 ## What to look for, in this order
 
@@ -22,4 +22,4 @@ For a mockup round or a whole flow, or when you built the screen yourself, get f
 
 ## End with a direction
 
-After the table, two lines: **what already works** and shouldn't be touched, and **which skill would help most next** (`pivot:polish`, `pivot:flow`, `pivot:animate`, or `pivot:redesign` when the structure itself is the problem) with the reason. One, not a menu.
+After the table, two lines: **what already works** and shouldn't be touched, and **which skill would help most next** (`pivot:polish`, `pivot:flow`, `pivot:animate`, `pivot:audit`, or `pivot:redesign` when the structure itself is the problem) with the reason. One, not a menu.

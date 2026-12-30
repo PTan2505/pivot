@@ -42,8 +42,8 @@ The second half of [the design workflow](SKILL.md), from the approval to `done`.
 - Check the result in the browser against the approved direction, at desktop and phone widths, in the states that matter (empty, error, long content, keyboard focus).
 - **Against the approved version itself, layout and accessibility:**
   - Open the approved version's stored HTML (`<PIVOT_URL>/api/design/mockups/<mockupId>`, the digest you built from) and the build at the same widths with reduced motion, and compare them side by side, page by page when the version has several (its page bar). Classify each difference as below.
-  - No sideways scroll at 390, 768 and 1440 px.
-  - Go through every control with the keyboard, and run axe-core when it's available. `scripts/qa/workflow-demo/workflow.e2e.ts` in the PIVOT repo shows one way to do each. Serious or critical findings are bugs.
+  - No sideways scroll at 320, 390, 768 and 1440 px.
+  - Go through every control with the keyboard, dialogs and menus too, where a press is safe.
 - **Motion** (standard or advanced): run motion QA as motion.md §9 says: a plan from the approved Motion block (its M-numbers), `scripts/motion-qa.mjs` against the build, then by hand what the script doesn't cover. Report each essential item as Pass, Fail or Not Verified with the report's path; the overall status is Pass only when every essential item passed. What you couldn't trigger or measure is Not Verified, never a pass; reduced motion checked by the script is browser emulation, and a real device is unverified unless the user checked it.
 - Fix what is a bug. **A visible or behavioural difference from the approved version that §9 doesn't allow is a bug:** fix it, don't list it as a refinement or record it as a `deviation` to be done with it. A `deviation` is for one you can't fix, told to the user first.
 - **Classify every other difference** by comparing it with the approved brief, the mockup and the approval's `direction` and `details`. A responsive adjustment can fall into any of the first three classes, so don't judge by how small it looks.
@@ -69,10 +69,13 @@ The second half of [the design workflow](SKILL.md), from the approval to `done`.
      - copy that reads as AI-written: "it's not X, it's Y" reveals, "no X, no Y, no Z" lists, stacked superlatives, vague verbs ("unlock", "elevate", "seamless", "supercharge"), or one idea stretched over several lines;
      - a departure from the brief's **Project decisions** that the brief doesn't state;
      - everything given the same weight, so nothing leads.
-  3. **Critique, for new designs and Major redesigns:** read `impeccable`'s `reference/critique.md`. Judge the after screenshots against its criteria, as text only: never its `critique-storage write`.
+  3. **Critique, for new designs and Major redesigns:** judge the after screenshots against [craft/core.md](craft/core.md) (and [craft/app.md](craft/app.md) for an app screen), and `impeccable`'s `reference/critique.md` when it is installed. As text only: never its `critique-storage write`.
   - Findings from all three follow the classes above: fix a bug, and report a refinement, a departure or a pre-existing issue as such.
-- **App screens (`pivot:console`):** the QA audit is the `pivot:reviewer` agent on the build: screenshots of every screen and state at desktop and phone widths, the approved brief and version, the craft rules. For step 3 of the slop check, judge against `craft/core.md` and `craft/app.md` when `impeccable` isn't installed. In the QA report, list `pivot:console` for the brief phase and `pivot:reviewer` for the qa phase, both `consulted`, with what they found; `unavailable` when the agent couldn't run.
-- **The QA specialist checkpoint (see top).** For a new design or a Major redesign, run the session's `qa` skill's audit through `pivot:specialist` after the slop check: its handoff folder holds the changed files' paths, the after screenshots and the detector's output (`specialists.md` §1). Further audits are optional and only add to these checks (`specialists.md` §3–§4).
+- **App screens (`pivot:console`) also get** the `pivot:reviewer` agent on the build: screenshots of every screen and state at desktop and phone widths, the approved brief and version, the craft rules. In the QA report, list `pivot:console` for the brief phase and `pivot:reviewer` for the qa phase, both `consulted`, with what they found; `unavailable` when the agent couldn't run.
+- **The QA audit (the `qa` role).** For a new design or a Major redesign, audit the build with [the audit skill](../audit/SKILL.md): its script on every page in scope, then its list of what nothing pressed. It needs no other skill, so it is never `unavailable` for want of one.
+  - Here you are building what was approved: fix the bugs without its question. What would change the approved design is classified as above.
+  - In the QA report it is `pivot:audit`, phase `qa`, run `ran (script)` (`unavailable` when the script couldn't start), with what it found and what is left. What it lists as not checked goes under **unverified**.
+  - An installed skill the user chose for `qa` runs as well, through `pivot:specialist` after the slop check: its handoff folder holds the changed files' paths, the after screenshots and the detector's output (`specialists.md` §1). Further audits are optional and only add to these checks (`specialists.md` §3–§4).
   - Report functional defects and aesthetic findings separately.
   - Propose anything outside the approved scope; don't build it.
 - **Report the evidence as it is.**
@@ -83,7 +86,7 @@ The second half of [the design workflow](SKILL.md), from the approval to `done`.
   - Say which results come from your own checks and which from a tool's or someone else's report.
   - A check that was blocked or not run is **unverified**, never a pass.
   - Don't present a width or a state you didn't look at.
-- **Record the QA** with `record_design_qa` once the checks above are done: `level` (`new` for this skill), the slop check as it really went (the detector's result or why it didn't run, the checklist's findings, the critique), the specialist ledger with run labels (the design-stage specialist and, for new designs and Major redesigns, the `impeccable` audit; `none` only with the user's words), and every check left **unverified**. PIVOT refuses a report with a part missing; record what you did, never what you meant to do.
+- **Record the QA** with `record_design_qa` once the checks above are done: `level` (`new` for this skill), the slop check as it really went (the detector's result or why it didn't run, the checklist's findings, the critique), the specialist ledger with run labels (the design-stage specialist and, for new designs and Major redesigns, the `pivot:audit` audit; `none` only with the user's words), and every check left **unverified**. PIVOT refuses a report with a part missing; record what you did, never what you meant to do.
 - **Close the session:** when the build and its QA are finished, the QA is recorded and nothing is left for the user to decide, call `set_design_status` with `status: "done"`. It refuses `done` until a QA report is recorded after the current approval. Leave it `building`, and say why, in either case:
   - a departure waits for the user's decision;
   - you stopped for a new approval (§8).

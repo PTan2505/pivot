@@ -96,7 +96,7 @@ Decided with the owner on 2026-12-27. Instead of one hidden set of rules, each j
 | Layer        | What                                                                           | Which                                                                                       |
 | ------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
 | **Rules**    | shared files, one subject each, never called directly                          | `craft/core.md`, `motion.md`, `app.md`, later `landing.md`, `shop.md`                       |
-| **By job**   | small skills for a screen that exists, in code or as a mockup                  | `pivot:review`, `pivot:animate`, `pivot:polish`, `pivot:flow`                               |
+| **By job**   | small skills for a screen that exists, in code or as a mockup                  | `pivot:review`, `pivot:animate`, `pivot:polish`, `pivot:flow`, `pivot:audit` (2026-12-30)   |
 | **By kind**  | what a kind of site needs; runs the whole design workflow with the right rules | `pivot:console`, `pivot:landing`, `pivot:shop`, `pivot:app` (a small app for its end users) |
 | **Styles**   | how it looks and feels; combine with a kind                                    | story scroll, minimal product, colourful gradients, editorial, playful 3D                   |
 | **Workflow** | references, brief, mockups, approval, build, QA: written once                  | `pivot:design`, `pivot:redesign`                                                            |

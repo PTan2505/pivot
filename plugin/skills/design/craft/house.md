@@ -22,7 +22,7 @@ One command writes the stylesheet, typeface inside, for the mockup's `<style>`: 
 - **Header:** title, one line of help at most, quiet actions, the primary one at the right.
 - **A list is one card** (or one ruled area): its head holds the segmented control, search and filters; chosen filters stand there as pills with a cross. The count is at the foot. Few columns, one line a row, a menu at the end.
 - **Settings ask one question at a time,** each with its own help and Save, grey until something changed. What can't be undone comes last.
-- **Charts are grey** with one mark in the accent. Few gridlines, a value that follows the pointer.
+- **Charts** are a line, columns or a pie ([charts.md](charts.md)): grey, with one mark in the accent.
 - **Type is part of the look:** Geist, with Geist Mono for figures in Ruled, in every language (`--lang vi` adds the Vietnamese letters, `--lang pl` and others the rest). Don't swap it for a face "made for" the language. Only a brand's font or the user's words replace it; `--face <geist|be-vietnam-pro|manrope>` does that. Big figures brings Be Vietnam Pro and Warm brings Manrope.
 - **Light and dark** are equals.
 - A brand's colour goes to `--solid` and `--on-solid`, with `--solid-over: var(--ink)`, and to `--accent`. It stays on the button and the one mark.

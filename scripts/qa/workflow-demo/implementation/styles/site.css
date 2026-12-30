@@ -11,6 +11,13 @@ body {
 a {
   color: inherit;
 }
+/* colours ease under the pointer; short enough to stay with reduced motion */
+a,
+button {
+  transition:
+    color 0.12s ease-out,
+    background-color 0.12s ease-out;
+}
 .wrap {
   max-width: 1120px;
   margin: 0 auto;
@@ -37,6 +44,10 @@ a {
 .links a {
   text-decoration: none;
 }
+.brand:hover,
+.links a:hover {
+  color: var(--link-hover);
+}
 .cta {
   display: inline-block;
   background: var(--leaf);
@@ -47,6 +58,9 @@ a {
   text-decoration: none;
   border: 0;
   cursor: pointer;
+}
+.cta:hover {
+  background: var(--leaf-hover);
 }
 .cta:focus-visible,
 button:focus-visible,
@@ -90,10 +104,13 @@ h1 {
   background: none;
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 8px 16px;
+  padding: 12px 16px;
   font: 15px var(--sans);
   cursor: pointer;
   color: var(--ink);
+}
+.menu-button:hover {
+  background: var(--card);
 }
 .drawer {
   position: fixed;
@@ -125,9 +142,14 @@ h1 {
 .drawer button {
   background: none;
   border: 0;
+  padding: 13px 6px;
   color: inherit;
   font: 15px var(--sans);
   cursor: pointer;
+}
+.drawer a:hover,
+.drawer button:hover {
+  color: var(--link-hover-on-leaf);
 }
 .scrim {
   position: fixed;
@@ -156,6 +178,9 @@ h1 {
   position: relative;
   cursor: pointer;
 }
+.switch button:hover {
+  background: var(--line-hover);
+}
 .switch button::after {
   content: "";
   position: absolute;
@@ -169,6 +194,9 @@ h1 {
 }
 .switch button[aria-checked="true"] {
   background: var(--leaf);
+}
+.switch button[aria-checked="true"]:hover {
+  background: var(--leaf-hover);
 }
 .switch button[aria-checked="true"]::after {
   transform: translateX(22px);
@@ -198,12 +226,15 @@ h1 {
 }
 .tabs button {
   font: 15px var(--sans);
-  padding: 8px 16px;
+  padding: 12px 16px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: none;
   cursor: pointer;
   color: var(--ink);
+}
+.tabs button:hover {
+  background: var(--card);
 }
 .tabs button[aria-selected="true"] {
   background: var(--ink);

@@ -2,6 +2,59 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## `pivot:audit`: what a picture can't show (2026-12-30)
+
+- Status: Built on `feat/audit-skill`. Plugin 0.26.0, no npm release. No migration. No agent has used it in a real session yet.
+- **Why:** the technical check at QA leaned on a third-party skill, so whoever hadn't installed it went without. Keyboard, screen readers and dark mode were covered in part, and speed not at all.
+- **The skill** is the fifth one by job: look, report must and should, ask, fix, prove. Its script, `page-audit.mjs`, uses PIVOT's own Chromium behind the same gate as the mockup check, and adds no dependency. It gives no score and lists what it couldn't check.
+- **At QA** it is the `qa` role on every surface, and nobody is asked for it. The slop check's critique uses PIVOT's craft rules; `impeccable` adds to both when it is installed.
+- **Checked:** a test page for each fault, next to one with none (`page-audit.test.mjs`). A console broken on purpose in five ways: all five found. On seven built consoles from My designs: no must, two should, both real (a picker that hides its value from screen readers, rows that only a click opens).
+- **Left:** two messages in `packages/core/src/design.ts` still name `impeccable`; they can change with the next npm release.
+- SPEC #44, #53, #54, §10 and §23, README and the plan updated.
+
+## One loading icon at every size (2026-12-30)
+
+- Status: Built on `feat/loading-spin-up`. pivot-studio 0.15.2, no plugin release.
+- **Asked for by the owner:** the icon in a button is the one they had chosen for a capture: the blades open, go once round the dot and lock into the logo. Small places had a light that went round standing blades instead; only reduced motion keeps that.
+- **Checked** in the app's Add dialog (a line of text and the Save button) and the extension's settings, dark and light, and with reduced motion.
+- SPEC #19 and DESIGN.md (M1) updated.
+
+## Pictures no longer get stuck when a visitor leaves early (2026-12-30)
+
+- Status: Built on `fix/stuck-pictures`. pivot-studio 0.15.1, no plugin release. No migration.
+- **The fault,** with R2 on: when a visitor left before R2 answered, nobody read or closed that answer, and each one kept one of the client's 50 connections. With all of them taken, no picture loaded until PIVOT was restarted. It is older than Titanium.
+- **The fix:** `GET /api/assets/[id]` passes the request's signal to the store, which stops asking or drops the answer. The data folder's store does the same with its open file.
+- **Checked:** the new test in `r2.test.ts` times out on the old code. On the built app with a pretend bucket that answers after 400ms, 80 pictures left early: the next one never came before, and takes 0.4s now.
+- SPEC #8 updated.
+
+## Library cards: four to a row, silver in light (2026-12-30)
+
+- Status: Built on `fix/library-four-columns`. pivot-studio 0.15.1, no plugin release.
+- **Asked for by the owner** after a first look at the Titanium app on their own library:
+  - five cards a row looked too small. The wall stops at four, where it had five from 1680px and six from 2160px.
+  - in the light theme a card had the colour of the page: the white sheen lay over a nearly white face. Cards are now silver (`plate-silver`); the text on them keeps at least 5.4:1. The dark theme is unchanged.
+- **Checked** at six widths from 390 to 2560px: at most four columns and no sideways scroll.
+- SPEC §7 and DESIGN.md (The cards, Metal) updated.
+
+## An overview is one page, not a stack of blocks (2026-12-30)
+
+- Status: Built on `feat/dashboard-relates`. Plugin 0.25.0, no npm release.
+- **Why:** the owner had approved a trial console's direction, then called its overview slop that needs no skill: a headline, three figures with bars and a chart of six months. It passed every rule (calm, 113 words, familiar forms, no open error), because the rules only asked for what must not be wrong.
+- **Drawn again by hand on the same data,** and the owner likes it: layout, colour and motion. What changed: the chart sets this month beside the last one, day by day; the team is ranked beside it, and choosing someone turns the chart into theirs; the money still open is shown by when it is due; what waits for a decision takes one row. A first try ended on a strip of the days ahead that said "3 calls, 3 visits" in most cells: filler, replaced.
+- **Built:** `craft/overview.md`: the questions first, blocks that answer each other, totals that open up, one block that leads, small finishing touches, and four tests before it is shown. It says it is not one layout, because rules drawn from one picture have led every console to the same page before. The console, review and redesign skills and the reviewer read it.
+- **Not measured:** the check can't tell whether blocks relate; the reviewer looks for it in the file.
+- **Trial, another trade and a reference** (coworking spaces, two versions): the reference's look was kept without copying it, its four figures over a table were left out, blocks answered each other, every rule tried held. The owner: the design system and the rest are fine; **the charts are not**, too hard to understand and not beautiful; only lines, columns and pies.
+- **Why the charts went wrong:** `overview.md` itself asked for them: "drawn in pieces, one for each quote", "no two blocks look alike". Both are gone.
+- **Three charts, ready made:** `scripts/chart.mjs` and `craft/charts.css` draw a line, columns, bars and a pie as markup that needs no script, shows its values under the pointer and holds a table for screen readers; `craft/charts.md` says which question takes which. `odd-chart` and `tiny-chart` are new in the check: over 33 older mockups they stay quiet on 21, and the others hold rows of pieces, several of which the owner had turned down.
+- **The look follows the design** (the owner, the same day: good, but rather plain; keep the kinds, restyle them for each design): corners, weight, area, grid, track and colours are values of the stylesheet, with three looks to start from beside the plain one.
+- **Words:** both versions stood at 180 and 194 with only a warning. The error starts at 160 now; the approved consoles measured hold up to 150.
+- **Time:** 37 minutes for two versions, 18 of them waiting: five whole walks, for a round that only picks a look. The console skill asked for interactive versions with every role, which overruled "a static file of two pages"; the look round is static again, and says so in both places.
+- **The same agent again, with the chart rules:** both versions redrawn in about 13 minutes with one whole walk. Only lines, columns and pies, in the soft look the reference asked for without being told; 153 and 154 words. The owner: both good.
+- **Consistency from a reference of one page** (the owner's question): six more areas and a second role in each of the two versions, 45 minutes. Every page has its title at the same size and place, the same cards and the same primary action, and what the reference doesn't show (a rooms board, floor plans, contracts in columns, forms, settings) follows from its parts. A change on one page reaches the others, and the sums agree. The owner: well done, both.
+- **Still weak there:** four pages of one version repeat the reference's four figures over a table; short bookings hid their time, and taken rooms hardly stood out from the page (both fixed by hand). Two consoles from one reference look alike until one gets its own colours, which the owner asked for.
+- Not tried: a look round drawn as static files.
+- SPEC #53 updated. No migration.
+
 ## The app in Titanium (2026-12-29)
 
 - Status: Built on `feat/titanium-app`. npm 0.15.0, no plugin release.

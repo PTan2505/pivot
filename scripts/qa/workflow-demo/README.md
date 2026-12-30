@@ -1,10 +1,12 @@
 # Workflow demo (dev-only)
 
 An end-to-end run of the `pivot:design` workflow on a synthetic project, **Kettle & Leaf**, a fictional tea
-subscription landing page. It goes from requirements, through references (gate 1), mockups, the interactive preview
-and approval (gate 2), to implementation and QA, and covers the failure paths along the way. It drives:
+subscription landing page. It goes from requirements, through references (gate 1), checked mockups, the interactive
+preview and approval (gate 2), to implementation and QA, and covers the failure paths along the way. It drives:
 
 - the real MCP tools (`packages/mcp-tools`), over the MCP server's `HttpSource`;
+- the real mockup check (`mockup-check.mjs`), run before every save on a scratch copy of the mockups, because a round
+  nobody checked is refused;
 - the real preview (`pivot:design/scripts/preview.mjs`);
 - the real watcher (`wait-for-decision.mjs`);
 - motion QA (`motion-qa.mjs`);
@@ -21,10 +23,13 @@ proves the mechanics; it doesn't prove that a real owner approved anything.
 | `brief.md`        | The requirements and Motion block                                                                                                                                                                                           |
 | `references/`     | Three synthetic reference pages, captured and uploaded as references                                                                                                                                                        |
 | `mockups/`        | Three directions. 1 and 2 are static. 3 is interactive: menu drawer, billing switch, tabs and entrance motion, with a reduced-motion fallback. They share `shared.css`, `logo.svg` and `live.js`, which the inliner inlines |
-| `broken/`         | A mockup that reaches outside its folder, which must be refused                                                                                                                                                             |
+| `broken/`         | A mockup that passes the check but reaches outside its folder, which the save must refuse                                                                                                                                   |
 | `target/`         | The target project before the work: tokens, conventions, a placeholder page                                                                                                                                                 |
 | `implementation/` | What the implementing agent wrote into the target after version 3 was approved                                                                                                                                              |
 | `workflow.e2e.ts` | The run                                                                                                                                                                                                                     |
+
+When the check finds an error in a demo mockup, fix the mockup, not the check. Version 3's fixes also go into
+`implementation/`, which is its build and has to match it.
 
 ## Run it
 
@@ -53,6 +58,7 @@ It stops otherwise.
 `E2E_OUT` receives:
 
 - `report.md`, one line per stage;
+- `mockup-check/`, the mockup check's screenshots at every width;
 - screenshots of the preview, PIVOT's session page, and the build next to the approved mockup;
 - the motion QA reports (`motion-qa/`, `motion-qa-broken/`).
 

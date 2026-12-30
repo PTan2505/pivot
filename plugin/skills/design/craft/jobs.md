@@ -1,6 +1,6 @@
 # How a job skill works
 
-Shared by `pivot:review`, `pivot:animate`, `pivot:polish` and `pivot:flow`. They work on a screen that exists: look, report, ask, fix, prove. `<skill>` below is the `pivot:design` skill's folder.
+Shared by `pivot:review`, `pivot:animate`, `pivot:polish`, `pivot:flow` and `pivot:audit`. They work on a screen that exists: look, report, ask, fix, prove. `<skill>` below is the `pivot:design` skill's folder.
 
 ## 1. Find the screen
 
