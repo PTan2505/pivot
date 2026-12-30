@@ -17,13 +17,23 @@ const SAFE_HEADERS = {
 };
 
 /** Serves an asset from wherever it is stored (data folder or Cloudflare R2); the bucket stays private. */
-export const GET = route(async (req: Request, { params }: IdParams) => {
+export const GET = route(async (req: Request, ctx: IdParams) => {
+  try {
+    return await serve(req, ctx);
+  } catch (err) {
+    // the visitor moved on while the store was answering: nobody is left to read this
+    if (req.signal.aborted) return new Response(null, { status: 499 });
+    throw err;
+  }
+});
+
+async function serve(req: Request, { params }: IdParams) {
   const asset = await getAsset((await params).id);
   if (!asset) throw new HttpError(404, "Asset not found.");
   const sp = new URL(req.url).searchParams;
 
   if (sp.get("preview") === "1") {
-    const preview = await streamScrollPreview(asset);
+    const preview = await streamScrollPreview(asset, req.signal);
     if (preview) {
       return new Response(preview.body, {
         headers: { ...SAFE_HEADERS, "Content-Type": "image/webp", "Content-Length": String(preview.length) },
@@ -31,7 +41,7 @@ export const GET = route(async (req: Request, { params }: IdParams) => {
     }
   }
   if (sp.get("thumb") === "1") {
-    const thumb = await streamThumbnail(asset);
+    const thumb = await streamThumbnail(asset, req.signal);
     if (thumb) {
       return new Response(thumb.body, {
         headers: { ...SAFE_HEADERS, "Content-Type": "image/webp", "Content-Length": String(thumb.length) },
@@ -54,7 +64,7 @@ export const GET = route(async (req: Request, { params }: IdParams) => {
     if (start >= size || start > end) {
       return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
     }
-    const part = await streamAsset(asset, { start, end });
+    const part = await streamAsset(asset, { start, end }, req.signal);
     if (!part) throw new HttpError(404, "The file for this asset is missing from storage.");
     return new Response(part.body, {
       status: 206,
@@ -62,10 +72,10 @@ export const GET = route(async (req: Request, { params }: IdParams) => {
     });
   }
 
-  const whole = await streamAsset(asset);
+  const whole = await streamAsset(asset, undefined, req.signal);
   if (!whole) throw new HttpError(404, "The file for this asset is missing from storage.");
   return new Response(whole.body, { headers: { ...headers, "Content-Length": String(whole.length) } });
-});
+}
 
 export const PATCH = route(async (req: Request, { params }: IdParams) => {
   const { notes } = await body<{ notes?: string }>(req);

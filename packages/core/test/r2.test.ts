@@ -95,6 +95,29 @@ describe("R2 store", () => {
     expect(await store.get(key)).toBeNull();
   });
 
+  // The library asks for many pictures at once and a visitor moves on before they arrive. Each answer nobody reads
+  // holds one of the client's 50 connections, so enough of them left every later picture waiting for good.
+  it("gives the connection back when whoever asked has gone", async () => {
+    const store = core.storage.writeStore();
+    const key = "assets/x/left.bin";
+    await store.put(key, Buffer.alloc(300_000, 1), "application/octet-stream");
+    for (let i = 0; i < 60; i++) {
+      const asked = new AbortController();
+      await store.stream(key, undefined, asked.signal);
+      asked.abort();
+    }
+    // gone before the store was even asked, or while it was answering
+    await expect(store.stream(key, undefined, AbortSignal.abort())).rejects.toThrow();
+    const late = new AbortController();
+    const pending = store.stream(key, undefined, late.signal);
+    late.abort();
+    await expect(pending).rejects.toThrow();
+
+    const whole = await store.stream(key);
+    expect((await new Response(whole!.body).arrayBuffer()).byteLength).toBe(300_000);
+    await store.delete(key);
+  }, 15_000);
+
   it("refuses keys that escape the bucket prefix", async () => {
     await expect(core.storage.writeStore().put("../evil", Buffer.from("x"), "text/plain")).rejects.toThrow(
       /Invalid storage key/,
