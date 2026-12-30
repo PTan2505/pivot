@@ -40796,6 +40796,8 @@ import { fileURLToPath } from "node:url";
 
 // ../../packages/core/src/capabilities.ts
 var API_FEATURES = [
+  /** Saved designs prepared for the public library on this computer: `/api/library/drafts*` and `/api/library/settings`. */
+  "library.drafts",
   "clip",
   /** `/api/clip` answers a repeated `clientRequestId` with the first result. */
   "clip.client-request-id",
