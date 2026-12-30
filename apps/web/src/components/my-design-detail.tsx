@@ -13,6 +13,7 @@ import { useSearchParams } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { projectCommand, slugOf, tailwindTheme } from "@pivot/core/copy-code";
+import { designShots } from "@pivot/core/design-shots";
 import { standaloneOf } from "@pivot/core/standalone";
 import { myDesignPreviewPlan } from "@pivot/core/preview-plan";
 import type { AssetDTO, DesignSessionDTO, MyDesignKind, MyDesignMeta } from "@pivot/core/types";
@@ -118,6 +119,7 @@ function Stage({
   const [mode, setMode] = useState<"live" | "shots">("live");
   const build = useBuild(d, id);
   const canBuild = plan.kind !== "none";
+  const { current: shots, earlier } = designShots(media, { myDesign: d });
   const notes = <BuildNotes d={d} />;
   if (live && (mode === "live" || media.length === 0)) {
     return (
@@ -163,13 +165,16 @@ function Stage({
       <ShotStage
         title={title}
         media={media}
+        earlier={earlier}
         onShowCode={onShowCode}
         emptyBody={plan.kind === "none" ? plan.reason : "Build preview makes a live one on this machine."}
         extra={canBuild && <BuildButton build={build} size="xs" />}
       />
       {media.length > 0 && (
         <p className="mt-2 text-xs text-ink-subtle">
-          Screenshots saved with the design.
+          {earlier.length > 0 && !shots.length
+            ? "Screenshots of the earlier code, taken before it was replaced."
+            : "Screenshots saved with the design."}
           {plan.kind === "none" ? ` ${plan.reason.split(";")[0]}.` : !live && " Build preview makes a live one."}
         </p>
       )}
@@ -182,25 +187,29 @@ const viewportOf = (a: AssetDTO) => (a.meta as { viewport?: string } | null)?.vi
 
 /**
  * The saved screenshots and videos, one at a time. Under the stage: one pill per kind (Desktop, Mobile, Video) and,
- * when a kind has several, a ‹ 2 / 4 › stepper, so every shot stays one or two presses away without covering it.
+ * when a kind has several, a ‹ 2 / 4 › stepper, so every shot stays one or two presses away without covering it. Shots
+ * of code since replaced are the last kind, Earlier.
  */
 function ShotStage({
   title,
   media,
+  earlier,
   onShowCode,
   emptyBody,
   extra,
 }: {
   title: string;
   media: AssetDTO[];
+  /** The ones among `media` taken before the code was replaced. */
+  earlier: AssetDTO[];
   onShowCode: () => void;
   emptyBody: string;
   /** What the empty stage offers besides Show code. */
   extra?: React.ReactNode;
 }) {
-  const shots = media.filter((a) => a.role === "design-shot");
+  const shots = media.filter((a) => a.role === "design-shot" && !earlier.includes(a));
   const videos = media.filter((a) => a.role === "design-video");
-  const [shown, setShown] = useState(shots[0]?.id ?? videos[0]?.id ?? "");
+  const [shown, setShown] = useState((shots[0] ?? videos[0] ?? earlier[0])?.id ?? "");
   const reduced = useReducedMotion();
   if (media.length === 0) {
     return (
@@ -212,18 +221,24 @@ function ShotStage({
       </StageEmpty>
     );
   }
-  const current = media.find((a) => a.id === shown) ?? media[0];
+  const current = media.find((a) => a.id === shown) ?? shots[0] ?? media[0];
   const labels = new Map<string, string>();
   shots.forEach((s, i) => {
     const vp = viewportOf(s);
     const same = shots.filter((x) => viewportOf(x) === vp).length > 1;
     labels.set(s.id, vp ? `${vp === "mobile" ? "Mobile" : "Desktop"}${same ? ` ${i + 1}` : ""}` : `Shot ${i + 1}`);
   });
+  earlier.forEach((s, i) => {
+    const vp = viewportOf(s);
+    const view = vp ? (vp === "mobile" ? "mobile" : "desktop") : "shot";
+    labels.set(s.id, `Earlier ${view}${earlier.length > 1 ? ` ${i + 1}` : ""}`);
+  });
   const groups = [
     { key: "desktop", label: "Desktop", items: shots.filter((a) => viewportOf(a) && viewportOf(a) !== "mobile") },
     { key: "mobile", label: "Mobile", items: shots.filter((a) => viewportOf(a) === "mobile") },
     { key: "shots", label: "Shots", items: shots.filter((a) => !viewportOf(a)) },
     { key: "video", label: "Video", items: videos },
+    { key: "earlier", label: "Earlier", items: earlier },
   ].filter((g) => g.items.length > 0);
   const group = groups.find((g) => g.items.some((a) => a.id === current.id)) ?? groups[0];
   const at = group.items.findIndex((a) => a.id === current.id);

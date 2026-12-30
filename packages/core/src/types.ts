@@ -1411,6 +1411,13 @@ export interface MyDesignMeta {
     mockupId?: string;
   };
   assets: MyDesignAsset[];
+  /** The cover PIVOT chose itself; any other cover is the owner's and stays. Unset on designs saved before 2026-12-30. */
+  autoCover?: string;
+  /**
+   * Set once its code was replaced: the asset ids of the screenshots (its own and PIVOT's `preview-shot`) taken before
+   * that. They are kept, and shown apart from the current ones (design-shots.ts).
+   */
+  earlierShots?: string[];
   /** sha256 of all its code files (path order). */
   codeSha256: string;
   scan: ComponentScan;

@@ -7,9 +7,9 @@ import fsp from "node:fs/promises";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
-import zlib from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { MyDesignMeta } from "../src/types";
+import { unzip } from "./unzip";
 
 let tmp: string;
 let designs: typeof import("../src/my-designs");
@@ -252,30 +252,6 @@ describe("a saved design's live preview", () => {
 });
 
 // ---- the zip ------------------------------------------------------------------------------------------------------
-
-/** Reads a zip's central directory and inflates each entry, checking its CRC. */
-function unzip(buf: Buffer) {
-  const end = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
-  const count = buf.readUInt16LE(end + 10);
-  let at = buf.readUInt32LE(end + 16);
-  const out = new Map<string, Buffer>();
-  for (let i = 0; i < count; i++) {
-    expect(buf.readUInt32LE(at)).toBe(0x02014b50);
-    const method = buf.readUInt16LE(at + 10);
-    const crc = buf.readUInt32LE(at + 16);
-    const csize = buf.readUInt32LE(at + 20);
-    const nameLen = buf.readUInt16LE(at + 28);
-    const local = buf.readUInt32LE(at + 42);
-    const name = buf.subarray(at + 46, at + 46 + nameLen).toString("utf8");
-    const lNameLen = buf.readUInt16LE(local + 26);
-    const body = buf.subarray(local + 30 + lNameLen, local + 30 + lNameLen + csize);
-    const data = method === 8 ? zlib.inflateRawSync(body) : Buffer.from(body);
-    expect(zlib.crc32(data) >>> 0).toBe(crc);
-    out.set(name, data);
-    at += 46 + nameLen;
-  }
-  return out;
-}
 
 describe("download as zip", () => {
   it("writes entries any unzip reads, stored or deflated, with UTF-8 names", () => {

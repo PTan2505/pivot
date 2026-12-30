@@ -1,6 +1,6 @@
 {
   "name": "pivot",
-  "version": "0.24.1",
+  "version": "0.24.2",
   "description": "Design and redesign UI with Claude from your own PIVOT reference library: the design workflow (/pivot:design, /pivot:redesign), skills for consoles and design systems (/pivot:console, /pivot:design-system), four short ones for a screen you already have (/pivot:review, /pivot:polish, /pivot:flow, /pivot:animate), and the MCP tools they use. Needs the PIVOT app running locally.",
   "author": { "name": "Phuc Tan", "url": "https://github.com/PTan2505" },
   "homepage": "https://github.com/PTan2505/pivot",
