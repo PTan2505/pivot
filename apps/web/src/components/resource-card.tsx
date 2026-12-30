@@ -28,12 +28,11 @@ export function hostOf(url: string | null) {
 /** The wall big pictures sit on (design sessions): three equal ones a row on a computer, two on a tablet, one on a phone. */
 export const WALL = "grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3";
 
-/** The wall saved items sit on: more columns as the window grows, so a card stays about 290 to 400px wide. */
-export const CARDS =
-  "grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[105rem]:grid-cols-5 min-[135rem]:grid-cols-6";
+/** The wall saved items sit on: at most four columns, because five made the pictures too small to scan. */
+export const CARDS = "grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
 /** A card: a metal tile that holds the picture and its caption. */
-export const TILE = "plate edge-light flex min-w-0 flex-col gap-2.5 rounded-[18px] p-2 pb-2.5";
+export const TILE = "plate plate-silver edge-light flex min-w-0 flex-col gap-2.5 rounded-[18px] p-2 pb-2.5";
 
 /** The picture in a card, 8:5, showing the top of the page. */
 export const FRAME =
