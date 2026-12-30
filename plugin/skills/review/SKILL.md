@@ -22,4 +22,4 @@ For a mockup round or a whole flow, or when you built the screen yourself, get f
 
 ## End with a direction
 
-After the table, two lines: **what already works** and shouldn't be touched, and **which skill would help most next** (`pivot:polish`, `pivot:flow`, `pivot:animate`, or `pivot:redesign` when the structure itself is the problem) with the reason. One, not a menu.
+After the table, two lines: **what already works** and shouldn't be touched, and **which skill would help most next** (`pivot:polish`, `pivot:flow`, `pivot:animate`, `pivot:audit`, or `pivot:redesign` when the structure itself is the problem) with the reason. One, not a menu.

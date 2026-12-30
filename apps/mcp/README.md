@@ -96,6 +96,6 @@ The plugin's two skills tell Claude how to use these tools:
   7. QA.
 - **`/pivot:redesign`** for existing UI. It sets a path and a risk level (small fix / Minor / Major) that decides the approval step. It also checks the impact on shared code, and compares the result with "before" screenshots.
 
-- **`/pivot:console`** adds what consoles need to those two, and **`/pivot:review`**, **`/pivot:polish`**, **`/pivot:flow`** and **`/pivot:animate`** improve a screen that exists, without a design session.
+- **`/pivot:console`** adds what consoles need to those two, and **`/pivot:review`**, **`/pivot:polish`**, **`/pivot:flow`**, **`/pivot:animate`** and **`/pivot:audit`** improve a screen that exists, without a design session.
 
 The two workflow skills share an optional-specialist policy (`plugin/skills/design/specialists.md`). They live in [`plugin/skills`](../../plugin/skills); the full walkthrough is in the root [README](../../README.md#design-with-claude-code).

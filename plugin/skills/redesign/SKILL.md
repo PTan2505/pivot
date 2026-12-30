@@ -9,15 +9,15 @@ A redesign changes how something **that already exists** looks and is laid out. 
 
 **Design documents live in PIVOT, never in the target project.** Briefs, decisions and session notes are not written into the project's repository.
 
-**Specialists review Minor and Major redesigns.** Other installed skills advise at set steps; they never approve anything. Each fills a role, one skill per role, chosen for this session from the skills installed and the kind of interface being redesigned; no skill is a default (`pivot:design`'s table and `specialists.md` §0):
+**Specialists review Minor and Major redesigns.** Other installed skills advise at set steps; they never approve anything. Each fills a role, one skill per role, chosen for this session from the skills installed and the kind of interface being redesigned; no installed skill is a default (`pivot:design`'s table and `specialists.md` §0):
 
 - `ux`: UX structure and patterns;
 - `visual`: visual direction, with a skill whose own description fits the surface (a public-page skill such as Taste never on an app screen);
-- `qa`: a technical QA audit;
+- `qa`: a technical audit of the build, always `pivot:audit`;
 - `motion`, when the change is about motion;
 - `copy`, when the redesign changes the words on a surface that carries copy (`pivot:design`'s table).
 
-**App screens use `pivot:console`** for `ux`, `motion` and `qa`, and need no other skill: read [the console skill](../console/SKILL.md) and apply it, with [craft/core.md](../design/craft/core.md), [craft/app.md](../design/craft/app.md) and [craft/motion.md](../design/craft/motion.md) before the audit or the brief ([craft/overview.md](../design/craft/overview.md) too for a dashboard), count missing motion among today's problems, write the screen contract of each screen (for a redesign: what it does today, then what changes), and run the `pivot:reviewer` agent on every round and on the build, as `pivot:design` §7 and §10 say. A Minor change skips the reviewer.
+**App screens use `pivot:console`** for `ux` and `motion`, and need no other skill: read [the console skill](../console/SKILL.md) and apply it, with [craft/core.md](../design/craft/core.md), [craft/app.md](../design/craft/app.md) and [craft/motion.md](../design/craft/motion.md) before the audit or the brief ([craft/overview.md](../design/craft/overview.md) too for a dashboard), count missing motion among today's problems, write the screen contract of each screen (for a redesign: what it does today, then what changes), and run the `pivot:reviewer` agent on every round and on the build, as `pivot:design` §7 and §10 say. A Minor change skips the reviewer.
 
 For other surfaces, you run them yourself, through the `pivot:specialist` agent (`specialists.md` §1); the user doesn't invoke them. A specialist never replaces this skill's approval, design-system or impact rules.
 
@@ -30,7 +30,7 @@ Required defaults by risk (`specialists.md` §2):
 
 - **Small fix:** none, unless the user asks.
 - **Minor:** one design-stage specialist, the role that owns the problem (`ux` for UX or an app screen, `visual` for a public page's look).
-- **Major:** the `ux` skill on the brief, always; plus the `visual` skill for a public web page; plus the `motion` skill when motion changes; plus the `copy` skill when the redesign changes the words of a surface that carries copy. At QA, the `qa` skill's audit through `pivot:specialist` after the slop check, and the `copy` skill's review when it ran on the brief.
+- **Major:** the `ux` skill on the brief, always; plus the `visual` skill for a public web page; plus the `motion` skill when motion changes; plus the `copy` skill when the redesign changes the words of a surface that carries copy. At QA, [`pivot:audit`](../audit/SKILL.md) on the build after the slop check, and the `copy` skill's review when it ran on the brief.
 - **"None" at Minor or Major** only when the user said not to use specialists (quote their words). The project's design system or tokens are never the reason: they decide how it looks, not whether the structure works.
 - A required specialist that can't run is reported as `unavailable` (or `consulted`) and doesn't block the work.
 
@@ -186,7 +186,7 @@ If the write tools fail or the connection is read-only, say so in one line and s
 
 **Slop check** (Minor and Major): always run `pivot:design` §10's slop check on the changed files and the after screenshots. That is the detector when `impeccable` is installed, the checklist, and for Major the critique. It runs whatever the specialist checkpoint said.
 
-**Specialist audits** (the QA checkpoint, then `specialists.md`): Major gets the session's `qa` skill's audit through `pivot:specialist`; other audits are optional additions at the Minor and Major levels. They never replace these checks. Report their functional and aesthetic findings separately. Pre-existing or out-of-scope findings are follow-ups, not deviations (`pivot:design` §10).
+**Specialist audits** (the QA checkpoint, then `specialists.md`): Major gets `pivot:audit` on the build, as `pivot:design` §10 says, and its findings compared with a run on the before; other audits are optional additions at the Minor and Major levels. They never replace these checks. Report their functional and aesthetic findings separately. Pre-existing or out-of-scope findings are follow-ups, not deviations (`pivot:design` §10).
 
 **Small fix: minimal.** Check the changed thing where it's used, at the widths it affects, and that nothing next to it moved. No screenshot matrix, no session.
 
