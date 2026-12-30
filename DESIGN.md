@@ -333,9 +333,9 @@ Controls are pills. Pictures and panels on the page have 16px corners; floating 
 
 Approved with "Two modes" (session `1b793901`). A move takes a thing from where it was to where it lands, and never blocks a click. Tokens in `globals.css`: `--ease-arrive` `cubic-bezier(0.22, 1, 0.36, 1)`, `--ease-move` `cubic-bezier(0.65, 0, 0.35, 1)`, `--t-fast` 120ms, `--t-base` 180ms, `--t-slow` 260ms, `--t-travel` 340ms.
 
-- **M1 PIVOT at work:** the mark is the app's only loading icon, in two forms the owner picked from five (2026-12-30).
-  - **Turn** (`PivotMark busy="turn"`), for a job with room for it, like a page being captured (56px): the three blades slide apart, go once all the way round, faster then slower, lock into the logo again and rest (2s). The dot stands still and is the axle, and the open ring has it in its middle, so no blade ever comes closer to it than in the logo. Always a whole turn: the blades aren't the same shape, and at a third of one they would lie over the dot.
-  - **Light** (`Working`), for everything small (14 to 20px: buttons, toasts, lines of text): nothing moves, light goes round from blade to blade (1.8s). With reduced motion the turn becomes this one. The extension has the same icon (`Working` in its `ui.tsx`).
+- **M1 PIVOT at work:** the mark is the app's only loading icon, with one motion at every size, from 14px in a button to 56px while a page is captured (the owner's choice, updated 2026-12-30): `PivotMark busy`, and `Working` for buttons, toasts and lines of text.
+  - The three blades slide apart, go once all the way round, fast and then slower, lock into the logo again and rest (2s, `ease`). The dot stands still and is the axle, and the open ring has it in its middle, so no blade ever comes closer to it than in the logo. Always a whole turn: the blades aren't the same shape, and at a third of one they would lie over the dot.
+  - With reduced motion nothing moves: light goes round from blade to blade (1.8s). The extension has the same icon (`Working` in its `ui.tsx`).
   - Never a spinning arc or another spinner. Never under 14px. On a key or a toast the blades change to the version that stands out there.
 - **M2 a picture opens** (`usePictureArrival`, `components/picture-motion.ts`): pressing a card carries its picture to the item page's stage while the words fade in (340ms). Skipped when the page took too long to arrive.
 - **M3 Tags** (`usePush`, `components/library-motion.ts`): opening Tags pushes the wall down; closing lets it back up.

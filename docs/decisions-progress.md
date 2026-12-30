@@ -12,6 +12,13 @@ Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 - **Left:** two messages in `packages/core/src/design.ts` still name `impeccable`; they can change with the next npm release.
 - SPEC #44, #53, #54, §10 and §23, README and the plan updated.
 
+## One loading icon at every size (2026-12-30)
+
+- Status: Built on `feat/loading-spin-up`. pivot-studio 0.15.2, no plugin release.
+- **Asked for by the owner:** the icon in a button is the one they had chosen for a capture: the blades open, go once round the dot and lock into the logo. Small places had a light that went round standing blades instead; only reduced motion keeps that.
+- **Checked** in the app's Add dialog (a line of text and the Save button) and the extension's settings, dark and light, and with reduced motion.
+- SPEC #19 and DESIGN.md (M1) updated.
+
 ## Pictures no longer get stuck when a visitor leaves early (2026-12-30)
 
 - Status: Built on `fix/stuck-pictures`. pivot-studio 0.15.1, no plugin release. No migration.
