@@ -4,16 +4,15 @@ import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
   ArrowLeft,
+  ChevronLeft,
   ChevronRight,
   ClipboardCopy,
   Copy,
   Download,
   ExternalLink,
-  FolderInput,
   HardDriveDownload,
   HardDriveUpload,
   Link2,
-  Loader2,
   MoreHorizontal,
   PackageOpen,
   Plus,
@@ -23,7 +22,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { toast } from "sonner";
 import { extractVariables } from "@pivot/core/prompt-vars";
 import {
@@ -34,12 +33,13 @@ import {
   type MyDesignMeta,
   type MetaField,
   type ResourceDetailDTO,
+  type ResourceDTO,
   type ResourceLinkDTO,
   type ResourceType,
 } from "@pivot/core/types";
-import { AssetGallery, useAttach } from "@/components/asset-gallery";
-import { ReferenceStyle } from "@/components/reference-style";
-import { Breadcrumbs, typeCrumbs } from "@/components/breadcrumbs";
+import { Working } from "@/components/brand";
+import { AssetGallery, captureAt, useAttach } from "@/components/asset-gallery";
+import { ReferenceStyle, referenceStyleState } from "@/components/reference-style";
 import { scanWarning } from "@/components/code-stage";
 import {
   ComponentAboutSummary,
@@ -62,7 +62,11 @@ import {
 } from "@/components/my-design-detail";
 import { ConfirmButton } from "@/components/confirm-button";
 import { CopyMenu, copySourceOf } from "@/components/copy-menu";
+import { Fold } from "@/components/fold";
 import { Markdown } from "@/components/markdown";
+import { usePictureArrival, useWidthTravel } from "@/components/picture-motion";
+import { WidthSwitch, type Width } from "@/components/preview-widths";
+import { CARDS, ResourceCard } from "@/components/resource-card";
 import { AddToCollection } from "@/components/selection-bar";
 import { PackField, SkillGuide } from "@/components/skill-guide";
 import { SKILL_STATE_LABEL, SKILL_STATE_TONE } from "@/components/skill-sync-panel";
@@ -99,12 +103,14 @@ import {
   useBulk,
   useInvalidate,
   useResource,
+  useResources,
   useShowOther,
   useSkillStatuses,
   useUpdateResource,
   type TagInput,
 } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
+import { cameFrom, lastListWith } from "@/lib/last-list";
 import { openableUrl } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
@@ -233,11 +239,11 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={htmlFor} className="text-xs font-normal text-ink-subtle">
+      <Label htmlFor={htmlFor} className="text-xs font-normal text-ink-muted">
         {label}
       </Label>
       {children}
-      {hint && <p className="text-xs text-ink-subtle">{hint}</p>}
+      {hint && <p className="text-xs text-ink-muted">{hint}</p>}
     </div>
   );
 }
@@ -257,7 +263,7 @@ function ColorsEditor({ value, onChange }: { value: string[]; onChange: (v: stri
       {value.length > 0 && (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-2">
           {value.map((c, i) => (
-            <div key={`${c}-${i}`} className="group overflow-hidden rounded-[14px] bg-surface">
+            <div key={`${c}-${i}`} className="group edge-light overflow-hidden rounded-2xl plate">
               <button
                 type="button"
                 className="block h-14 w-full"
@@ -426,7 +432,7 @@ function ContentEditor({
     // Plugin skills: show the file, never an editor.
     return (
       <section className="space-y-2" aria-label="Content">
-        <div className="min-h-[30vh] rounded-[14px] bg-surface px-6 py-5">
+        <div className="edge-light min-h-[30vh] rounded-2xl plate px-6 py-5">
           <Markdown>{draft.content}</Markdown>
         </div>
       </section>
@@ -443,7 +449,7 @@ function ContentEditor({
           </TabsList>
           <TabsContent value="write">{editor}</TabsContent>
           <TabsContent value="preview">
-            <div className="min-h-[55vh] rounded-[14px] bg-surface px-6 py-5">
+            <div className="edge-light min-h-[55vh] rounded-2xl plate px-6 py-5">
               {draft.content.trim() ? (
                 <Markdown interactiveChecks={draft.type === "checklist"}>{draft.content}</Markdown>
               ) : (
@@ -457,12 +463,12 @@ function ContentEditor({
       )}
       {jsonError && <p className="font-mono text-xs text-danger">JSON: {jsonError}</p>}
       {vars.length > 0 && (
-        <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink-subtle">
+        <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
           Variables:
           {vars.map((v) => (
             <code key={v.name} className="rounded-full bg-surface px-2.5 py-0.5 font-mono text-[12px] text-ink">
               {v.name}
-              {v.defaultValue && <span className="text-ink-subtle"> = {v.defaultValue}</span>}
+              {v.defaultValue && <span className="text-ink-muted"> = {v.defaultValue}</span>}
             </code>
           ))}
         </p>
@@ -506,22 +512,22 @@ function SkillBar({
   const state = status?.state ?? "missing";
   if (resource.meta.readonly) {
     return (
-      <div className="flex flex-wrap items-center gap-2 rounded-[14px] bg-surface px-4 py-3 text-xs">
+      <div className="edge-light flex flex-wrap items-center gap-2 rounded-2xl plate px-4 py-3 text-xs">
         <span className="rounded-full bg-surface-raised px-2.5 py-0.5 text-[12px] font-medium text-ink-secondary">
           Plugin skill · read-only
         </span>
-        <span className="text-ink-subtle">Updated by the plugin; the guide and notes here are yours to edit.</span>
+        <span className="text-ink-muted">Updated by the plugin; the guide and notes here are yours to edit.</span>
       </div>
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-[14px] bg-surface px-4 py-3 text-xs">
+    <div className="edge-light flex flex-wrap items-center gap-2 rounded-2xl plate px-4 py-3 text-xs">
       <span className={cn("font-medium", SKILL_STATE_TONE[state])}>
         {status ? SKILL_STATE_LABEL[state] : "Not saved to disk"}
       </span>
       <div className="ml-auto flex gap-1.5">
         {(state === "disk-changed" || state === "conflict") && (
-          <Button size="sm" variant="secondary" className="bg-surface-raised" onClick={pull} disabled={busy}>
+          <Button size="sm" variant="secondary" onClick={pull} disabled={busy}>
             <HardDriveDownload /> Use disk version
           </Button>
         )}
@@ -540,7 +546,7 @@ function SkillBar({
           state !== "synced" &&
           state !== "disk-changed" && (
             <Button size="sm" onClick={() => write(false)} disabled={busy}>
-              {busy ? <Loader2 className="animate-spin" /> : <HardDriveUpload />} Save to disk
+              {busy ? <Working /> : <HardDriveUpload />} Save to disk
             </Button>
           )
         )}
@@ -559,7 +565,6 @@ function SkillBar({
 }
 
 function Editor({ resource }: { resource: ResourceDetailDTO }) {
-  const router = useRouter();
   const { draft, change, state, flush } = useAutosave(resource);
   const def = TYPE_DEFS[draft.type];
   const attach = useAttach(resource.id);
@@ -602,27 +607,26 @@ function Editor({ resource }: { resource: ResourceDetailDTO }) {
   // one of the owner's saved designs gets the same page body, with its own facts (my-design-detail.tsx)
   const design = draft.type === "my_design" ? myDesignMeta(resource.meta) : null;
   const showGallery = !component && !design && (def.visual || resource.assets.length > 0);
-  // the parent only: the title is on the page once, as the heading
-  const parent = typeCrumbs(draft.type).slice(-1);
+  const { data: siblings } = useResources({ type: resource.type });
+
+  // the file on the stage; a page captured at tablet and phone widths too switches between them beside its title
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const at: Partial<Record<Width, string>> = {
+    tablet: captureAt(resource.assets, "tablet")?.id,
+    phone: captureAt(resource.assets, "mobile")?.id,
+  };
+  const widths = (["desktop", "tablet", "phone"] as const).filter((w) => w === "desktop" || at[w]);
+  const width = widths.find((w) => w !== "desktop" && at[w] === selectedId) ?? "desktop";
+  const stage = useRef<HTMLDivElement>(null);
+  usePictureArrival(resource.id, stage, true);
+  const widthWillChange = useWidthTravel(stage, width);
 
   return (
-    <div className="flex min-h-full flex-col">
-      <header className="flex flex-col gap-3 px-4 pt-6 md:px-10 md:pt-8">
-        <div className="flex min-w-0 items-center gap-2">
-          <Button
-            variant="secondary"
-            size="icon"
-            aria-label="Back"
-            className="max-sm:size-11"
-            onClick={() => (history.length > 1 ? router.back() : router.push("/"))}
-          >
-            <ArrowLeft />
-          </Button>
-          <Breadcrumbs items={parent} current={false} />
-          <SaveStatus state={state} />
-        </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <h1 className="min-w-0 flex-[1_1_20rem]">
+    <div className="px-4 pt-3 pb-20 md:px-5 lg:px-7">
+      <div className="grid gap-x-10 gap-y-5 lg:grid-cols-[minmax(240px,1fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr]">
+        <header className="min-w-0">
+          <ListNav resource={resource} siblings={siblings} />
+          <h1 className="mt-3">
             {/* a one-line field that wraps, so a long title reads in full on a phone; Enter doesn't add a line */}
             <textarea
               ref={titleRef}
@@ -633,10 +637,16 @@ function Editor({ resource }: { resource: ResourceDetailDTO }) {
               readOnly={draft.type === "skill"}
               title={draft.type === "skill" ? "Skill names come from the frontmatter `name`" : undefined}
               aria-label="Title"
-              className="block field-sizing-content w-full min-w-0 resize-none overflow-hidden bg-transparent text-3xl leading-tight font-medium tracking-[-0.02em] text-ink outline-none placeholder:text-ink-subtle focus-visible:outline-none max-sm:text-[26px]"
+              className="block field-sizing-content w-full min-w-0 resize-none overflow-hidden rounded-md bg-transparent text-[30px] leading-[1.1] font-medium tracking-[-0.03em] text-ink outline-none placeholder:text-ink-subtle focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-text focus-visible:outline-solid xl:text-[40px]"
               placeholder="Untitled"
             />
           </h1>
+          <p className="mt-3 text-[14px] leading-5 text-ink-secondary">
+            {kindLine(resource)}
+            <br />
+            Saved <time dateTime={resource.createdAt}>{dayOf(resource.createdAt)}</time>
+          </p>
+          <SaveStatus state={state} />
           <HeaderActions
             resource={resource}
             draft={draft}
@@ -645,11 +655,20 @@ function Editor({ resource }: { resource: ResourceDetailDTO }) {
             component={!!component}
             design={!!design}
           />
-        </div>
-      </header>
+          {showGallery && widths.length > 1 && (
+            <WidthSwitch
+              value={width}
+              options={[...widths]}
+              onChange={(w) => {
+                widthWillChange();
+                setSelectedId(w === "desktop" ? null : (at[w] ?? null));
+              }}
+              className="mt-3.5"
+            />
+          )}
+        </header>
 
-      <div className="grid flex-1 gap-6 px-4 pt-5 pb-16 md:px-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
-        <div className="min-w-0 space-y-5">
+        <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {resource.deletedAt && <TrashBanner id={resource.id} deletedAt={resource.deletedAt} />}
           {resource.reviewStatus === "needs_review" && <ReviewBanner id={resource.id} />}
           <Suggestions resourceId={resource.id} />
@@ -657,11 +676,11 @@ function Editor({ resource }: { resource: ResourceDetailDTO }) {
           {draft.type === "skill" && <SkillGuide meta={draft.meta} sourceUrl={draft.sourceUrl} onChange={change} />}
           {draft.type === "typography" && (
             <section className="space-y-3" aria-label="Palette">
-              <h2 className="text-xs text-ink-subtle">Colors</h2>
+              <h2 className="text-xs text-ink-muted">Colors</h2>
               <ColorsEditor value={colors} onChange={(v) => change({ meta: { ...draft.meta, colors: v } })} />
               {Array.isArray(draft.meta.fonts) && (draft.meta.fonts as string[]).length > 0 && (
                 <div className="space-y-2 pt-2">
-                  <h2 className="text-xs text-ink-subtle">Fonts</h2>
+                  <h2 className="text-xs text-ink-muted">Fonts</h2>
                   {(draft.meta.fonts as string[]).map((f) => (
                     <p key={f} className="truncate text-2xl" style={{ fontFamily: `"${f}", var(--font-sans)` }}>
                       {f} — The quick brown fox
@@ -671,8 +690,15 @@ function Editor({ resource }: { resource: ResourceDetailDTO }) {
               )}
             </section>
           )}
-          {showGallery && <AssetGallery resource={resource} compact={!def.visual} />}
-          {showGallery && <ReferenceStyle resource={resource} />}
+          {showGallery && (
+            <AssetGallery
+              resource={resource}
+              compact={!def.visual}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              stageRef={stage}
+            />
+          )}
           {component && <ComponentMain c={component} id={resource.id} title={draft.title || resource.title} />}
           {design && (
             <MyDesignMain d={design} id={resource.id} title={draft.title || resource.title} assets={resource.assets} />
@@ -685,30 +711,127 @@ function Editor({ resource }: { resource: ResourceDetailDTO }) {
             />
           )}
           {!def.visual && resource.assets.length === 0 && (
-            <p className="text-xs text-ink-subtle">Paste or drop files on this page to attach them.</p>
+            <p className="text-xs text-ink-muted">Paste or drop files on this page to attach them.</p>
           )}
         </div>
 
-        <Inspector
-          resource={resource}
-          draft={draft}
-          change={change}
-          onRemoveFromCollection={removeFromCollection}
-          component={component}
-          design={design}
-        />
+        <Aside draft={draft} change={change} component={component} design={design} />
       </div>
+
+      <Details
+        resource={resource}
+        draft={draft}
+        change={change}
+        onRemoveFromCollection={removeFromCollection}
+        component={component}
+        design={design}
+      />
+      <MoreLikeThis resource={resource} siblings={siblings} />
     </div>
   );
 }
 
-const HEADER_PILL = "max-sm:h-11 max-sm:flex-1";
+/** "Landing page, dark": what kind of thing it is, from its facets, or its type. */
+function kindLine(r: ResourceDTO) {
+  const named = (kind: string) => r.tags.find((t) => t.kind === kind)?.name;
+  const style = named("visualStyle");
+  return `${named("pageType") ?? TYPE_DEFS[r.type].label}${style ? `, ${style.toLowerCase()}` : ""}`;
+}
+
+/** "27 December", with the year when it isn't this one. */
+function dayOf(iso: string) {
+  const d = new Date(iso);
+  const year = d.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "long", year });
+}
+
+/** Back to the list it was opened from, and the item before and after in it; its type's list when there is none. */
+function ListNav({ resource, siblings }: { resource: ResourceDTO; siblings: ResourceDTO[] | undefined }) {
+  const router = useRouter();
+  const [list] = useState(() => lastListWith(resource.id));
+  const ids = list?.ids ?? siblings?.map((r) => r.id) ?? [];
+  const href = list?.href ?? `/?type=${resource.type}`;
+  const at = ids.indexOf(resource.id);
+  const back = (e: MouseEvent) => {
+    // the browser's own Back keeps the place in the list
+    if (e.metaKey || e.ctrlKey || e.shiftKey || !cameFrom(href)) return;
+    e.preventDefault();
+    router.back();
+  };
+  const step = (by: 1 | -1, label: string, icon: React.ReactNode) => {
+    const id = at < 0 ? undefined : ids[at + by];
+    return (
+      <Button
+        variant="secondary"
+        size="icon"
+        className="max-lg:size-11"
+        disabled={!id}
+        asChild={!!id}
+        aria-label={label}
+      >
+        {id ? (
+          // replaces this page, so Back still leads to the list
+          <Link href={`/r/${id}`} replace>
+            {icon}
+          </Link>
+        ) : (
+          icon
+        )}
+      </Button>
+    );
+  };
+  return (
+    <div className="flex items-center gap-1">
+      <Link
+        href={href}
+        onClick={back}
+        className="mr-auto flex min-h-9 min-w-0 items-center gap-2 rounded-full pr-2 text-[14px] text-ink-muted transition-colors duration-(--t-fast) hover:text-ink max-lg:min-h-11"
+      >
+        <ArrowLeft className="size-4 shrink-0" aria-hidden />
+        <span className="truncate">{list?.label ?? TYPE_DEFS[resource.type].plural}</span>
+      </Link>
+      {ids.length > 1 && (
+        <>
+          {step(-1, "Previous in the list", <ChevronLeft />)}
+          {step(1, "Next in the list", <ChevronRight />)}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Up to four saved items of the same type that share the most tags with this one; nothing when none do. */
+function MoreLikeThis({ resource, siblings }: { resource: ResourceDTO; siblings: ResourceDTO[] | undefined }) {
+  const mine = new Set(resource.tags.map((t) => t.id));
+  if (!TYPE_DEFS[resource.type].visual || resource.deletedAt) return null;
+  const close = (siblings ?? [])
+    .filter((r) => r.id !== resource.id)
+    .map((r) => ({ r, shared: r.tags.filter((t) => mine.has(t.id)).length }))
+    .filter((x) => x.shared > 0)
+    .sort((a, b) => b.shared - a.shared)
+    .slice(0, 4);
+  if (!close.length) return null;
+  return (
+    <section aria-labelledby="more-like-this" className="mt-8">
+      <h2 id="more-like-this" className="mb-4 text-[18px] leading-6 font-medium text-ink">
+        More like this
+      </h2>
+      {/* one row: the fourth only where four fit */}
+      <div className={cn(CARDS, "max-xl:*:nth-4:hidden")}>
+        {close.map(({ r }) => (
+          <ResourceCard key={r.id} resource={r} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const HEADER_PILL = "max-lg:h-11";
 
 /**
- * The type's main actions as secondary pills (Copy code, the one light pill, for what has code), then one "More
- * actions" menu with the rest: the other copies, the
- * original page, Export, Change type and, last after a separator, Move to trash. Nothing here is mint-filled: the top
- * bar's Add stays the screen's one primary.
+ * The type's own action as the page's one primary (Copy link for a page, Copy code for what has code, Copy for the
+ * rest), Open page beside it, then one "More actions" menu with everything else: the other copies, Export, Change type
+ * and, last after a separator, Move to trash.
  */
 function HeaderActions({
   resource,
@@ -749,7 +872,7 @@ function HeaderActions({
     });
   };
 
-  const openLabel = component ? "Open on 21st.dev" : def.visual ? "Open site" : "Open source";
+  const openLabel = component ? "Open on 21st.dev" : def.visual ? "Open page" : "Open source";
   const openLink = href && (
     <a href={href} target="_blank" rel="noopener noreferrer">
       <ExternalLink /> {openLabel}
@@ -763,30 +886,40 @@ function HeaderActions({
   const copyIsMain = !code && !openIsMain && !copyIsContext;
 
   return (
-    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
-      {code && <CopyMenu source={code} className="max-sm:flex-1" />}
+    <div className="mt-4 flex flex-wrap items-center gap-1.5">
+      {code && <CopyMenu source={code} />}
       {openIsMain && (
         <Button variant="secondary" asChild className={HEADER_PILL}>
           {openLink}
         </Button>
       )}
+      {openIsMain && (
+        <Button className={HEADER_PILL} onClick={() => copyText(href, "Link copied")}>
+          <Link2 /> Copy link
+        </Button>
+      )}
       {copyIsMain && (
-        <Button variant="secondary" className={HEADER_PILL} onClick={doCopy}>
+        <Button className={HEADER_PILL} onClick={doCopy}>
           <Copy /> Copy
         </Button>
       )}
-      {!code && (
-        <Button variant="secondary" className={HEADER_PILL} onClick={forClaude}>
+      {!code && !openIsMain && !copyIsMain && (
+        <Button className={HEADER_PILL} onClick={forClaude}>
           <ClipboardCopy /> Copy for Claude
         </Button>
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="secondary" size="icon" aria-label="More actions" className="max-sm:size-11">
+          <Button variant="ghost" size="icon" aria-label="More actions" className="max-lg:size-11">
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-56">
+        <DropdownMenuContent align="start" className="min-w-56">
+          {!code && (openIsMain || copyIsMain) && (
+            <DropdownMenuItem onSelect={forClaude}>
+              <ClipboardCopy /> Copy for Claude
+            </DropdownMenuItem>
+          )}
           {design && (
             <DropdownMenuItem asChild>
               <a href={`/api/my-designs/${resource.id}/zip`} download>
@@ -802,11 +935,6 @@ function HeaderActions({
           {!code && !copyIsMain && !copyIsContext && (
             <DropdownMenuItem onSelect={doCopy}>
               <Copy /> Copy
-            </DropdownMenuItem>
-          )}
-          {openIsMain && (
-            <DropdownMenuItem onSelect={() => copyText(href, "Link copied")}>
-              <Link2 /> Copy link
             </DropdownMenuItem>
           )}
           {href && !openIsMain && <DropdownMenuItem asChild>{openLink}</DropdownMenuItem>}
@@ -849,54 +977,39 @@ function HeaderActions({
   );
 }
 
-/** The collections a resource is in, each removable, and Add. `nested`: inside a surface panel. */
+/** The collections a resource is in, each removable, and Add. */
 function CollectionsField({
   resource,
   onRemove,
-  nested = false,
-  label = true,
 }: {
   resource: ResourceDetailDTO;
   onRemove: (collectionId: string) => void;
-  nested?: boolean;
-  /** Off inside the inspector's Collections row, which already names it. */
-  label?: boolean;
 }) {
   return (
-    <div className="space-y-1.5">
-      {label && <Label className="text-xs font-normal text-ink-subtle">Collections</Label>}
-      <div className="flex flex-wrap items-center gap-1">
-        {resource.collections.map((c) => (
-          <span
-            key={c.id}
-            className={cn(
-              "flex h-7 items-center gap-1 rounded-full pr-1.5 pl-3 text-xs font-medium text-ink-secondary",
-              nested ? "bg-surface-raised" : "bg-surface",
-            )}
+    <div className="flex flex-wrap items-center gap-1.5">
+      {resource.collections.map((c) => (
+        <span
+          key={c.id}
+          className="flex h-8 items-center gap-1 rounded-full bg-surface-raised pr-1.5 pl-3 text-[13px] font-medium text-ink-secondary max-lg:h-11"
+        >
+          <Link href={`/collections/${c.id}`} className="flex h-full items-center hover:underline">
+            {c.name}
+          </Link>
+          <button
+            type="button"
+            onClick={() => onRemove(c.id)}
+            className="grid size-6 place-items-center rounded-full text-ink-muted hover:bg-selected hover:text-ink max-lg:size-9"
+            aria-label={`Remove from ${c.name}`}
           >
-            <Link href={`/collections/${c.id}`} className="hover:underline">
-              {c.name}
-            </Link>
-            <button
-              type="button"
-              onClick={() => onRemove(c.id)}
-              className="grid size-4 place-items-center rounded-full text-ink-muted hover:bg-surface-raised hover:text-ink"
-              aria-label={`Remove from ${c.name}`}
-            >
-              <X className="size-3" />
-            </button>
-          </span>
-        ))}
-        <AddToCollection ids={[resource.id]} exclude={resource.collections.map((c) => c.id)}>
-          <Button
-            variant="secondary"
-            size="xs"
-            className={cn("h-7 text-ink-muted max-sm:h-11", nested && "bg-surface-raised")}
-          >
-            <FolderInput /> Add
-          </Button>
-        </AddToCollection>
-      </div>
+            <X className="size-3.5" />
+          </button>
+        </span>
+      ))}
+      <AddToCollection ids={[resource.id]} exclude={resource.collections.map((c) => c.id)}>
+        <Button variant="ghost" size="sm" className="text-ink-secondary max-lg:h-11">
+          <Plus /> Add to collection
+        </Button>
+      </AddToCollection>
     </div>
   );
 }
@@ -931,57 +1044,6 @@ function TypeSelect({
   );
 }
 
-/**
- * One row of the inspector: a solid surface card whose summary line names it and says what it holds in one line
- * ("Tags · 3", "Collections · none"). A native `<details>`, so several can be open at once and find-in-page reaches
- * closed text. `open`/`onOpenChange` make it controlled (the scan warning opens Review or Technical details).
- */
-function InspectorRow({
-  title,
-  summary,
-  defaultOpen = false,
-  open: controlled,
-  onOpenChange,
-  rowRef,
-  children,
-}: {
-  title: string;
-  summary?: React.ReactNode;
-  defaultOpen?: boolean;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  rowRef?: React.Ref<HTMLDetailsElement>;
-  children: React.ReactNode;
-}) {
-  const [own, setOwn] = useState(defaultOpen);
-  const open = controlled ?? own;
-  return (
-    <details
-      ref={rowRef}
-      open={open}
-      onToggle={(e) => {
-        const next = e.currentTarget.open;
-        if (next === open) return;
-        setOwn(next);
-        onOpenChange?.(next);
-      }}
-      className="group rounded-[14px] bg-surface px-4 py-2"
-    >
-      <summary className="-mx-2 flex min-h-8 cursor-pointer list-none items-center gap-2 rounded-[10px] px-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text max-sm:min-h-11 [&::-webkit-details-marker]:hidden">
-        <ChevronRight className="size-3.5 shrink-0 text-ink-subtle group-open:rotate-90" aria-hidden />
-        <span className="shrink-0 font-medium text-ink">{title}</span>
-        {summary !== undefined && (
-          <span className="ml-auto flex min-w-0 justify-end truncate text-xs text-ink-subtle">{summary}</span>
-        )}
-      </summary>
-      <div className="space-y-3 pt-1 pb-2">{children}</div>
-    </details>
-  );
-}
-
-// Fields inside a surface panel step up one surface, so they stay visible.
-const NESTED_FIELD = "bg-surface-raised hover:bg-surface-raised";
-
 /** The page's own description, often long: three lines until you open it to read or edit. */
 function DescriptionField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -995,12 +1057,7 @@ function DescriptionField({ value, onChange }: { value: string; onChange: (v: st
     return (
       <div className="space-y-1">
         <p className="line-clamp-3 text-[13px] leading-relaxed text-ink-secondary">{value}</p>
-        <Button
-          variant="ghost"
-          size="xs"
-          className="-ml-2.5 text-accent-text max-sm:h-11"
-          onClick={() => setOpen(true)}
-        >
+        <Button variant="ghost" size="xs" className="-ml-2.5 max-sm:h-11" onClick={() => setOpen(true)}>
           Show all and edit
         </Button>
       </div>
@@ -1014,7 +1071,6 @@ function DescriptionField({ value, onChange }: { value: string; onChange: (v: st
         onChange={(e) => onChange(e.target.value)}
         rows={3}
         placeholder="One or two lines to recognise it later"
-        className={NESTED_FIELD}
       />
     </Field>
   );
@@ -1033,14 +1089,9 @@ function SourceField({ value, onChange }: { value: string; onChange: (v: string)
   if (!editing)
     return (
       <div className="flex min-w-0 items-center gap-1 text-[13px]">
-        <ExternalLink className="size-3.5 shrink-0 text-ink-subtle" aria-hidden />
+        <ExternalLink className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
         {href ? (
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="min-w-0 truncate text-accent-text hover:underline"
-          >
+          <a href={href} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate py-0.5 text-link">
             {value.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
@@ -1067,7 +1118,7 @@ function SourceField({ value, onChange }: { value: string; onChange: (v: string)
         onChange={(e) => onChange(e.target.value)}
         onBlur={() => setEditing(false)}
         placeholder="https://"
-        className={cn("font-mono text-xs", NESTED_FIELD)}
+        className="font-mono text-xs"
       />
     </Field>
   );
@@ -1089,7 +1140,6 @@ function AttributionFields({ draft, change }: { draft: Draft; change: (patch: Pa
             value={publishedBy}
             onChange={(e) => change({ meta: { ...draft.meta, publishedBy: e.target.value } })}
             placeholder="The account or studio that posted it"
-            className={NESTED_FIELD}
           />
         </Field>
       )}
@@ -1101,7 +1151,7 @@ function AttributionFields({ draft, change }: { draft: Draft; change: (patch: Pa
             value={originalSource}
             onChange={(e) => change({ meta: { ...draft.meta, originalSource: e.target.value } })}
             placeholder="Where it first appeared, if you know"
-            className={cn("font-mono text-xs", NESTED_FIELD)}
+            className="font-mono text-xs"
           />
         </Field>
       )}
@@ -1133,32 +1183,78 @@ function AttributionFields({ draft, change }: { draft: Draft; change: (patch: Pa
   );
 }
 
-const hostOf = (url: string) => {
-  const href = openableUrl(url);
-  return href ? new URL(href).hostname.replace(/^www\./, "") : null;
-};
 const when = (iso: string) => new Date(iso).toLocaleString();
 
+/** Beside the picture, under the title: its tags and notes, then a line when a code scan found something. */
+function Aside({
+  draft,
+  change,
+  component,
+  design,
+}: {
+  draft: Draft;
+  change: (patch: Partial<Draft>) => void;
+  component: ComponentMeta | null;
+  design: MyDesignMeta | null;
+}) {
+  const def = TYPE_DEFS[draft.type];
+  const warning = scanWarning(component?.scan ?? design?.scan);
+  const reveal = () => {
+    const el = document.getElementById(component ? "details-review" : "details-technical");
+    if (!(el instanceof HTMLDetailsElement)) return;
+    el.open = true;
+    requestAnimationFrame(() => {
+      el.scrollIntoView({ block: "nearest" });
+      el.querySelector("summary")?.focus();
+    });
+  };
+  return (
+    <aside className="min-w-0 lg:col-start-1 lg:row-start-2" aria-label="Tags and notes">
+      <Fold title="Tags" defaultOpen line summary={draft.tags.length ? undefined : "none"}>
+        <TagsEditor kinds={[...def.facets, "tag"]} value={draft.tags} onChange={(tags) => change({ tags })} compact />
+      </Fold>
+      <Fold title="Notes" defaultOpen line>
+        <Textarea
+          id="notes"
+          aria-label="Notes"
+          value={draft.notes}
+          onChange={(e) => change({ notes: e.target.value })}
+          rows={3}
+          placeholder="What’s good about it, how to use it…"
+        />
+      </Fold>
+      {warning && (
+        <div role="note" className="flex items-center gap-2 border-t border-divider py-2 text-[14px]">
+          <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden />
+          <span className="min-w-0 flex-1 text-ink-secondary">{warning}</span>
+          <Button variant="ghost" size="sm" className="shrink-0 max-sm:h-11" onClick={reveal}>
+            Details
+          </Button>
+        </div>
+      )}
+      {component && <PreviewCheckRow c={component} />}
+    </aside>
+  );
+}
+
 /**
- * The inspector (direction C, 2026-11-25): the right column of every type's page, a list of rows that each say
- * what they hold in one line. About, Tags and Notes are open (Notes always), the rest open on demand; a scan with
- * flags keeps a one-line warning in view; Technical details (type, dates, files, ids, paths, scan) comes last,
- * closed. At phone width it stacks under the content. Every field of the old side panels is here.
+ * Below the picture, a line and then everything else the item holds, as columns that fold: About, its style, its
+ * collections and links, a component's review and uses, and the technical details last, closed.
  */
-function Inspector({
+function Details({
   resource,
   draft,
   change,
   onRemoveFromCollection,
-  component = null,
-  design = null,
+  component,
+  design,
 }: {
   resource: ResourceDetailDTO;
   draft: Draft;
   change: (patch: Partial<Draft>) => void;
   onRemoveFromCollection: (collectionId: string) => void;
-  component?: ComponentMeta | null;
-  design?: MyDesignMeta | null;
+  component: ComponentMeta | null;
+  design: MyDesignMeta | null;
 }) {
   const def = TYPE_DEFS[draft.type];
   const { data: linkData } = useQuery({
@@ -1166,39 +1262,21 @@ function Inspector({
     queryFn: () => api<{ links: ResourceLinkDTO[] }>(`/api/resources/${resource.id}/links`),
   });
   const { data: skillStatuses } = useSkillStatuses(draft.type === "skill");
-  const [reviewOpen, setReviewOpen] = useState(false);
-  const [techOpen, setTechOpen] = useState(false);
-  const reviewRef = useRef<HTMLDetailsElement>(null);
-  const techRef = useRef<HTMLDetailsElement>(null);
-
   const links = linkData?.links ?? [];
   const suggested = links.filter((l) => !l.confirmed).length;
-  const host = hostOf(draft.sourceUrl);
-  const warning = scanWarning(component?.scan ?? design?.scan);
   const skillStatus = skillStatuses?.find((x) => x.resourceId === resource.id);
   const skillDir = skillStatus?.dirPath ?? (typeof resource.meta.dirPath === "string" ? resource.meta.dirPath : null);
-  const reveal = (which: "review" | "tech") => {
-    const ref = which === "review" ? reviewRef : techRef;
-    (which === "review" ? setReviewOpen : setTechOpen)(true);
-    requestAnimationFrame(() => {
-      ref.current?.scrollIntoView({ block: "nearest" });
-      ref.current?.querySelector("summary")?.focus();
-    });
-  };
 
   return (
-    <aside className="space-y-2 lg:self-start" aria-label="Details">
-      <InspectorRow
+    <section
+      aria-label="Details"
+      className="mt-9 grid items-start gap-x-9 gap-y-2 border-t border-divider pt-4 sm:grid-cols-2 lg:grid-cols-3"
+    >
+      <Fold
         title="About"
         defaultOpen
         summary={
-          component ? (
-            <ComponentAboutSummary c={component} />
-          ) : design ? (
-            myDesignAboutSummary(design)
-          ) : (
-            (host ?? "No source")
-          )
+          component ? <ComponentAboutSummary c={component} /> : design ? myDesignAboutSummary(design) : undefined
         }
       >
         {component && <ComponentFacts c={component} />}
@@ -1220,138 +1298,98 @@ function Inspector({
         {def.fields.map((f) => (
           <MetaFieldInput key={f.key} field={f} draft={draft} change={change} />
         ))}
-      </InspectorRow>
+      </Fold>
 
-      <InspectorRow title="Tags" defaultOpen summary={draft.tags.length ? String(draft.tags.length) : "none"}>
-        <TagsEditor kinds={[...def.facets, "tag"]} value={draft.tags} onChange={(tags) => change({ tags })} onlySet />
-      </InspectorRow>
+      {!component && !design && referenceStyleState(resource) && (
+        <Fold title="Style on the page" defaultOpen>
+          <ReferenceStyle resource={resource} />
+        </Fold>
+      )}
 
-      <section aria-label="Notes" className="space-y-2 rounded-[14px] bg-surface px-4 pt-2.5 pb-3">
-        <Label htmlFor="notes" className="text-sm font-medium text-ink">
-          Notes
-        </Label>
-        <Textarea
-          id="notes"
-          value={draft.notes}
-          onChange={(e) => change({ notes: e.target.value })}
-          rows={3}
-          placeholder="What’s good about it, how to use it…"
-          className={NESTED_FIELD}
-        />
-      </section>
-
-      <InspectorRow
-        title="Collections"
-        summary={resource.collections.length ? resource.collections.map((c) => c.name).join(", ") : "none"}
-      >
-        <CollectionsField resource={resource} onRemove={onRemoveFromCollection} nested label={false} />
-      </InspectorRow>
-
-      <InspectorRow
-        title="Links"
-        summary={
-          links.length === 0
-            ? "none"
-            : `${links.length} ${links.length === 1 ? "link" : "links"}${suggested ? ` · ${suggested} suggested` : ""}`
-        }
-      >
-        <ResourceLinks resourceId={resource.id} nested bare />
-      </InspectorRow>
+      <Fold title="Collections" defaultOpen summary={resource.collections.length || undefined}>
+        <CollectionsField resource={resource} onRemove={onRemoveFromCollection} />
+      </Fold>
 
       {component && (
-        <InspectorRow
-          title="Review"
-          summary={<ReviewSummary c={component} />}
-          open={reviewOpen}
-          onOpenChange={setReviewOpen}
-          rowRef={reviewRef}
-        >
+        <Fold id="details-review" title="Review" summary={<ReviewSummary c={component} />}>
           <ComponentReview c={component} />
-        </InspectorRow>
+        </Fold>
       )}
       {component && (
-        <InspectorRow title="Used in" summary={usedInSummary(component)}>
+        <Fold title="Used in" summary={usedInSummary(component)}>
           <ComponentUsedIn c={component} />
-        </InspectorRow>
+        </Fold>
       )}
 
       {draft.type === "source" && <SourceInfo id={resource.id} searchUrl={draft.meta.searchUrl} />}
 
-      {warning && (
-        <div role="note" className="flex items-center gap-2 rounded-[14px] bg-surface py-1.5 pr-1.5 pl-4 text-[13px]">
-          <AlertTriangle className="size-3.5 shrink-0 text-warning" aria-hidden />
-          <span className="min-w-0 flex-1 text-ink-secondary">{warning}</span>
-          <Button
-            variant="ghost"
-            size="xs"
-            className="shrink-0 text-accent-text max-sm:h-11"
-            onClick={() => reveal(component ? "review" : "tech")}
-          >
-            Details
-          </Button>
-        </div>
-      )}
-
-      {component && <PreviewCheckRow c={component} />}
-
-      <InspectorRow
-        title="Technical details"
-        summary={`${def.label}${resource.assets.length ? ` · ${resource.assets.length} ${resource.assets.length === 1 ? "file" : "files"}` : ""}`}
-        open={techOpen}
-        onOpenChange={setTechOpen}
-        rowRef={techRef}
+      <Fold
+        title="Links"
+        summary={links.length ? `${links.length}${suggested ? `, ${suggested} suggested` : ""}` : "none"}
       >
-        <dl className="grid grid-cols-[84px_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-xs text-ink-subtle">
+        <ResourceLinks resourceId={resource.id} bare />
+      </Fold>
+
+      <Fold
+        id="details-technical"
+        title="Technical details"
+        summary={
+          resource.assets.length
+            ? `${resource.assets.length} ${resource.assets.length === 1 ? "file" : "files"}`
+            : undefined
+        }
+      >
+        <dl className="grid grid-cols-[84px_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-[13px] text-ink-muted">
           <dt>Type</dt>
           <dd>
-            <TypeSelect value={draft.type} onChange={(type) => change({ type })} className={NESTED_FIELD} />
+            <TypeSelect value={draft.type} onChange={(type) => change({ type })} />
           </dd>
           <dt>Added</dt>
-          <dd className="font-mono text-ink-muted">
+          <dd className="font-mono text-ink-secondary">
             <time dateTime={resource.createdAt}>{when(resource.createdAt)}</time>
           </dd>
           <dt>Edited</dt>
-          <dd className="font-mono text-ink-muted">
+          <dd className="font-mono text-ink-secondary">
             <time dateTime={resource.updatedAt}>{when(resource.updatedAt)}</time>
           </dd>
           {resource.assets.length > 0 && (
             <>
               <dt>Files</dt>
-              <dd className="font-mono text-ink-muted">{resource.assets.length}</dd>
+              <dd className="font-mono text-ink-secondary">{resource.assets.length}</dd>
             </>
           )}
           {component && (
             <>
               <dt>Code files</dt>
-              <dd className="font-mono text-ink-muted">{component.files.length}</dd>
+              <dd className="font-mono text-ink-secondary">{component.files.length}</dd>
               <dt>21st id</dt>
-              <dd className="font-mono text-ink-muted">{component.providerId}</dd>
+              <dd className="font-mono text-ink-secondary">{component.providerId}</dd>
               <dt>Fetched</dt>
-              <dd className="font-mono text-ink-muted">{component.fetchedAt.slice(0, 10)}</dd>
+              <dd className="font-mono text-ink-secondary">{component.fetchedAt.slice(0, 10)}</dd>
             </>
           )}
           {design && <MyDesignTechnical d={design} />}
           {draft.type === "skill" && (
             <>
               <dt>Folder</dt>
-              <dd className="min-w-0 font-mono break-all text-ink-muted">
+              <dd className="min-w-0 font-mono break-all text-ink-secondary">
                 {skillDir ?? "Not on disk yet"}
-                {skillStatus?.isSymlink && <span className="font-sans text-ink-subtle"> · symlink</span>}
+                {skillStatus?.isSymlink && <span className="font-sans text-ink-muted"> · symlink</span>}
               </dd>
             </>
           )}
           {typeof draft.meta.capturedUrl === "string" && (
             <>
               <dt>Captured from</dt>
-              <dd className="min-w-0 font-mono break-all text-ink-muted">{draft.meta.capturedUrl}</dd>
+              <dd className="min-w-0 font-mono break-all text-ink-secondary">{draft.meta.capturedUrl}</dd>
             </>
           )}
           <dt>Id</dt>
-          <dd className="min-w-0 font-mono break-all text-ink-muted">{resource.id}</dd>
+          <dd className="min-w-0 font-mono break-all text-ink-secondary">{resource.id}</dd>
         </dl>
         {design && <MyDesignScan d={design} />}
-      </InspectorRow>
-    </aside>
+      </Fold>
+    </section>
   );
 }
 
@@ -1359,9 +1397,17 @@ export function ResourceDetail({ id }: { id: string }) {
   const { data, isLoading, error } = useResource(id);
   if (isLoading) {
     return (
-      <div className="space-y-4 p-6">
-        <Skeleton className="h-6 w-64" />
-        <Skeleton className="aspect-[16/9] w-full max-w-4xl rounded-xl" />
+      <div
+        role="status"
+        aria-label="Loading"
+        className="grid gap-x-10 gap-y-5 px-4 pt-3 md:px-5 lg:grid-cols-[minmax(240px,1fr)_minmax(0,3fr)] lg:px-7"
+      >
+        <div>
+          <Skeleton className="h-9 w-24 rounded-full" />
+          <Skeleton className="mt-3 h-10 w-3/4 rounded-lg" />
+          <Skeleton className="mt-4 h-9 w-56 rounded-full" />
+        </div>
+        <Skeleton className="aspect-[4/5] w-full rounded-2xl lg:aspect-auto lg:h-[max(440px,calc(100dvh-150px))]" />
       </div>
     );
   }
@@ -1401,14 +1447,14 @@ function TrashBanner({ id, deletedAt }: { id: string; deletedAt: string }) {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-2 rounded-full bg-surface px-4 py-2 text-xs text-ink-muted"
+      className="edge-light flex flex-wrap items-center gap-2 rounded-2xl plate px-4 py-2 text-[13px] text-ink-secondary"
     >
-      <Trash2 className="size-3.5 shrink-0 text-ink-subtle" aria-hidden />
+      <Trash2 className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
       <span className="min-w-0 flex-1">In the trash. It is deleted for good on {until} unless you restore it.</span>
       <Button
         size="xs"
         variant="secondary"
-        className="bg-surface-raised max-sm:h-11"
+        className="max-sm:h-11"
         disabled={bulk.isPending}
         onClick={() => restoreFromTrash(bulk, id)}
       >
@@ -1423,13 +1469,13 @@ function ReviewBanner({ id }: { id: string }) {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-2 rounded-full bg-surface px-4 py-2 text-xs text-ink-muted"
+      className="edge-light flex flex-wrap items-center gap-2 rounded-2xl plate px-4 py-2 text-[13px] text-ink-secondary"
     >
       <span className="min-w-0 flex-1">In the Inbox: saved quickly, waiting for a title, facets or a collection.</span>
       <Button
         size="xs"
         variant="secondary"
-        className="bg-surface-raised"
+        className="max-sm:h-11"
         onClick={() => bulk.mutate({ action: "reviewed", ids: [id] })}
       >
         Mark reviewed
@@ -1475,7 +1521,7 @@ function SectionInfo({ section }: { section: Record<string, unknown> }) {
         )}
         {section.truncated === true && <p className="text-ink-muted">Taller than PIVOT stitches; the bottom is cut.</p>}
         {typeof section.selector === "string" && (
-          <p className="font-mono break-all text-ink-subtle" title="A hint for finding it again; pages change">
+          <p className="font-mono break-all text-ink-muted" title="A hint for finding it again; pages change">
             {section.selector}
           </p>
         )}

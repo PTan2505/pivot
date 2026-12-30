@@ -627,6 +627,8 @@ export interface ResourceDTO {
   tags: TagDTO[];
   /** The server's full-page screenshot, if any: reference cards scroll through it on hover. */
   fullShot: { id: string; width: number | null; height: number | null } | null;
+  /** In lists: the collections it is in, so a list can count and filter by them. */
+  collectionIds?: string[];
 }
 
 export interface ResourceDetailDTO extends ResourceDTO {
@@ -941,6 +943,10 @@ export interface DesignSessionDTO {
   approvalResetAt: string | null;
   /** The skill stack the user chose for this session, or null (the project's or the default applies). */
   stack?: SessionStackDTO | null;
+  /** In lists: the latest round, how many versions it has, and the version to picture (the approved one, or its first). */
+  latest?: { round: number; versions: number; coverId: string } | null;
+  /** In lists: a round is up and it is the owner's turn (still exploring, no feedback on its way to the agent). */
+  waiting?: boolean;
   createdAt: string;
   updatedAt: string;
 }

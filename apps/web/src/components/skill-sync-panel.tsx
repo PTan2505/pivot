@@ -1,11 +1,12 @@
 "use client";
 
-import { FolderSync, Loader2 } from "lucide-react";
+import { FolderSync } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { SkillStatusDTO } from "@pivot/core/types";
+import { Working } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { api, useInvalidate, useSettings, useSkillStatuses } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -22,10 +23,10 @@ export const SKILL_STATE_LABEL: Record<SkillStatusDTO["state"], string> = {
 export const SKILL_STATE_TONE: Record<SkillStatusDTO["state"], string> = {
   synced: "text-muted-foreground",
   "app-changed": "text-warning",
-  "disk-changed": "text-accent-text",
+  "disk-changed": "text-ink",
   conflict: "text-danger",
   missing: "text-muted-foreground",
-  untracked: "text-accent-text",
+  untracked: "text-ink",
 };
 
 let autoSynced = false;
@@ -63,7 +64,7 @@ export function SkillSyncPanel() {
   const attention = statuses.filter((s) => s.state !== "synced" && s.state !== "untracked");
 
   return (
-    <div className="rounded-[14px] bg-surface p-4">
+    <div className="edge-light rounded-2xl plate p-4">
       <div className="flex items-center gap-3">
         <FolderSync className="size-4 text-muted-foreground" aria-hidden />
         <div className="min-w-0 flex-1 text-xs">
@@ -79,7 +80,7 @@ export function SkillSyncPanel() {
           onClick={() => sync.mutate({ auto: false })}
           disabled={sync.isPending}
         >
-          {sync.isPending ? <Loader2 className="animate-spin" /> : <FolderSync />}
+          {sync.isPending ? <Working /> : <FolderSync />}
           Sync from disk
         </Button>
       </div>

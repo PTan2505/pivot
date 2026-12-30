@@ -166,7 +166,7 @@ function Stage({ c, id, title, onShowCode }: { c: ComponentMeta; id: string; tit
     return (
       <div>
         <RecordingStage recording={recording} title={title} extra={showLive} />
-        <p className="mt-2 text-xs text-ink-subtle">PIVOT’s recording, made on GitHub Actions with no network.</p>
+        <p className="mt-2 text-xs text-ink-muted">PIVOT’s recording, made on GitHub Actions with no network.</p>
         {notes}
       </div>
     );
@@ -197,13 +197,13 @@ function Stage({ c, id, title, onShowCode }: { c: ComponentMeta; id: string; tit
             )
           }
         />
-        <p className="mt-2 text-xs text-ink-subtle">
+        <p className="mt-2 text-xs text-ink-muted">
           PIVOT’s live preview, running on its own origin with no network.
           {live.builtFrom && live.builtFrom !== c.codeSha256 && " Built from earlier code."}
         </p>
         {notes}
         {live.recordError && !recording && (
-          <p className="mt-1 line-clamp-2 text-xs text-ink-subtle" title={live.recordError}>
+          <p className="mt-1 line-clamp-2 text-xs text-ink-muted" title={live.recordError}>
             No recording this time: {live.recordError}
           </p>
         )}
@@ -220,7 +220,7 @@ function Stage({ c, id, title, onShowCode }: { c: ComponentMeta; id: string; tit
         extra={showLive ?? (canBuild && <BuildButton build={build} />)}
       />
       {has21st && (
-        <p className="mt-2 text-xs text-ink-subtle">
+        <p className="mt-2 text-xs text-ink-muted">
           Preview from 21st.dev, shown by its link.
           {!live && " Build preview makes PIVOT’s own live one."}
         </p>
@@ -246,14 +246,14 @@ function RecordingStage({
   const [phone, setPhone] = useState(false);
   const reduced = useReducedMotion();
   return (
-    <div className="relative rounded-[14px] bg-surface p-3">
+    <div className="relative">
       {phone ? (
         <div
           key="phone"
           tabIndex={0}
           role="region"
           aria-label="Phone screenshot, scrolls"
-          className={cn("overflow-y-auto overscroll-contain rounded-[10px] bg-canvas", STAGE)}
+          className={cn("pic-edge overflow-y-auto overscroll-contain rounded-2xl bg-surface", STAGE)}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- PIVOT's own screenshot, served by its asset route */}
           <img
@@ -267,7 +267,7 @@ function RecordingStage({
           key="video"
           src={assetUrl(recording.video)}
           poster={assetUrl(recording.desktop)}
-          className={cn("block rounded-[10px] bg-canvas object-contain", STAGE)}
+          className={cn("pic-edge block rounded-2xl bg-surface object-contain", STAGE)}
           controls
           muted
           playsInline
@@ -380,13 +380,13 @@ function ImageStage({
     );
   }
   return (
-    <div className="relative rounded-[14px] bg-surface p-3">
+    <div className="relative">
       {video && c.videoUrl ? (
         <video
           key="video"
           src={c.videoUrl}
           poster={c.previewImageUrl}
-          className={cn("block rounded-[10px] bg-canvas object-contain", STAGE)}
+          className={cn("pic-edge block rounded-2xl bg-surface object-contain", STAGE)}
           controls
           muted
           playsInline
@@ -395,9 +395,9 @@ function ImageStage({
           aria-label={`Preview video of ${title}`}
         />
       ) : failed || !c.previewImageUrl ? (
-        <div className={cn("grid place-items-center rounded-[10px] bg-canvas p-6 text-center", STAGE_H)}>
+        <div className={cn("edge-light grid place-items-center rounded-2xl plate p-6 text-center", STAGE_H)}>
           <p className="text-sm text-ink-muted">
-            <ImageOff className="mx-auto mb-2 size-5 text-ink-subtle" aria-hidden />
+            <ImageOff className="mx-auto mb-2 size-5 text-ink-muted" aria-hidden />
             {failed ? "The preview image couldn’t load." : "No preview image saved."} The video may still play.
           </p>
         </div>
@@ -408,7 +408,7 @@ function ImageStage({
           alt={`Preview of ${title}`}
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
-          className={cn("block rounded-[10px] bg-canvas object-contain", STAGE)}
+          className={cn("pic-edge block rounded-2xl bg-surface object-contain", STAGE)}
         />
       )}
       <StageTools>
@@ -441,9 +441,7 @@ function InstallCommand({ command, codeRef }: { command: string; codeRef: React.
         {command.split("$API_KEY_21ST").map((p, i, all) => (
           <Fragment key={i}>
             {p}
-            {i < all.length - 1 && (
-              <span className="rounded-[6px] bg-surface px-1.5 py-px text-ink">$API_KEY_21ST</span>
-            )}
+            {i < all.length - 1 && <span className="rounded-sm bg-surface px-1.5 py-px text-ink">$API_KEY_21ST</span>}
           </Fragment>
         ))}
       </code>
@@ -460,7 +458,7 @@ function InstallCommand({ command, codeRef }: { command: string; codeRef: React.
       <span
         aria-hidden
         title={`${m[0]}: the copied command carries this placeholder`}
-        className="mx-0.5 rounded-[6px] bg-surface px-1.5 py-px text-ink select-none"
+        className="mx-0.5 rounded-sm bg-surface px-1.5 py-px text-ink select-none"
       >
         ?api_key=…
       </span>
@@ -481,13 +479,13 @@ function InstallPanel({ c }: { c: ComponentMeta }) {
     window.getSelection()?.addRange(r);
   };
   return (
-    <section aria-labelledby={headingId} className="space-y-3 rounded-[14px] bg-surface p-4">
+    <section aria-labelledby={headingId} className="edge-light space-y-3 rounded-2xl plate p-4">
       <h2 id={headingId} className="sr-only">
         Install
       </h2>
       {c.installCommand ? (
         <>
-          <div className="flex items-start gap-2 rounded-[10px] bg-surface-raised py-2 pr-2 pl-3">
+          <div className="flex items-start gap-2 rounded-md bg-surface-raised py-2 pr-2 pl-3">
             <InstallCommand command={c.installCommand} codeRef={cmdRef} />
             <CopyButton
               text={c.installCommand}
@@ -496,9 +494,9 @@ function InstallPanel({ c }: { c: ComponentMeta }) {
               selectOnFail={() => select(cmdRef)}
             />
           </div>
-          <p className="text-xs text-ink-subtle">
+          <p className="text-xs text-ink-muted">
             The copied command holds{" "}
-            <span className="rounded-[6px] bg-surface-raised px-1.5 font-mono text-ink">$API_KEY_21ST</span>: replace it
+            <span className="rounded-sm bg-surface-raised px-1.5 font-mono text-ink">$API_KEY_21ST</span>: replace it
             with your 21st API key, or skip the install and copy the files: PIVOT holds them, so no 21st retrieval is
             spent.
           </p>
@@ -522,7 +520,7 @@ function InstallPanel({ c }: { c: ComponentMeta }) {
         </ul>
       )}
       {c.prompt && (
-        <div className="space-y-2 rounded-[10px] bg-surface-raised py-2 pr-2 pl-3">
+        <div className="space-y-2 rounded-md bg-surface-raised py-2 pr-2 pl-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-medium text-ink-secondary">21st’s prompt</h3>
             <CopyButton
@@ -536,7 +534,7 @@ function InstallPanel({ c }: { c: ComponentMeta }) {
             ref={promptRef}
             tabIndex={0}
             aria-label="21st’s integration prompt"
-            className="max-h-80 overflow-auto rounded-[6px] font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap text-ink-secondary focus-visible:outline-2 focus-visible:outline-accent-text"
+            className="max-h-80 overflow-auto rounded-sm font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap text-ink-secondary focus-visible:outline-2 focus-visible:outline-accent-text"
           >
             {c.prompt}
           </pre>
@@ -550,7 +548,7 @@ function RejectedBanner({ c }: { c: ComponentMeta }) {
   const r = c.review!;
   const n = c.scan?.flags?.length ?? 0;
   return (
-    <div role="note" className="flex gap-3 rounded-[14px] bg-surface p-4 text-danger">
+    <div role="note" className="edge-light flex gap-3 rounded-2xl plate p-4 text-danger">
       <XCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
       <p className="text-sm text-ink-secondary">
         <span className="block font-medium text-danger">Rejected on {date(r.reviewedAt)}: don’t build it</span>
@@ -591,7 +589,7 @@ export function ComponentMain({ c, id, title }: { c: ComponentMeta; id: string; 
           <TabsContent value="preview" tabIndex={-1} className={PANEL_CLASS}>
             <Stage c={c} id={id} title={title} onShowCode={() => view.go({ tab: "code" })} />
           </TabsContent>
-          <TabsContent value="code" tabIndex={-1} className={cn("rounded-[14px] bg-surface p-4", PANEL_CLASS)}>
+          <TabsContent value="code" tabIndex={-1} className={cn("edge-light rounded-2xl plate p-4", PANEL_CLASS)}>
             <CodeView
               files={view.files}
               file={view.file}
@@ -638,7 +636,7 @@ function ReviewNotes({ children, long }: { children: React.ReactNode; long: bool
         <Button
           variant="ghost"
           size="xs"
-          className="-ml-2.5 text-accent-text"
+          className="-ml-2.5 text-ink"
           aria-expanded={all}
           aria-controls={id}
           onClick={() => setAll((a) => !a)}
@@ -660,7 +658,7 @@ export function ComponentReview({ c }: { c: ComponentMeta }) {
   const notesLong = !!r && r.codeSha256 === c.codeSha256 && `${r.notes} ${r.userWords ?? ""}`.length > 220;
   return (
     <>
-      <div className={cn("flex gap-2.5 rounded-[10px] bg-surface-raised p-3", TONE_TEXT[s.tone])}>
+      <div className={cn("flex gap-2.5 rounded-md bg-surface-raised p-3", TONE_TEXT[s.tone])}>
         <s.icon className="mt-0.5 size-4 shrink-0" aria-hidden />
         <div className="min-w-0 text-sm text-ink-secondary">
           <span className={cn("block font-medium", TONE_TEXT[s.tone])}>{s.label}</span>
@@ -687,23 +685,20 @@ export function ComponentReview({ c }: { c: ComponentMeta }) {
           )}
         </div>
       </div>
-      <h3 className="pt-1 text-xs text-ink-subtle">
+      <h3 className="pt-1 text-xs text-ink-muted">
         PIVOT’s scan · {flags.length ? `${flags.length} ${flags.length === 1 ? "flag" : "flags"}` : "found nothing"}
       </h3>
       {flags.length > 0 && (
         <ul className="space-y-1.5">
           {flags.slice(0, 50).map((f, i) => (
-            <li
-              key={i}
-              className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5 rounded-[10px] bg-surface-raised p-2.5"
-            >
+            <li key={i} className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5 rounded-md bg-surface-raised p-2.5">
               <span className={cn(CHIP, "h-5 px-2")}>{f.kind}</span>
               <span className="min-w-0 text-[13px] break-words text-ink">{f.what}</span>
               <span className="col-start-2 min-w-0 font-mono text-xs break-all text-ink-muted">
                 {inFiles.has(f.file) && f.line ? (
                   <button
                     type="button"
-                    className="text-accent-text hover:underline"
+                    className="text-link"
                     onClick={() => view.go({ tab: "code", file: f.file, line: f.line })}
                     aria-label={`Open ${f.file} at line ${f.line}`}
                   >
@@ -718,9 +713,9 @@ export function ComponentReview({ c }: { c: ComponentMeta }) {
           ))}
         </ul>
       )}
-      {flags.length > 50 && <p className="text-xs text-ink-subtle">…and {flags.length - 50} more.</p>}
+      {flags.length > 50 && <p className="text-xs text-ink-muted">…and {flags.length - 50} more.</p>}
       {c.scan?.hosts?.length > 0 && (
-        <p className="text-xs text-ink-subtle">
+        <p className="text-xs text-ink-muted">
           Hosts named in the code: <span className="break-all text-ink-muted">{c.scan.hosts.join(", ")}</span>
         </p>
       )}
@@ -757,16 +752,16 @@ export function ComponentUsedIn({ c }: { c: ComponentMeta }) {
   ) : (
     <ul className="space-y-1.5">
       {list.map((o, i) => (
-        <li key={i} className="rounded-[10px] bg-surface-raised p-2.5 text-sm text-ink-secondary">
+        <li key={i} className="rounded-md bg-surface-raised p-2.5 text-sm text-ink-secondary">
           {o.sessionId ? (
-            <Link href={`/design/${o.sessionId}`} className="text-accent-text hover:underline">
+            <Link href={`/design/${o.sessionId}`} className="text-link">
               {titles.get(o.sessionId) ?? "Design session"}
             </Link>
           ) : (
             <span className="text-ink">{o.project}</span>
           )}
           {o.candidateN && <> · picked as #{o.candidateN}</>}
-          <span className="block text-xs text-ink-subtle">
+          <span className="block text-xs text-ink-muted">
             {o.status === "built" ? `Built${o.project ? ` in ${o.project}` : ""}` : "Fetched, not built"} ·{" "}
             {date(o.savedAt)}
           </span>
@@ -805,22 +800,22 @@ export function ComponentFacts({ c }: { c: ComponentMeta }) {
   }[c.licence.source];
   return (
     <dl className="grid grid-cols-[72px_1fr] gap-x-3 gap-y-2 text-sm">
-      <dt className="text-ink-subtle">Original</dt>
+      <dt className="text-ink-muted">Original</dt>
       <dd className="min-w-0 break-all">
-        <a href={c.pageUrl} target="_blank" rel="noopener noreferrer" className="text-accent-text hover:underline">
+        <a href={c.pageUrl} target="_blank" rel="noopener noreferrer" className="text-link">
           {c.pageUrl.replace(/^https:\/\/(www\.)?/, "")}
           <span className="sr-only"> (opens in a new tab)</span>
         </a>
       </dd>
-      <dt className="text-ink-subtle">Author</dt>
+      <dt className="text-ink-muted">Author</dt>
       <dd className="min-w-0 text-ink-secondary">
         {c.author.name && `${c.author.name} `}
         <span className="font-mono">@{c.author.username}</span>
       </dd>
-      <dt className="text-ink-subtle">Licence</dt>
+      <dt className="text-ink-muted">Licence</dt>
       <dd className="min-w-0 text-ink-secondary">
         {licence ?? <span className="text-warning">Unknown: check before you ship it</span>}
-        {licence && read && <span className="text-ink-subtle"> · {read}</span>}
+        {licence && read && <span className="text-ink-muted"> · {read}</span>}
       </dd>
     </dl>
   );
@@ -855,14 +850,14 @@ export function PreviewCheckRow({ c }: { c: ComponentMeta }) {
   const n = signalCount(f.signals) || f.reasons.length;
   return (
     <Dialog>
-      <div role="note" className="flex items-center gap-2 rounded-[14px] bg-surface py-1.5 pr-1.5 pl-4 text-[13px]">
+      <div role="note" className="flex items-center gap-2 border-t border-divider py-2 text-[14px]">
         <AlertTriangle className="size-3.5 shrink-0 text-warning" aria-hidden />
         <span id={id} className="min-w-0 flex-1 text-ink-secondary">
           <span className="block">May differ from 21st’s preview</span>
           {n > 0 && <span className="block text-ink-muted">{plural(n, "signal")}</span>}
         </span>
         <DialogTrigger asChild>
-          <Button variant="ghost" size="xs" className="shrink-0 text-accent-text max-sm:h-11" aria-describedby={id}>
+          <Button variant="ghost" size="xs" className="shrink-0 max-sm:h-11" aria-describedby={id}>
             Compare
           </Button>
         </DialogTrigger>
@@ -872,7 +867,7 @@ export function PreviewCheckRow({ c }: { c: ComponentMeta }) {
   );
 }
 
-const SLOT = "w-full rounded-[10px] bg-surface-raised";
+const SLOT = "w-full rounded-md bg-surface-raised";
 
 /** One of the two pictures, with its caption above; a missing or broken picture keeps its slot and says why. */
 function CheckPicture({
@@ -918,7 +913,7 @@ function CheckPicture({
 }
 
 const Name = ({ children }: { children: React.ReactNode }) => (
-  <code className="inline-block max-w-full rounded-[6px] bg-surface px-1.5 py-px align-baseline font-mono text-xs break-all text-ink">
+  <code className="inline-block max-w-full rounded-sm bg-surface px-1.5 py-px align-baseline font-mono text-xs break-all text-ink">
     {children}
   </code>
 );
@@ -1005,7 +1000,7 @@ function PreviewCheckDialog({ f }: { f: Fidelity }) {
       className="max-h-[calc(100dvh-3rem)] content-start gap-0 overflow-y-auto max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-full max-sm:rounded-none sm:max-w-[min(1120px,calc(100%-3rem))]"
     >
       <div className="mb-4 flex items-start justify-between gap-3 max-sm:sticky max-sm:top-0 max-sm:z-10 max-sm:-mx-5 max-sm:-mt-5 max-sm:bg-surface-raised max-sm:px-5 max-sm:pt-5 max-sm:pb-3">
-        <DialogTitle className="text-[22px] leading-tight tracking-[-0.02em]">Compare with 21st’s preview</DialogTitle>
+        <DialogTitle className="text-[20px] leading-7 tracking-[-0.02em]">Compare with 21st’s preview</DialogTitle>
         <DialogClose asChild>
           <Button variant="ghost" size="icon-sm" className="-mt-1 -mr-1 shrink-0 max-sm:size-11" aria-label="Close">
             <X />
@@ -1040,14 +1035,14 @@ function PreviewCheckDialog({ f }: { f: Fidelity }) {
         {checkItems(f).map(({ icon: Icon, text }, i) => (
           <li
             key={i}
-            className="flex items-start gap-2.5 rounded-[10px] bg-surface-raised px-3 py-2 text-[13px] text-ink-secondary"
+            className="flex items-start gap-2.5 rounded-md bg-surface-raised px-3 py-2 text-[13px] text-ink-secondary"
           >
             <Icon className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
             <span className="min-w-0 [overflow-wrap:anywhere]">{text}</span>
           </li>
         ))}
       </ul>
-      {foot && <p className="mt-2.5 text-xs text-ink-subtle">{foot}</p>}
+      {foot && <p className="mt-2.5 text-xs text-ink-muted">{foot}</p>}
     </DialogContent>
   );
 }

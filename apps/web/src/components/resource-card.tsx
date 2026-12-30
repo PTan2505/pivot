@@ -1,15 +1,18 @@
 "use client";
 
-import { Check, Copy, ExternalLink, ImageOff, Loader2, XCircle } from "lucide-react";
+import { Check, Copy, ExternalLink, ImageOff, XCircle } from "lucide-react";
 import Link from "next/link";
-import { useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { useState, type CSSProperties, type MouseEvent } from "react";
+import { toast } from "sonner";
 import { TAG_KIND_LABELS, TYPE_DEFS, type ResourceDTO } from "@pivot/core/types";
-import { componentMeta, ReviewChip } from "@/components/component-detail";
+import { PivotMark } from "@/components/brand";
+import { componentMeta } from "@/components/component-detail";
 import { KIND_LABEL, myDesignMeta } from "@/components/my-design-detail";
+import { rememberPicture } from "@/components/picture-motion";
 import { TypeIcon } from "@/components/type-icon";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useCopyResource } from "@/hooks/use-copy-resource";
-import { assetUrl, faviconUrl } from "@/lib/api";
+import { api, assetUrl, faviconUrl, useInvalidate } from "@/lib/api";
 import { openableUrl } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +24,20 @@ export function hostOf(url: string | null) {
     return url;
   }
 }
+
+/** The wall big pictures sit on (design sessions): three equal ones a row on a computer, two on a tablet, one on a phone. */
+export const WALL = "grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3";
+
+/** The wall saved items sit on: more columns as the window grows, so a card stays about 290 to 400px wide. */
+export const CARDS =
+  "grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[105rem]:grid-cols-5 min-[135rem]:grid-cols-6";
+
+/** A card: a metal tile that holds the picture and its caption. */
+export const TILE = "plate edge-light flex min-w-0 flex-col gap-2.5 rounded-[18px] p-2 pb-2.5";
+
+/** The picture in a card, 8:5, showing the top of the page. */
+export const FRAME =
+  "relative block aspect-[8/5] w-full max-w-full overflow-hidden rounded-[11px] bg-canvas transition-[filter] duration-(--t-fast) group-hover:brightness-108";
 
 function stop(e: MouseEvent) {
   e.preventDefault();
@@ -60,10 +77,10 @@ export function SelectBox({
         onToggle(e);
       }}
       className={cn(
-        "absolute top-3 left-3 grid size-6 place-items-center rounded-full border-2 transition-opacity duration-150",
+        "absolute top-2 left-2 z-10 grid size-7 place-items-center rounded-full transition-opacity duration-(--t-fast) [@media(pointer:coarse)]:size-9",
         selected
-          ? "border-inverse bg-inverse text-on-inverse opacity-100"
-          : "border-ink-muted bg-surface-raised text-ink group-hover:opacity-100 focus-visible:opacity-100",
+          ? "bg-inverse text-on-inverse opacity-100"
+          : "bg-canvas text-ink inset-ring-2 inset-ring-edge group-hover:opacity-100 focus-visible:opacity-100",
         !selected && (visible ? "opacity-100" : "opacity-0"),
       )}
     >
@@ -72,17 +89,20 @@ export function SelectBox({
   );
 }
 
-function CardActions({ resource, glass, className }: { resource: ResourceDTO; glass?: boolean; className?: string }) {
+function CardActions({ resource, small, className }: { resource: ResourceDTO; small?: boolean; className?: string }) {
   const copy = useCopyResource();
   const def = TYPE_DEFS[resource.type];
   const href = openableUrl(resource.sourceUrl);
-  const pill = glass
-    ? "grid size-7 place-items-center rounded-full bg-ink/10 text-ink transition-colors hover:bg-ink/16"
-    : "grid size-8 place-items-center rounded-full bg-surface-raised text-ink-secondary transition-colors hover:text-ink";
+  const pill = cn(
+    "grid place-items-center rounded-full transition-colors duration-(--t-fast)",
+    small
+      ? "hover:bg-selected-raised size-7 bg-selected text-ink"
+      : "size-8 text-ink-secondary hover:bg-selected hover:text-ink",
+  );
   return (
     <div
       className={cn(
-        "flex gap-1.5 opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100",
+        "flex gap-1.5 opacity-0 transition-opacity duration-(--t-fast) group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:hidden",
         className,
       )}
     >
@@ -127,6 +147,38 @@ function CardActions({ resource, glass, className }: { resource: ResourceDTO; gl
 /** A component's preview image on 21st.dev, shown by its link (PIVOT never copies 21st's media). */
 const componentPreview = (r: ResourceDTO) =>
   r.type === "component" && !r.coverAssetId ? (componentMeta(r.meta)?.previewImageUrl ?? null) : null;
+
+/** A capture at work: the mark turns while PIVOT takes the pictures. It reports a state, never a made-up percentage. */
+function Capturing({ resource }: { resource: ResourceDTO }) {
+  const invalidate = useInvalidate();
+  const [stopping, setStopping] = useState(false);
+  const cancel = async (e: MouseEvent) => {
+    stop(e);
+    setStopping(true);
+    try {
+      await api(`/api/resources/${resource.id}/capture`, { method: "DELETE" });
+      toast.success("Capture cancelled");
+      invalidate(resource.id);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not cancel the capture");
+      setStopping(false);
+    }
+  };
+  return (
+    <div className="flex size-full flex-col items-center justify-center gap-3">
+      <PivotMark busy="turn" className="size-14" />
+      <p className="text-[14px] text-ink-secondary">Taking pictures of the page</p>
+      <button
+        type="button"
+        disabled={stopping}
+        onClick={cancel}
+        className="h-8 rounded-full bg-surface-raised px-3.5 text-[13px] font-medium text-ink transition-colors duration-(--t-fast) hover:bg-selected disabled:text-ink-subtle"
+      >
+        Cancel
+      </button>
+    </div>
+  );
+}
 
 function Cover({ resource }: { resource: ResourceDTO }) {
   const colors = Array.isArray(resource.meta.colors) ? (resource.meta.colors as string[]) : [];
@@ -174,15 +226,9 @@ function Cover({ resource }: { resource: ResourceDTO }) {
       </div>
     );
   }
-  if (resource.captureStatus === "pending") {
-    return (
-      <div className="grid size-full animate-pulse place-items-center text-[14px] text-ink-muted [animation-duration:1.6s]">
-        <span className="flex items-center gap-1.5">
-          <Loader2 className="size-3.5 animate-spin" aria-hidden /> Capturing…
-        </span>
-      </div>
-    );
-  }
+  if (resource.captureStatus === "pending") return <Capturing resource={resource} />;
+  // a source is a site: without a picture its icon and name stand in, so one can be told from the next
+  if (resource.type === "source") return <SiteCover resource={resource} />;
   return (
     <div className="grid size-full place-items-center text-ink-subtle">
       {resource.captureStatus === "failed" ? (
@@ -194,15 +240,31 @@ function Cover({ resource }: { resource: ResourceDTO }) {
   );
 }
 
+function SiteCover({ resource }: { resource: ResourceDTO }) {
+  const [noIcon, setNoIcon] = useState(false);
+  const host = hostOf(resource.sourceUrl);
+  return (
+    <div className="flex size-full flex-col items-center justify-center gap-3 px-6 text-center">
+      {host && !noIcon && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={faviconUrl(host)} alt="" loading="lazy" className="size-8" onError={() => setNoIcon(true)} />
+      )}
+      <span className="line-clamp-2 text-[20px] leading-[1.25] font-medium tracking-[-0.015em] text-ink">
+        {resource.title}
+      </span>
+    </div>
+  );
+}
+
 type FullShot = NonNullable<ResourceDTO["fullShot"]>;
 
 /**
- * A reference's full-page screenshot in the 16:10 frame: it rests on the top of the page and, on hover or
+ * A reference's full-page screenshot in the 8:5 frame: it rests on the top of the page and, on hover or
  * keyboard focus, scrolls to the bottom at a steady pace like a screen recording, then glides back.
  */
 function ScrollShot({ shot }: { shot: FullShot }) {
   const ratio = shot.width && shot.height ? shot.height / shot.width : 0;
-  // The frame is 16:10, so the page is ratio / 0.625 frames tall; travel about one frame per second.
+  // The frame is 8:5, so the page is ratio / 0.625 frames tall; travel about one frame per second.
   const frames = ratio / 0.625 - 1;
   const scrolls = frames > 0.1;
   const seconds = Math.min(30, Math.max(1.5, frames * 1.1));
@@ -227,8 +289,17 @@ interface CardProps {
   selected: boolean;
   selecting: boolean;
   onToggle: (e: MouseEvent) => void;
-  /** Replaces the line under the title. */
+  /** Replaces what stands beside the name (a card) or under it (a row). */
   meta?: string;
+}
+
+/** Beside a card's name: where it is from. */
+function placeOf(r: ResourceDTO) {
+  const c = r.type === "component" ? componentMeta(r.meta) : null;
+  if (c) return `@${c.author.username}`;
+  const d = r.type === "my_design" ? myDesignMeta(r.meta) : null;
+  if (d) return d.source.project || KIND_LABEL[d.kind] || TYPE_DEFS[r.type].label;
+  return (TYPE_DEFS[r.type].visual && hostOf(r.sourceUrl)) || TYPE_DEFS[r.type].label;
 }
 
 function metaLine(r: ResourceDTO) {
@@ -254,13 +325,13 @@ function SiteIcon({ resource }: { resource: ResourceDTO }) {
   return (
     <span
       aria-hidden
-      className="grid size-5 shrink-0 place-items-center overflow-hidden rounded-[6px] bg-surface-raised text-ink-secondary"
+      className="grid size-5 shrink-0 place-items-center overflow-hidden rounded-[6px] bg-selected text-ink-secondary"
     >
       {host && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={faviconUrl(host)} alt="" loading="lazy" className="size-3.5" onError={() => setFailed(true)} />
       ) : host ? (
-        <span className="text-[11px] font-medium">{host[0].toUpperCase()}</span>
+        <span className="text-[12px] leading-none font-medium">{host[0].toUpperCase()}</span>
       ) : (
         <TypeIcon type={resource.type} className="size-3" />
       )}
@@ -268,113 +339,41 @@ function SiteIcon({ resource }: { resource: ResourceDTO }) {
   );
 }
 
-const MAX_CHIPS = 3;
-
-/** Facets and tags with their kind, so "SaaS" reads as a domain; a linked card without any shows its type. */
-function Chips({ resource }: { resource: ResourceDTO }) {
-  const def = TYPE_DEFS[resource.type];
-  const tags = [...resource.tags].sort((a, b) => Number(a.kind === "tag") - Number(b.kind === "tag"));
-  const chip = "inline-flex h-6 items-center gap-1 rounded-full bg-ink/8 px-2.5 text-xs font-medium text-ink";
-  // a component's review leads its chips: icon and word, so a rejected one reads before it is opened
-  const component = resource.type === "component" ? componentMeta(resource.meta) : null;
-  if (component) {
-    const shown = tags.slice(0, MAX_CHIPS - 1);
-    return (
-      <div className="flex flex-wrap gap-1.5">
-        <ReviewChip c={component} />
-        {shown.map((t) => (
-          <span key={t.id} className={chip}>
-            {t.kind !== "tag" && <span className="font-normal text-ink-secondary">{TAG_KIND_LABELS[t.kind]}</span>}
-            {t.name}
-          </span>
-        ))}
-        {tags.length > shown.length && (
-          <span
-            className={chip}
-            title={tags
-              .slice(shown.length)
-              .map((t) => t.name)
-              .join(", ")}
-          >
-            +{tags.length - shown.length}
-          </span>
-        )}
-      </div>
-    );
-  }
-  if (!tags.length) {
-    // a note card already shows its type inside the frame
-    return resource.sourceUrl ? (
-      <div className="flex">
-        <span className={chip}>{def.label}</span>
-      </div>
-    ) : null;
-  }
-  const rest = tags.slice(MAX_CHIPS);
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {tags.slice(0, MAX_CHIPS).map((t) => (
-        <span key={t.id} className={chip}>
-          {t.kind !== "tag" && <span className="font-normal text-ink-secondary">{TAG_KIND_LABELS[t.kind]}</span>}
-          {t.name}
-        </span>
-      ))}
-      {rest.length > 0 && (
-        <span className={chip} title={rest.map((t) => t.name).join(", ")}>
-          +{rest.length}
-        </span>
-      )}
-    </div>
-  );
-}
-
-/** Feeds the pointer to the glass: the art drifts, the highlight and the mint edge follow it. */
-function trackPointer(e: PointerEvent<HTMLElement>) {
-  const el = e.currentTarget;
-  const r = el.getBoundingClientRect();
-  const x = e.clientX - r.left;
-  const y = e.clientY - r.top;
-  el.style.setProperty("--mx", `${x}px`);
-  el.style.setProperty("--my", `${y}px`);
-  el.style.setProperty("--px", (x / r.width - 0.5).toFixed(3));
-  el.style.setProperty("--py", (y / r.height - 0.5).toFixed(3));
-}
-
-function releasePointer(e: PointerEvent<HTMLElement>) {
-  e.currentTarget.style.setProperty("--px", "0");
-  e.currentTarget.style.setProperty("--py", "0");
-}
-
-/** The first facet (or tag) of a card, on a solid chip at the frame's top-right (the select box has the top-left) while hovered or focused. */
+/** A card's first facet (or tag), on the picture's top-right while hovered or focused; Select has the top-left. */
 function HoverChip({ resource }: { resource: ResourceDTO }) {
   const t = [...resource.tags].sort((a, b) => Number(a.kind === "tag") - Number(b.kind === "tag"))[0];
   if (!t) return null;
   return (
-    <span className="pointer-events-none absolute top-2 right-2 inline-flex h-6 items-center gap-1 rounded-full bg-canvas px-2.5 text-xs font-medium text-ink opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+    <span className="pointer-events-none absolute top-2 right-2 inline-flex h-6 max-w-[70%] items-center gap-1 rounded-full bg-canvas px-2.5 text-[12px] font-medium text-ink opacity-0 transition-opacity duration-(--t-fast) group-hover:opacity-100 group-focus-visible:opacity-100">
       {t.kind !== "tag" && <span className="font-normal text-ink-secondary">{TAG_KIND_LABELS[t.kind]}</span>}
-      {t.name}
+      <span className="truncate">{t.name}</span>
     </span>
   );
 }
 
+/**
+ * A saved item on the wall: PIVOT's own card from before Titanium, asked back by the owner on 2026-12-30, now a metal
+ * tile. The picture, then one line: the site's icon, the name and where it is from. Hovering lights the picture and shows
+ * its first facet; Open source and Copy take the place of the site, Select the picture's corner.
+ */
 export function ResourceCard({
   resource,
-  selected,
-  selecting,
+  selected = false,
+  selecting = false,
   onToggle,
   meta,
-  compact,
-}: CardProps & { compact?: boolean }) {
+}: Pick<CardProps, "resource"> & /** without onToggle it only opens */ Partial<CardProps>) {
   const def = TYPE_DEFS[resource.type];
-  const onClick = (e: MouseEvent) => {
-    if (selecting || e.shiftKey || e.metaKey) {
+  const onClick = (e: MouseEvent<HTMLElement>) => {
+    if (onToggle && (selecting || e.shiftKey || e.metaKey)) {
       stop(e);
       onToggle(e);
+      return;
     }
+    rememberPicture(resource.id, e.currentTarget.querySelector("[data-frame]"));
   };
   const isCode = def.content === "code" || def.content === "json";
   const shot = resource.type === "reference" ? resource.fullShot : null;
-  const art = resource.coverAssetId ? assetUrl(resource.coverAssetId, { thumb: true }) : componentPreview(resource);
   const c = resource.type === "component" ? componentMeta(resource.meta) : null;
   const rejected = c?.review?.verdict === "rejected" && c.review.codeSha256 === c.codeSha256;
 
@@ -382,20 +381,16 @@ export function ResourceCard({
     <Link
       href={`/r/${resource.id}`}
       onClick={onClick}
-      onPointerMove={trackPointer}
-      onPointerLeave={releasePointer}
-      style={art ? ({ "--card-art": `url("${art}")` } as CSSProperties) : undefined}
       className={cn(
-        "glass-card group flex min-w-0 flex-col gap-3 p-2 pb-3.5",
-        selected && "outline-2 outline-offset-3 outline-accent-text",
+        TILE,
+        "group transition-[scale] duration-(--t-fast) ease-(--ease-arrive) motion-safe:active:scale-[0.988]",
+        selected && "outline-2 outline-offset-3 outline-ink outline-solid",
       )}
     >
-      {art && <span aria-hidden className="glass-card-art" />}
-      <span aria-hidden className="glass-card-tint" />
       <div
         data-frame
         className={cn(
-          "relative aspect-[16/10] max-w-full overflow-hidden rounded-[11px] bg-canvas",
+          FRAME,
           // the scroll distance is measured against the frame's own height (cqh)
           shot && "[container-type:size]",
         )}
@@ -405,58 +400,38 @@ export function ResourceCard({
         ) : def.visual ? (
           <Cover resource={resource} />
         ) : (
-          <div className="flex size-full flex-col justify-between gap-3 p-6">
+          <div className="flex size-full flex-col justify-between gap-3 p-4">
             {isCode ? (
-              <pre className="line-clamp-6 overflow-hidden font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-muted">
+              <pre className="line-clamp-5 overflow-hidden font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-muted">
                 {resource.content.slice(0, 400) || "Empty"}
               </pre>
             ) : (
-              <p className="line-clamp-3 text-[22px] leading-[1.2] font-medium tracking-[-0.02em] text-ink">
+              <p className="line-clamp-4 text-[17px] leading-[1.3] font-medium tracking-[-0.01em] text-ink">
                 {excerpt(resource) || <span className="text-ink-subtle">Empty</span>}
               </p>
             )}
-            <span className="self-start rounded-full bg-surface-raised px-3 py-1 text-xs font-medium text-ink-secondary">
-              {def.label}
-            </span>
+            <TypeIcon type={resource.type} className="size-4 text-ink-subtle" />
           </div>
         )}
-        {compact && <HoverChip resource={resource} />}
         {rejected && (
-          <span className="absolute bottom-2.5 left-2.5 inline-flex h-6 items-center gap-1.5 rounded-full bg-canvas px-2.5 text-xs font-medium text-danger">
+          <span className="absolute bottom-2 left-2 inline-flex h-6 items-center gap-1.5 rounded-full bg-canvas px-2.5 text-[12px] font-medium text-danger">
             <XCircle className="size-3.5" aria-hidden /> Rejected
           </span>
         )}
-        <SelectBox selected={selected} onToggle={onToggle} visible={selecting} />
+        {onToggle && <SelectBox selected={selected} onToggle={onToggle} visible={selecting} />}
+        <HoverChip resource={resource} />
       </div>
-      {compact ? (
-        // media first: one caption line (site icon, title, host); the first facet shows on the frame while hovered
-        <div data-caption className="relative flex min-w-0 items-center gap-2 px-1.5">
-          <SiteIcon resource={resource} />
-          <h3 className="min-w-0 flex-1 truncate text-[16px] leading-[1.4] font-medium text-ink" title={resource.title}>
-            {resource.title}
-          </h3>
-          {/* the host gives way to Open source / Copy, which sit over it while the card is hovered or focused */}
-          <span className="shrink-0 text-[14px] leading-[1.4] text-ink-muted transition-opacity duration-150 group-focus-within:opacity-0 group-hover:opacity-0">
-            {meta ?? hostOf(resource.sourceUrl) ?? TYPE_DEFS[resource.type].label}
-          </span>
-          <CardActions resource={resource} glass className="absolute right-1.5" />
-        </div>
-      ) : (
-        <div data-caption className="flex min-w-0 flex-col gap-1.5 px-1.5">
-          <div className="flex min-w-0 items-center gap-2">
-            <SiteIcon resource={resource} />
-            <h3
-              className="min-w-0 flex-1 truncate text-[16px] leading-[1.4] font-medium text-ink"
-              title={resource.title}
-            >
-              {resource.title}
-            </h3>
-            <CardActions resource={resource} glass />
-          </div>
-          <p className="truncate text-[14px] leading-[1.4] text-ink-muted">{meta ?? metaLine(resource)}</p>
-          <Chips resource={resource} />
-        </div>
-      )}
+      <div data-caption className="relative flex h-7 min-w-0 items-center gap-2 px-1.5 text-[14px] leading-5">
+        <SiteIcon resource={resource} />
+        <h3 className="min-w-0 flex-1 truncate font-medium text-ink" title={resource.title}>
+          {resource.title}
+        </h3>
+        {/* where it is from gives way to Open source and Copy while the card is hovered or focused */}
+        <span className="max-w-[42%] min-w-16 shrink-0 truncate text-right text-[13px] text-ink-muted transition-opacity duration-(--t-fast) pointer-fine:group-focus-within:opacity-0 pointer-fine:group-hover:opacity-0">
+          {meta ?? placeOf(resource)}
+        </span>
+        <CardActions resource={resource} small className="absolute right-1" />
+      </div>
     </Link>
   );
 }
@@ -472,11 +447,11 @@ export function ResourceRow({ resource, selected, selecting, onToggle, meta }: C
         }
       }}
       className={cn(
-        "group relative flex h-16 items-center gap-4 rounded-[14px] px-3 transition-colors duration-150 hover:bg-surface focus-visible:bg-surface",
-        selected && "bg-surface outline-2 outline-offset-0 outline-accent-text",
+        "group relative flex min-h-16 items-center gap-4 rounded-2xl px-3 transition-colors duration-(--t-fast) hover:bg-surface focus-visible:bg-surface",
+        selected && "bg-selected hover:bg-selected",
       )}
     >
-      <div data-frame className="relative h-10 w-16 shrink-0 overflow-hidden rounded-[8px] bg-surface">
+      <div data-frame className="pic-edge relative h-10 w-16 shrink-0 overflow-hidden rounded-lg bg-surface-raised">
         {componentPreview(resource) ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -502,37 +477,52 @@ export function ResourceRow({ resource, selected, selecting, onToggle, meta }: C
           </div>
         )}
       </div>
-      <div data-caption className="min-w-0 flex-1">
-        <div className="truncate text-[16px] font-medium text-ink">{resource.title}</div>
-        <div className="truncate text-[14px] text-ink-subtle">{meta ?? metaLine(resource)}</div>
-      </div>
-      <time
+      {/* columns share the room: name, where it is from, its tags, the date */}
+      <div
         data-caption
-        className="hidden w-20 shrink-0 text-right font-mono text-xs text-ink-subtle tabular-nums sm:block"
-        dateTime={resource.updatedAt}
+        className="grid min-w-0 flex-1 items-center gap-x-6 md:grid-cols-[minmax(0,5fr)_minmax(0,3fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_minmax(0,4fr)]"
       >
-        {new Date(resource.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-      </time>
-      <CardActions resource={resource} />
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={selected}
-        aria-label={selected ? "Deselect" : "Select"}
-        onClick={(e) => {
-          stop(e);
-          onToggle(e);
-        }}
-        className={cn(
-          "grid size-6 shrink-0 place-items-center rounded-full border-2 transition-opacity",
-          selected
-            ? "border-inverse bg-inverse text-on-inverse"
-            : "border-ink-subtle opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
-          selecting && "opacity-100",
-        )}
-      >
-        {selected && <Check className="size-3.5" strokeWidth={3} />}
-      </button>
+        <div className="truncate text-[15px] font-medium text-ink">{resource.title}</div>
+        <div className="truncate text-[14px] text-ink-muted">{meta ?? metaLine(resource)}</div>
+        <div className="hidden truncate text-[14px] text-ink-muted lg:block">
+          {resource.tags.map((t) => t.name).join(", ")}
+        </div>
+      </div>
+      {/* the date stands at the row's end; the row's controls take its place while it is hovered or selected */}
+      <div className="grid shrink-0 items-center justify-items-end *:[grid-area:1/1]">
+        <time
+          data-caption
+          className={cn(
+            "hidden text-[13px] text-ink-muted tabular-nums transition-opacity duration-(--t-fast) group-focus-within:opacity-0 group-hover:opacity-0 sm:block",
+            (selected || selecting) && "opacity-0",
+          )}
+          dateTime={resource.updatedAt}
+        >
+          {new Date(resource.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+        </time>
+        <div className="flex items-center gap-3">
+          <CardActions resource={resource} />
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={selected}
+            aria-label={selected ? "Deselect" : "Select"}
+            onClick={(e) => {
+              stop(e);
+              onToggle(e);
+            }}
+            className={cn(
+              "grid size-6 shrink-0 place-items-center rounded-full transition-opacity duration-(--t-fast)",
+              selected
+                ? "bg-inverse text-on-inverse"
+                : "opacity-0 inset-ring-2 inset-ring-edge group-hover:opacity-100 focus-visible:opacity-100",
+              selecting && "opacity-100",
+            )}
+          >
+            {selected && <Check className="size-3.5" strokeWidth={3} />}
+          </button>
+        </div>
+      </div>
     </Link>
   );
 }

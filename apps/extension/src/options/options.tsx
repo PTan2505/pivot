@@ -1,9 +1,9 @@
-import { Check, Loader2, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, DEFAULT_SERVER, getConfig, setConfig } from "../lib/api";
 import { pendingStore } from "../lib/pending-store";
 import { exportPending, importPending, readTransfer, type TransferFile } from "../lib/transfer";
-import { Button, Field, Input, Logo } from "../ui";
+import { Button, Field, Input, Logo, Working } from "../ui";
 
 export function Options() {
   const [serverUrl, setServerUrl] = useState(DEFAULT_SERVER);
@@ -66,7 +66,7 @@ export function Options() {
         </Field>
         <div className="flex items-center gap-3">
           <Button type="submit" disabled={state.kind === "testing"}>
-            {state.kind === "testing" && <Loader2 className="animate-spin" />} Save & test
+            {state.kind === "testing" && <Working className="size-4" />} Save & test
           </Button>
           {state.kind === "ok" && (
             <span role="status" className="flex items-center gap-1.5 text-xs text-success">

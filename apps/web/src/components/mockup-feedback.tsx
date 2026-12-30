@@ -6,7 +6,6 @@ import {
   EyeOff,
   Eye,
   FileText,
-  Loader2,
   MapPin,
   MessageSquarePlus,
   MousePointer2,
@@ -19,10 +18,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { tweakDefault, tweakLine } from "@pivot/core/mockup-tweaks";
 import type { DesignMockupDTO, DesignRoundDTO, DesignSessionDetailDTO } from "@pivot/core/types";
+import { Working } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { api } from "@/lib/api";
+import { api, keys } from "@/lib/api";
 import { changedTweaks, type TweakValues } from "@/components/mockup-tweaks";
 import { hitAt, liveBox, mapDocument, type MapElement } from "@/lib/element-map";
 import { cn } from "@/lib/utils";
@@ -796,7 +796,7 @@ export function PinLayer({
         role="toolbar"
         aria-label="Comment on the page"
         className={cn(
-          "glass-strong pointer-events-auto fixed z-30 flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-full py-1 pr-1 pl-1 text-[13px] text-ink",
+          "overlay-panel pointer-events-auto fixed z-30 flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-full py-1 pr-1 pl-1 text-[13px] text-ink",
           barOnTop ? "top-[76px]" : "top-3",
         )}
         style={{ left: `calc((100vw - ${inset}px) / 2)` }}
@@ -873,7 +873,7 @@ export function PinLayer({
         >
           <Plus /> {active === "pin" ? "Add pin at centre" : "Comment at centre"}
         </Button>
-        <Button size="sm" variant="secondary" className="bg-inverse text-on-inverse hover:bg-inverse/90" onClick={exit}>
+        <Button size="sm" variant="secondary" onClick={exit}>
           Done
         </Button>
       </div>
@@ -882,7 +882,7 @@ export function PinLayer({
       </p>
       {other && (
         <p
-          className="glass-strong pointer-events-auto fixed z-30 w-max -translate-x-1/2 rounded-full px-3 py-1 text-[13px] text-ink-secondary"
+          className="overlay-panel pointer-events-auto fixed z-30 w-max -translate-x-1/2 rounded-full px-3 py-1 text-[13px] text-ink-secondary"
           style={{ left: `calc((100vw - ${inset}px) / 2)`, top: space }}
         >
           This draft&rsquo;s notes were made at {draft.label ?? widthName(draft.width)}: switch back to that width to
@@ -898,7 +898,7 @@ export function PinLayer({
             // the button goes away with the drawer: the focus returns to the page's picker
             requestAnimationFrame(() => picker.current?.focus());
           }}
-          className="glass-strong pointer-events-auto fixed z-30 flex h-10 -translate-x-1/2 items-center gap-2 rounded-full py-1 pr-1 pl-3 text-[13px] text-ink outline-none focus-visible:outline-2 focus-visible:outline-accent-text focus-visible:outline-solid"
+          className="overlay-panel pointer-events-auto fixed z-30 flex h-10 -translate-x-1/2 items-center gap-2 rounded-full py-1 pr-1 pl-3 text-[13px] text-ink outline-none focus-visible:outline-2 focus-visible:outline-accent-text focus-visible:outline-solid"
           style={{ left: `calc((100vw - ${inset}px) / 2)`, top: space + (other ? 36 : 0) }}
         >
           <EyeOff className="size-3.5 text-ink-muted" aria-hidden />
@@ -911,7 +911,7 @@ export function PinLayer({
       {path.length > 0 && (
         <nav
           aria-label="Element path"
-          className="glass-strong pointer-events-auto fixed z-30 flex h-[30px] -translate-x-1/2 items-center justify-end overflow-hidden rounded-full px-1.5 whitespace-nowrap"
+          className="overlay-panel pointer-events-auto fixed z-30 flex h-[30px] -translate-x-1/2 items-center justify-end overflow-hidden rounded-full px-1.5 whitespace-nowrap"
           style={{
             left: `calc((100vw - ${inset}px) / 2)`,
             maxWidth: `calc(100vw - ${inset}px - 32px)`,
@@ -1008,7 +1008,7 @@ export function PinLayer({
               />
               <div
                 aria-hidden
-                className="absolute rounded-[6px] bg-inverse px-[7px] font-mono text-[12px] leading-[18px] font-medium whitespace-nowrap text-on-inverse shadow-[0_0_0_1px_var(--canvas)]"
+                className="absolute rounded-sm bg-inverse px-[7px] font-mono text-[12px] leading-[18px] font-medium whitespace-nowrap text-on-inverse shadow-[0_0_0_1px_var(--canvas)]"
                 style={
                   chipRight !== null ? { right: chipRight, top: chipTop } : { left: chipLeft + chipShift, top: chipTop }
                 }
@@ -1051,7 +1051,7 @@ export function PinLayer({
       )}
       {openPin && (
         <div
-          className="glass-strong pointer-events-auto fixed z-30 origin-top-left rounded-[14px] p-3 text-[13px] text-ink motion-safe:animate-[pop-in_150ms_cubic-bezier(0.23,1,0.32,1)]"
+          className="overlay-panel pointer-events-auto fixed z-30 origin-top-left rounded-2xl p-3 text-[13px] text-ink motion-safe:animate-[pop-in_150ms_cubic-bezier(0.23,1,0.32,1)]"
           style={{ width: popW, ...popAt(openPin) }}
         >
           {crumbs.length > 0 && (
@@ -1095,7 +1095,7 @@ export function PinLayer({
             value={openPin.text}
             onChange={(e) => setText(openPin.n, e.target.value)}
             placeholder={openPin.element ? "What should change on it?" : "What should change here?"}
-            className="w-full resize-none rounded-xl bg-surface px-3 py-2 text-[14px] text-ink outline-none placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-accent-text focus-visible:outline-solid"
+            className="w-full resize-none rounded-lg bg-surface px-3 py-2 text-[14px] text-ink outline-none placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-accent-text focus-visible:outline-solid"
           />
           <div className="mt-2 flex items-center justify-between text-[12px] text-ink-muted">
             <span>Saved in your draft</span>
@@ -1185,6 +1185,8 @@ export function FeedbackSection({
           },
         });
       await qc.invalidateQueries({ queryKey: ["design-session", s.id] });
+      void qc.invalidateQueries({ queryKey: ["design-sessions"] });
+      void qc.invalidateQueries({ queryKey: keys.counts });
       setSent(true);
       onSent();
     } catch (err) {
@@ -1196,13 +1198,13 @@ export function FeedbackSection({
 
   return (
     <section id="stage-feedback-section" aria-labelledby="stage-feedback">
-      <h3 id="stage-feedback" className="mb-2 text-[12px] font-medium tracking-[0.02em] text-ink-muted uppercase">
+      <h3 id="stage-feedback" className="mb-2 text-[13px] font-medium text-ink-muted">
         Feedback
-        {pinMode && <span className="ml-1 font-normal tracking-normal normal-case">· commenting</span>}
+        {pinMode && <span className="ml-1 font-normal">· commenting</span>}
       </h3>
       {exploring && (
         <>
-          <div role="radiogroup" aria-label="Feedback for" className="flex flex-wrap gap-1.5">
+          <div role="radiogroup" aria-label="Feedback for" className="flex w-fit gap-0.5 rounded-full bg-surface p-0.5">
             {(["version", "round"] as const).map((scope) => (
               <button
                 key={scope}
@@ -1212,9 +1214,7 @@ export function FeedbackSection({
                 onClick={() => onChange((d) => ({ ...d, scope }))}
                 className={cn(
                   "flex h-8 items-center rounded-full px-3 text-[13px] font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent-text focus-visible:outline-solid [@media(pointer:coarse)]:h-11",
-                  draft.scope === scope
-                    ? "bg-inverse text-on-inverse"
-                    : "bg-surface text-ink-secondary hover:bg-surface-raised",
+                  draft.scope === scope ? "bg-selected satin text-ink" : "text-ink-muted hover:text-ink",
                 )}
               >
                 {scope === "version" ? `This version (${mockup.n})` : "Whole round"}
@@ -1235,7 +1235,7 @@ export function FeedbackSection({
             }}
             placeholder="What should change?"
             aria-describedby="feedback-help"
-            className="mt-2.5 w-full resize-y rounded-[14px] bg-surface px-3 py-2.5 text-[14px] text-ink outline-none placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-accent-text focus-visible:outline-solid max-sm:text-[16px]"
+            className="mt-2.5 w-full resize-y rounded-2xl bg-surface px-3 py-2.5 text-[14px] text-ink outline-none placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-accent-text focus-visible:outline-solid max-sm:text-[16px]"
           />
           <p id="feedback-help" className="mt-1 text-[12px] text-ink-muted">
             Claude answers with a new round.
@@ -1243,7 +1243,7 @@ export function FeedbackSection({
           {tweaks.length > 0 && (
             <ul aria-label="Tweaks" className="mt-2.5 flex flex-col gap-0.5">
               {tweaks.map(({ tweak: t, value }) => (
-                <li key={t.name} className="flex items-start gap-2.5 rounded-xl bg-surface py-2 pr-1.5 pl-2">
+                <li key={t.name} className="flex items-start gap-2.5 rounded-lg bg-surface py-2 pr-1.5 pl-2">
                   <span className="mt-px rounded-md bg-surface-raised px-1.5 font-mono text-[12px] text-ink-secondary">
                     tweak
                   </span>
@@ -1284,7 +1284,7 @@ export function FeedbackSection({
               {[...pins]
                 .sort((a, b) => a.n - b.n)
                 .map((p) => (
-                  <li key={p.n} className="flex items-start gap-2.5 rounded-xl bg-surface py-2 pr-1.5 pl-1.5">
+                  <li key={p.n} className="flex items-start gap-2.5 rounded-lg bg-surface py-2 pr-1.5 pl-1.5">
                     <span className="grid size-6 shrink-0 place-items-center rounded-full bg-inverse font-mono text-[12px] font-medium text-on-inverse">
                       {p.n}
                     </span>
@@ -1340,12 +1340,8 @@ export function FeedbackSection({
                 <span aria-hidden className="size-2 rounded-full bg-ink-muted" /> Sent · waiting for Claude
               </p>
             ) : (
-              <Button
-                className="h-9 w-full bg-inverse text-on-inverse hover:bg-inverse/90"
-                disabled={!canSend}
-                onClick={send}
-              >
-                {sending ? <Loader2 className="animate-spin" /> : <Send />} Send to Claude
+              <Button variant="secondary" className="h-9 w-full" disabled={!canSend} onClick={send}>
+                {sending ? <Working /> : <Send />} Send to Claude
                 {tweaks.length > 0 && (
                   <span className="font-normal opacity-70">
                     · {tweaks.length} tweak{tweaks.length === 1 ? "" : "s"}
@@ -1373,7 +1369,7 @@ export function FeedbackSection({
           </button>
           <ul id="earlier-feedback" hidden={!earlier} className="mt-1.5 space-y-1.5">
             {past.map((f) => (
-              <li key={f.id} className="rounded-xl bg-surface px-3 py-2 text-[13px]">
+              <li key={f.id} className="rounded-lg bg-surface px-3 py-2 text-[13px]">
                 <span className="text-ink">
                   {f.text ||
                     (f.pins.length
@@ -1390,7 +1386,7 @@ export function FeedbackSection({
                     <button
                       type="button"
                       onClick={() => f.addressedRound && onOpenRound(f.addressedRound)}
-                      className="text-accent-text outline-none hover:underline focus-visible:outline-2 focus-visible:outline-accent-text focus-visible:outline-solid"
+                      className="rounded-sm text-link outline-none focus-visible:outline-2 focus-visible:outline-accent-text focus-visible:outline-solid"
                     >
                       Answered in round {f.addressedRound}
                     </button>
@@ -1417,7 +1413,7 @@ export function DesignSystemBox({
   const change = round?.designSystemChange;
   if (!change) return null;
   return (
-    <div id={id} className="rounded-xl bg-surface-raised px-3 py-2.5 text-[13px]">
+    <div id={id} className="rounded-lg bg-surface-raised px-3 py-2.5 text-[13px]">
       <p className="flex items-center gap-2 font-medium text-ink">
         <FileText className="size-3.5" aria-hidden /> Also updates DESIGN.md
       </p>
@@ -1425,7 +1421,7 @@ export function DesignSystemBox({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-1 font-medium text-accent-text outline-none hover:underline focus-visible:outline-2 focus-visible:outline-accent-text focus-visible:outline-solid"
+        className="mt-1 rounded-sm font-medium text-link outline-none focus-visible:outline-2 focus-visible:outline-accent-text focus-visible:outline-solid"
       >
         View change
       </button>
@@ -1466,7 +1462,7 @@ export function DesignSystemDialog({
         <p className="text-[12px] text-ink-muted">
           {isDiff(change.markdown) ? "As a diff: + added, − removed." : "The new text of the sections it changes."}
         </p>
-        <div className="max-h-[50vh] overflow-auto rounded-xl bg-surface py-2 font-mono text-[13px] leading-relaxed">
+        <div className="max-h-[50vh] overflow-auto rounded-lg bg-surface py-2 font-mono text-[13px] leading-relaxed">
           {change.markdown.split("\n").map((line, i) => {
             const diff = isDiff(change.markdown);
             const add = diff && /^\+(?!\+\+)/.test(line);

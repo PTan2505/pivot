@@ -128,9 +128,9 @@ export function GlobalLayer() {
       <ExportDialog />
       <PromptCopyDialog />
       {dragging && (
-        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm">
-          <div className="flex flex-col items-center gap-2 rounded-[14px] border-2 border-dashed border-accent-text bg-surface px-12 py-10 text-sm">
-            <Upload className="size-6 text-accent-text" aria-hidden />
+        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-canvas/85">
+          <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-edge bg-surface px-12 py-10 text-sm">
+            <Upload className="size-6 text-ink" aria-hidden />
             Drop to add to your library
           </div>
         </div>
