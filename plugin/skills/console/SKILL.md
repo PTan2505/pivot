@@ -7,7 +7,7 @@ description: Design or redesign a console, dashboard, admin panel, back office, 
 
 This skill knows consoles; the workflow is PIVOT's. **New screens:** follow [pivot:design](../design/SKILL.md). **Screens that exist:** follow [pivot:redesign](../redesign/SKILL.md). Read that skill first and keep its order and its gates: references, brief, mockups, the user's approval, build, QA. Skip its parts on other skills, specialists and catalogs. What is below wins where the two differ on a default, never on a gate.
 
-**Read before the brief:** [core.md](../design/craft/core.md), [app.md](../design/craft/app.md), [motion.md](../design/craft/motion.md), [components.md](../design/craft/components.md); [overview.md](../design/craft/overview.md) and [charts.md](../design/craft/charts.md) for a dashboard; [look.md](../design/craft/look.md) and [house.md](../design/craft/house.md) when the project has no design system. They are the `ux`, `motion` and `qa` roles here. One the user or the project names for a role is used there.
+**Read before the brief:** [core.md](../design/craft/core.md), [app.md](../design/craft/app.md), [motion.md](../design/craft/motion.md), [components.md](../design/craft/components.md); [overview.md](../design/craft/overview.md) and [charts.md](../design/craft/charts.md) for a dashboard; [look.md](../design/craft/look.md) and [house.md](../design/craft/house.md) when the project has no design system. They are the `ux` and `motion` roles here; `pivot:audit` is `qa`. One the user or the project names for a role is used there.
 
 ## What a console decides differently
 

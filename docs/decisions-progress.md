@@ -2,6 +2,16 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## `pivot:audit`: what a picture can't show (2026-12-30)
+
+- Status: Built on `feat/audit-skill`. Plugin 0.26.0, no npm release. No migration. No agent has used it in a real session yet.
+- **Why:** the technical check at QA leaned on a third-party skill, so whoever hadn't installed it went without. Keyboard, screen readers and dark mode were covered in part, and speed not at all.
+- **The skill** is the fifth one by job: look, report must and should, ask, fix, prove. Its script, `page-audit.mjs`, uses PIVOT's own Chromium behind the same gate as the mockup check, and adds no dependency. It gives no score and lists what it couldn't check.
+- **At QA** it is the `qa` role on every surface, and nobody is asked for it. The slop check's critique uses PIVOT's craft rules; `impeccable` adds to both when it is installed.
+- **Checked:** a test page for each fault, next to one with none (`page-audit.test.mjs`). A console broken on purpose in five ways: all five found. On seven built consoles from My designs: no must, two should, both real (a picker that hides its value from screen readers, rows that only a click opens).
+- **Left:** two messages in `packages/core/src/design.ts` still name `impeccable`; they can change with the next npm release.
+- SPEC #44, #53, #54, §10 and §23, README and the plan updated.
+
 ## One loading icon at every size (2026-12-30)
 
 - Status: Built on `feat/loading-spin-up`. pivot-studio 0.15.2, no plugin release.

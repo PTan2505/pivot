@@ -39723,7 +39723,9 @@ var qaInput = {
       result: external_exports.string().min(1).max(4e3).describe("What the detector reported (findings and what you did), or why it didn't run.")
     }),
     checklist: external_exports.string().min(1).max(4e3).describe("What the checklist against DESIGN.md found on the after screenshots, or that it found nothing."),
-    critique: external_exports.string().max(4e3).optional().describe("The text critique against impeccable's critique.md. Required for level new and major.")
+    critique: external_exports.string().max(4e3).optional().describe(
+      "The text critique against PIVOT's craft rules (and impeccable's critique.md when installed). Required for level new and major."
+    )
   }).describe("pivot:design \xA710's slop check."),
   specialists: external_exports.array(
     external_exports.object({
@@ -39733,7 +39735,7 @@ var qaInput = {
       outcome: external_exports.string().min(1).max(300).describe("adopted / partially adopted / rejected / not applicable, and why; for none, the user's words.")
     })
   ).min(1).max(12).describe(
-    "The specialist ledger: at least the design-stage specialist (brief or mockups); for new and major also the QA audit (phase qa)."
+    "The specialist ledger: at least the design-stage specialist (brief or mockups); for new and major also the QA audit (pivot:audit, phase qa)."
   ),
   unverified: external_exports.array(external_exports.string().min(1).max(300)).max(30).optional().describe(
     "Checks that were blocked or not run (widths, states, axe, keyboard, motion\u2026): unverified, never passed."

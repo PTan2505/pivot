@@ -140,7 +140,7 @@ The `pivot` Claude Code plugin (in [`plugin/`](plugin)) contains:
   - `/pivot:redesign` for UI that already exists.
 - **A skill for consoles:** `/pivot:console`, for dashboards, admin panels and internal tools. The two above use it by themselves for app screens.
 - **A skill for the design system:** `/pivot:design-system` creates, documents, checks or extends a project's colours, type and shared components.
-- **Four short skills for a screen you already have:** `/pivot:review`, `/pivot:polish`, `/pivot:flow` and `/pivot:animate`. They report, ask what to fix, then fix it.
+- **Five short skills for a screen you already have:** `/pivot:review`, `/pivot:polish`, `/pivot:flow`, `/pivot:animate` and `/pivot:audit`. They report, ask what to fix, then fix it.
 - **Two read-only agents:** `pivot:reviewer` looks at app-screen mockups before you do; `pivot:specialist` runs specialist skills.
 - **A session-start check** that tells you when PIVOT isn't running.
 
@@ -148,7 +148,7 @@ If PIVOT runs on another port, set the plugin's **PIVOT address** option (`/plug
 
 ### Specialist skills (optional)
 
-The design skills get a second opinion from other Claude Code skills you have installed. Each fills a role, one skill per role: `ux` (UX structure), `visual` (a page's look), `motion`, `qa` (an audit of the build) and `copy`. No skill is a default: for each design session, Claude picks the installed skill that best fits each role for the kind of interface (a landing page, a story-scrolling page, a dashboard, a component…), plus an extra skill for a job the roles don't cover (one built for scroll-driven sites, a 3D tool), and asks you at the session's options question with one or two alternatives. Good ones to have: `ui-ux-pro-max`, `design-taste-frontend` (public web pages), `animate`, `impeccable` (`claude plugin marketplace add pbakaus/impeccable`) and `copywriting`. Without any, PIVOT still works and reports each role as unavailable.
+The design skills get a second opinion from other Claude Code skills you have installed. Each fills a role, one skill per role: `ux` (UX structure), `visual` (a page's look), `motion` and `copy`. The audit of the build (`qa`) is PIVOT's own `/pivot:audit`. No installed skill is a default: for each design session, Claude picks the installed skill that best fits each role for the kind of interface (a landing page, a story-scrolling page, a dashboard, a component…), plus an extra skill for a job the roles don't cover (one built for scroll-driven sites, a 3D tool), and asks you at the session's options question with one or two alternatives. Good ones to have: `ui-ux-pro-max`, `design-taste-frontend` (public web pages), `animate`, `impeccable` (`claude plugin marketplace add pbakaus/impeccable`) and `copywriting`. Without any, PIVOT still works and reports each role as unavailable.
 
 ### Tools (the plugin's `pivot` MCP server)
 
@@ -190,6 +190,7 @@ The design skills get a second opinion from other Claude Code skills you have in
 | Fix spacing, alignment, colour    | `/pivot:polish`      | "Clean up the spacing on Members"                                     |
 | Find dead ends and missing states | `/pivot:flow`        | "What happens on this page when there is no data?"                    |
 | Add or calm motion                | `/pivot:animate`     | "The menus feel stiff"                                                |
+| Check keyboard, dark mode, speed  | `/pivot:audit`       | "Audit the Orders page before we release"                             |
 | Make one explicit small change    | either (no workflow) | "The Sign in button sits 2px low. Align it"                           |
 
 Claude usually picks the right skill. Start your request with the skill's name to be sure.
@@ -211,8 +212,8 @@ Claude usually picks the right skill. Start your request with the skill's name t
    Both also state a **motion level**: `none` (the default), `standard` (micro-interactions, transitions) or `advanced` (scroll storytelling, pinning, morphing…). Your words decide it when you say anything about motion. Changing how something moves is always Major. The rules live in `plugin/skills/design/motion.md`.
 
 2. **Specialist checkpoint.** One line shown to you: `Specialists: <name> — <stage> — <purpose>`, or `none — <reason>`.
-   - The specialists are `ui-ux-pro-max`, `design-taste-frontend` (public pages only), `impeccable` (QA audit) and `animate` (motion). Claude runs them through the read-only `pivot:specialist` agent.
-   - Required by risk: a new design or Major redesign always gets `ui-ux-pro-max` on the brief and an `impeccable` audit at QA (plus Taste on a public page, `animate` for motion); a Minor redesign gets the one that owns its problem; a small fix gets none.
+   - The specialists are `ui-ux-pro-max`, `design-taste-frontend` (public pages only) and `animate` (motion). Claude runs them through the read-only `pivot:specialist` agent.
+   - Required by risk: a new design or Major redesign always gets `ui-ux-pro-max` on the brief and PIVOT's own `/pivot:audit` on the build (plus Taste on a public page, `animate` for motion); a Minor redesign gets the one that owns its problem; a small fix gets none.
    - "None" otherwise only when you say not to use specialists. Your design system is never the reason to skip them.
 3. **Impact and baseline** (redesign):
    - the files, shared components and pages the change touches;
@@ -254,7 +255,7 @@ Claude usually picks the right skill. Start your request with the skill's name t
    Every new design and every Minor or Major redesign also gets a **slop check**:
    - `impeccable detect` on the changed files when it's installed (local, no API calls);
    - a checklist against `DESIGN.md` (tokens, one primary action, spacing scale, icons, stray gradients or glows, placeholder copy, flat hierarchy);
-   - for Major work, a critique against `impeccable`'s criteria.
+   - for Major work, a critique against PIVOT's craft rules, and `impeccable`'s when it's installed.
 
    The report separates screenshots generated, inspected and delivered. Anything blocked or not run is marked **unverified**, never passed.
 
