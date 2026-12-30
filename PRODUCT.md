@@ -54,8 +54,8 @@ PIVOT is not a public gallery, a hosted service or a team tool. It is a personal
 ## Brand Commitments
 
 - Name: PIVOT, renamed from Stan Bag on 2026-10-28.
-- The mark is the PT monogram (the first and last letters, the T sitting in the P's counter) with the PIVOT wordmark; the P is mint in both (Slate & Mint, 2026-12-23; ember orange before), the rest ink; the mint O is for the icon and brand use only. Pinned by the owner on 2026-10-28; see DESIGN.md › Brand mark and `docs/brand/`.
-- Visual direction pinned by the owner on 2026-10-28: black and orange, after a reference shot of glowing orange light between dark tiles with a frosted glass tile. Glass is used for the chrome and overlays, never on the cards that show saved work. Dark only.
+- The mark is the O of the PIVOT wordmark, three blades around a centre that can turn, from the owner's Titanium kit (2026-12-29); one colour, silver or black. It replaces the PT monogram. See DESIGN.md › Brand mark and `docs/brand/`.
+- Visual direction pinned by the owner on 2026-12-29: Titanium, black and silver only, dark and light. Solid surfaces, no glass; status is the only colour the interface draws. The landing page keeps Slate & Mint until its own redesign.
 
 ## Evidence on Hand
 

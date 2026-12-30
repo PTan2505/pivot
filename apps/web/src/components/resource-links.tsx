@@ -123,7 +123,7 @@ export function ResourceLinks({
           <li
             key={l.id}
             className={cn(
-              "flex items-center gap-2 rounded-[10px] px-3 py-2 text-xs",
+              "flex items-center gap-2 rounded-md px-3 py-2 text-xs",
               nested ? "bg-surface-raised" : "bg-surface",
             )}
           >
@@ -158,7 +158,7 @@ export function ResourceLinks({
         ))}
       </ul>
       {adding && (
-        <div className={cn("space-y-2 rounded-[14px] p-3", nested ? "bg-surface-raised" : "bg-surface")}>
+        <div className={cn("space-y-2 rounded-2xl p-3", nested ? "bg-surface-raised" : "plate")}>
           <Select value={kind} onValueChange={(v) => setKind(v as LinkKind)}>
             <SelectTrigger size="sm" className="w-full" aria-label="Kind of link">
               <SelectValue />
@@ -185,7 +185,7 @@ export function ResourceLinks({
                 <li key={r.id}>
                   <button
                     type="button"
-                    className="w-full truncate rounded-[10px] px-2 py-1.5 text-left text-xs outline-none hover:bg-surface-raised focus-visible:bg-surface-raised focus-visible:ring-1 focus-visible:ring-accent-text"
+                    className="w-full truncate rounded-md px-2 py-1.5 text-left text-xs outline-none hover:bg-surface-raised focus-visible:bg-surface-raised focus-visible:ring-1 focus-visible:ring-accent-text"
                     onClick={() => void link(r)}
                   >
                     {r.title}

@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { Fragment, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { DesignRepo, DesignSessionDTO } from "@pivot/core/types";
-import { INK_CHECK, INVERSE, placeHref, projectsKey, useDesignProjects } from "@/components/design-project-bits";
+import { Working } from "@/components/brand";
+import { placeHref, projectsKey, useDesignProjects } from "@/components/design-project-bits";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -253,7 +253,6 @@ function MoveForm({ session: s, onDone }: { session: DesignSessionDTO; onDone: (
                     return n;
                   })
                 }
-                className={INK_CHECK}
               />
               {r.name}
               {r.remote && <span className="truncate font-mono text-xs text-ink-subtle">{r.remote}</span>}
@@ -267,8 +266,8 @@ function MoveForm({ session: s, onDone }: { session: DesignSessionDTO; onDone: (
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" disabled={!ready} className={INVERSE}>
-          {saving && <Loader2 className="animate-spin" />} Move
+        <Button type="submit" disabled={!ready}>
+          {saving && <Working />} Move
         </Button>
       </DialogFooter>
     </form>

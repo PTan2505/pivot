@@ -3,18 +3,21 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { Slot } from "radix-ui"
 
-// PIVOT: every control is a pill (radius-pill). One `default` (mint) button per screen.
+// PIVOT: every control is a pill (radius-pill). One `default` (silver) button per screen.
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-full border-0 text-[14px] font-medium whitespace-nowrap transition-colors duration-150 ease-out outline-none select-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-accent-text disabled:pointer-events-none disabled:opacity-40 aria-invalid:outline-2 aria-invalid:outline-solid aria-invalid:outline-danger [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-full border-0 text-[14px] font-medium whitespace-nowrap transition-[background-color,color,scale,filter] duration-[120ms] ease-out outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent-text focus-visible:outline-solid active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 aria-invalid:outline-2 aria-invalid:outline-danger aria-invalid:outline-solid [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        secondary: "bg-surface text-ink-secondary hover:bg-surface-raised hover:text-ink aria-expanded:bg-surface-raised aria-expanded:text-ink",
-        outline: "bg-surface text-ink-secondary hover:bg-surface-raised hover:text-ink aria-expanded:bg-surface-raised aria-expanded:text-ink",
-        ghost: "bg-transparent text-ink-secondary hover:bg-surface hover:text-ink aria-expanded:bg-surface aria-expanded:text-ink",
-        destructive: "bg-surface text-danger hover:bg-surface-raised",
-        link: "text-accent-text underline-offset-4 hover:underline",
+        default: "bg-key text-primary-foreground",
+        secondary:
+          "edge-light bg-secondary satin text-ink hover:bg-secondary-hover aria-expanded:bg-secondary-hover",
+        outline:
+          "edge-light bg-secondary satin text-ink hover:bg-secondary-hover aria-expanded:bg-secondary-hover",
+        ghost:
+          "bg-transparent text-ink-secondary hover:bg-selected hover:text-ink aria-expanded:bg-selected aria-expanded:text-ink",
+        destructive: "edge-light bg-secondary satin text-danger hover:bg-secondary-hover",
+        link: "text-link",
       },
       size: {
         default: "h-9 gap-1.5 px-4",

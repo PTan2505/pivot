@@ -12,7 +12,6 @@ import {
   History,
   ImageUp,
   Info,
-  Loader2,
   Maximize2,
   MessageSquarePlus,
   MoreHorizontal,
@@ -25,6 +24,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { AssetDTO, CaptureAttemptDTO, CaptureOptions, ResourceDetailDTO } from "@pivot/core/types";
+import { Working } from "@/components/brand";
 import { AnnotationLayer } from "@/components/annotation-layer";
 import { AssetPreview, formatBytes } from "@/components/asset-preview";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -104,9 +104,27 @@ export function useAttach(resourceId: string) {
   };
 }
 
-export function AssetGallery({ resource, compact = false }: { resource: ResourceDetailDTO; compact?: boolean }) {
+/** The tablet and phone captures of a page, when it was captured at those widths (`meta.viewportName`). */
+export function captureAt(assets: AssetDTO[], name: "tablet" | "mobile") {
+  const at = assets.filter((a) => a.meta?.viewportName === name);
+  return at.find((a) => a.role === "screenshot-full-responsive") ?? at.find((a) => a.role === "screenshot-responsive");
+}
+
+export function AssetGallery({
+  resource,
+  compact = false,
+  selectedId,
+  onSelect: setSelectedId,
+  stageRef,
+}: {
+  resource: ResourceDetailDTO;
+  compact?: boolean;
+  /** The file on the stage; null shows the item's own picture. The page holds it, so its width switch can set it. */
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  stageRef?: React.Ref<HTMLDivElement>;
+}) {
   const assets = resource.assets;
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   // The first capture (Original) is shown first once a retake has replaced it; otherwise the cover.
   const selected =
     assets.find((a) => a.id === selectedId) ??
@@ -121,6 +139,10 @@ export function AssetGallery({ resource, compact = false }: { resource: Resource
   const [over, setOver] = useState(false);
   const [viewing, setViewing] = useState(false);
   const [annotating, setAnnotating] = useState(false);
+  // below 1024px the stage shows the page's first screen until asked for all of it
+  const [whole, setWhole] = useState(false);
+  const long = !!selected?.width && !!selected.height && selected.height / selected.width > 1.25;
+  const narrow = { tablet: "max-w-[834px]", mobile: "max-w-[390px]" }[String(selected?.meta?.viewportName)];
 
   const recapture = async (options: CaptureOptions & { defer?: boolean } = {}) => {
     try {
@@ -194,7 +216,7 @@ export function AssetGallery({ resource, compact = false }: { resource: Resource
   const stageMenu = !compact && (capturable || annotatable || selected) && (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="secondary" size="icon" aria-label="More screenshot actions" className="bg-surface-raised">
+        <Button variant="secondary" size="icon" aria-label="More screenshot actions">
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
@@ -356,7 +378,7 @@ export function AssetGallery({ resource, compact = false }: { resource: Resource
         setOver(false);
         attach([...e.dataTransfer.files]);
       }}
-      className={cn("space-y-3 rounded-[14px]", over && "outline-2 outline-offset-4 outline-accent-text")}
+      className={cn("space-y-3 rounded-2xl", over && "outline-2 outline-offset-4 outline-accent-text")}
     >
       <input
         ref={fileRef}
@@ -378,16 +400,16 @@ export function AssetGallery({ resource, compact = false }: { resource: Resource
         <div
           role="status"
           className={cn(
-            "flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-xs",
+            "edge-light flex items-center gap-2 rounded-2xl plate px-4 py-2 text-[13px]",
             capturing ? "text-ink-muted" : "text-danger",
           )}
         >
-          {capturing ? <Loader2 className="size-3.5 animate-spin" /> : <Camera className="size-3.5" />}
+          {capturing ? <Working className="size-3.5" /> : <Camera className="size-3.5" />}
           <span className="min-w-0 flex-1 truncate">
             {capturing ? "Capturing screenshots…" : `Screenshot failed: ${resource.captureError ?? "unknown error"}`}
           </span>
           {capturing ? (
-            <Button size="xs" variant="secondary" className="bg-surface-raised" onClick={cancel}>
+            <Button size="xs" variant="secondary" onClick={cancel}>
               Cancel
             </Button>
           ) : (
@@ -395,12 +417,12 @@ export function AssetGallery({ resource, compact = false }: { resource: Resource
               <Button
                 size="xs"
                 variant="secondary"
-                className="bg-surface-raised"
+
                 onClick={() => shotRef.current?.click()}
               >
                 Upload one
               </Button>
-              <Button size="xs" variant="secondary" className="bg-surface-raised" onClick={() => recapture()}>
+              <Button size="xs" variant="secondary" onClick={() => recapture()}>
                 Retry
               </Button>
             </>
@@ -409,11 +431,14 @@ export function AssetGallery({ resource, compact = false }: { resource: Resource
       )}
 
       {note && (
-        <div role="status" className="flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-xs text-ink-muted">
+        <div
+          role="status"
+          className="edge-light flex items-center gap-2 rounded-2xl plate px-4 py-2 text-[13px] text-ink-muted"
+        >
           <Info className="size-3.5 shrink-0" />
           <span className="min-w-0 flex-1">{note}</span>
           {capturable && (
-            <Button size="xs" variant="secondary" className="bg-surface-raised" onClick={() => recapture()}>
+            <Button size="xs" variant="secondary" onClick={() => recapture()}>
               Retake
             </Button>
           )}
@@ -430,12 +455,7 @@ export function AssetGallery({ resource, compact = false }: { resource: Resource
               <span className="min-w-0 flex-1">
                 Annotating{annotationCount ? ` · ${annotationCount} ${annotationCount === 1 ? "note" : "notes"}` : ""}
               </span>
-              <Button
-                size="sm"
-                variant="secondary"
-                className="bg-surface-raised max-sm:h-11"
-                onClick={() => setAnnotating(false)}
-              >
+              <Button size="sm" variant="secondary" className="max-sm:h-11" onClick={() => setAnnotating(false)}>
                 Done
               </Button>
               {stageMenu}
@@ -444,9 +464,18 @@ export function AssetGallery({ resource, compact = false }: { resource: Resource
           </div>
         )
       ) : selected ? (
-        <div className="relative">
-          <div className={cn("overflow-auto rounded-[14px] bg-surface", compact ? "max-h-80" : "max-h-[75vh]")}>
-            <div className="grid min-h-48 place-items-center">
+        <div className="group/stage relative">
+          <div
+            ref={stageRef}
+            className={cn(
+              "pic-edge rounded-2xl bg-surface",
+              compact
+                ? "max-h-80 overflow-auto"
+                : "overflow-auto max-lg:overflow-hidden lg:max-h-[max(440px,calc(100dvh-150px))]",
+              !compact && long && !whole && "max-lg:aspect-[4/5]",
+            )}
+          >
+            <div data-picture className={cn("grid min-h-48 place-items-center", narrow && ["mx-auto", narrow])}>
               {selected.kind === "image" && !selected.missing ? (
                 <button
                   type="button"
@@ -461,21 +490,26 @@ export function AssetGallery({ resource, compact = false }: { resource: Resource
               )}
             </div>
           </div>
-          {/* solid, like the card controls: nothing see-through on the screenshot */}
-          <div className="absolute top-3 right-3 flex gap-2">
+          {/* solid, like the card's actions: nothing see-through on the picture. They show on hover and focus; touch
+              has no hover, so there they stay. */}
+          <div className="absolute top-3 right-3 flex gap-2 opacity-0 transition-opacity duration-(--t-fast) group-focus-within/stage:opacity-100 group-hover/stage:opacity-100 has-aria-expanded:opacity-100 [@media(hover:none)]:opacity-100">
             {selected.kind === "image" && !selected.missing && (
-              <Button
-                variant="secondary"
-                size="icon"
-                aria-label="View at full size"
-                className="bg-surface-raised"
-                onClick={() => setViewing(true)}
-              >
+              <Button variant="secondary" size="icon" aria-label="View at full size" onClick={() => setViewing(true)}>
                 <Maximize2 />
               </Button>
             )}
             {stageMenu}
           </div>
+          {!compact && long && (
+            <Button
+              variant="secondary"
+              className="mt-3 h-11 w-full lg:hidden"
+              aria-expanded={whole}
+              onClick={() => setWhole((w) => !w)}
+            >
+              {whole ? "Show first screen" : "Show whole page"}
+            </Button>
+          )}
           {selected.kind === "image" && !selected.missing && (
             <ScreenshotViewer asset={selected} open={viewing} onOpenChange={setViewing} />
           )}
@@ -485,7 +519,7 @@ export function AssetGallery({ resource, compact = false }: { resource: Resource
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="grid aspect-[16/10] w-full place-items-center rounded-[14px] bg-surface text-sm text-ink-muted transition-colors hover:bg-surface-raised hover:text-ink"
+            className="edge-light grid aspect-[8/5] w-full place-items-center rounded-2xl plate text-sm text-ink-muted transition-colors hover:bg-surface-raised hover:text-ink"
           >
             <span className="flex flex-col items-center gap-2">
               <TypeIcon type={resource.type} className="size-6" />
@@ -505,8 +539,8 @@ export function AssetGallery({ resource, compact = false }: { resource: Resource
               aria-pressed={selected?.id === a.id}
               aria-label={`${labelOf(a)}: ${a.fileName}`}
               className={cn(
-                "relative size-14 overflow-hidden rounded-[10px] bg-surface transition-colors hover:bg-surface-raised",
-                selected?.id === a.id && "outline-2 outline-offset-2 outline-accent-text",
+                "relative size-14 overflow-hidden rounded-md bg-surface transition-colors hover:bg-surface-raised",
+                selected?.id === a.id && "outline-2 outline-offset-2 outline-ink",
               )}
             >
               {a.kind === "image" || a.kind === "svg" ? (
@@ -529,7 +563,7 @@ export function AssetGallery({ resource, compact = false }: { resource: Resource
           <Button
             variant="secondary"
             size="icon"
-            className="size-14 rounded-[10px]"
+            className="size-14 rounded-md"
             onClick={() => fileRef.current?.click()}
             aria-label="Add files"
           >
@@ -543,7 +577,7 @@ export function AssetGallery({ resource, compact = false }: { resource: Resource
                   <Button variant="secondary" onClick={() => shotRef.current?.click()} disabled={capturing}>
                     <ImageUp /> {rowLabel(compact ? "Replace screenshot" : "Replace")}
                   </Button>
-                  <div className="flex">
+                  <div className="flex split-button">
                     <Button
                       variant="secondary"
                       className="rounded-r-none"
@@ -610,8 +644,8 @@ export function AssetGallery({ resource, compact = false }: { resource: Resource
               aria-label={`${labelOf(a)}: ${a.fileName}`}
               title={labelOf(a)}
               className={cn(
-                "relative size-10 overflow-hidden rounded-[10px] bg-surface transition-colors hover:bg-surface-raised max-sm:size-11",
-                selected?.id === a.id && "outline-2 outline-offset-2 outline-accent-text",
+                "relative size-10 overflow-hidden rounded-md bg-surface transition-colors hover:bg-surface-raised max-sm:size-11",
+                selected?.id === a.id && "outline-2 outline-offset-2 outline-ink",
               )}
             >
               {a.kind === "image" || a.kind === "svg" ? (
@@ -643,7 +677,7 @@ export function AssetGallery({ resource, compact = false }: { resource: Resource
           <Button
             variant="secondary"
             size="icon"
-            className="size-10 rounded-[10px] max-sm:size-11"
+            className="size-10 rounded-md max-sm:size-11"
             onClick={() => fileRef.current?.click()}
             aria-label="Add files"
           >
@@ -735,7 +769,7 @@ function GalleryPanel({
   // opened it then focuses the heading, which doesn't scroll again since it is already visible).
   useEffect(() => panel.current?.scrollIntoView({ block: "nearest" }), []);
   return (
-    <section ref={panel} aria-label={title} className="scroll-mt-24 space-y-2 rounded-[14px] bg-surface p-3">
+    <section ref={panel} aria-label={title} className="edge-light scroll-mt-24 space-y-2 rounded-2xl plate p-3">
       <div className="flex items-center gap-2">
         <h3 id={id} tabIndex={-1} className="min-w-0 flex-1 text-xs text-ink-subtle outline-none">
           {title}
@@ -830,10 +864,7 @@ function AttemptList({
         return (
           <li
             key={a.id}
-            className={cn(
-              "flex flex-wrap gap-x-2 rounded-[10px] px-3 py-2",
-              nested ? "bg-surface-raised" : "bg-surface",
-            )}
+            className={cn("flex flex-wrap gap-x-2 rounded-md px-3 py-2", nested ? "bg-surface-raised" : "bg-surface")}
           >
             <span className="text-ink-secondary">{ATTEMPT_STATUS[a.status]}</span>
             <time className="font-mono tabular-nums" dateTime={a.requestedAt}>
@@ -886,7 +917,7 @@ function CompareOriginal({ resourceId }: { resourceId: string }) {
         Compare Original and Latest
       </summary>
       {open && (
-        <div className="mt-2 rounded-[14px] bg-surface p-3">
+        <div className="edge-light mt-2 rounded-2xl plate p-3">
           <CompareBody resourceId={resourceId} />
         </div>
       )}
@@ -921,7 +952,7 @@ function CompareBody({ resourceId }: { resourceId: string }) {
     `${new Date(x.capturedAt ?? x.createdAt).toLocaleString()}${x.colorScheme ? ` · ${x.colorScheme}` : ""}`;
   return (
     <div className="space-y-2 text-xs text-ink-muted">
-      {isLoading && <Loader2 className="size-3.5 animate-spin" aria-label="Comparing" />}
+      {isLoading && <Working className="size-3.5" label="Comparing" />}
       {error && <p className="text-danger">{error.message}</p>}
       {data && (
         <>
@@ -935,7 +966,7 @@ function CompareBody({ resourceId }: { resourceId: string }) {
           <img
             src={`/api/resources/${resourceId}/compare/image`}
             alt="The Latest screenshot dimmed, with the pixels that changed since the Original in orange"
-            className="max-h-[60vh] w-full rounded-[10px] object-contain object-top"
+            className="max-h-[60vh] w-full rounded-md object-contain object-top"
           />
           <div className="flex flex-wrap items-center gap-2">
             {data.redesignHint && <span className="text-ink">This looks like a redesign.</span>}

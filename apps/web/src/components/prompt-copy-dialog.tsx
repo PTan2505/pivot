@@ -60,7 +60,7 @@ function Body({ id, onDone }: { id: string; onDone: () => void }) {
           </div>
         ))}
       </div>
-      <pre className="max-h-64 overflow-auto rounded-[14px] bg-surface p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap">
+      <pre className="max-h-64 overflow-auto rounded-2xl plate p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap">
         {filled}
       </pre>
       <DialogFooter>

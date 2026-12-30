@@ -4,6 +4,7 @@ import { getDb, type DB } from "./db/client";
 import { cachedRead } from "./db/read-cache";
 import {
   designDecisions,
+  designFeedback,
   designMockups,
   designProjects,
   designRounds,
@@ -614,7 +615,70 @@ export async function listDesignSessions({
     )
     .orderBy(desc(designSessions.updatedAt))
     .limit(limit);
-  return rows.map((r) => sessionDTO(r.s, r.p));
+  const shown = await sessionMockups(rows.map((r) => r.s));
+  return rows.map((r) => ({ ...sessionDTO(r.s, r.p), ...shown.get(r.s.id)! }));
+}
+
+/** What a list shows of each session's mockups: its latest round, the version to picture, and whose turn it is. */
+async function sessionMockups(sessions: SessionRow[]) {
+  const out = new Map<string, Required<Pick<DesignSessionDTO, "latest" | "waiting">>>();
+  for (const s of sessions) out.set(s.id, { latest: null, waiting: false });
+  if (!sessions.length) return out;
+  const db = await getDb();
+  const ids = sessions.map((s) => s.id);
+  const [versions, approvals, open] = await Promise.all([
+    db
+      .select({
+        id: designMockups.id,
+        sessionId: designMockups.sessionId,
+        round: designMockups.round,
+        n: designMockups.n,
+      })
+      .from(designMockups)
+      .where(inArray(designMockups.sessionId, ids))
+      .orderBy(asc(designMockups.round), asc(designMockups.n)),
+    db
+      .select({ sessionId: designDecisions.sessionId, mockupId: designDecisions.mockupId })
+      .from(designDecisions)
+      .where(and(inArray(designDecisions.sessionId, ids), eq(designDecisions.kind, "approval")))
+      .orderBy(asc(designDecisions.createdAt), asc(designDecisions.id)),
+    db
+      .selectDistinct({ sessionId: designFeedback.sessionId })
+      .from(designFeedback)
+      .where(and(inArray(designFeedback.sessionId, ids), eq(designFeedback.status, "open"))),
+  ]);
+  const answering = new Set(open.map((f) => f.sessionId));
+  for (const s of sessions) {
+    const all = versions.filter((v) => v.sessionId === s.id);
+    const round = all.at(-1)?.round;
+    if (round === undefined) continue;
+    const latest = all.filter((v) => v.round === round);
+    // while exploring, an earlier approval no longer counts
+    const approved =
+      s.status === "exploring" ? undefined : approvals.filter((a) => a.sessionId === s.id && a.mockupId).at(-1);
+    const cover = all.find((v) => v.id === approved?.mockupId) ?? latest[0];
+    out.set(s.id, {
+      latest: { round, versions: latest.length, coverId: cover.id },
+      waiting: s.status === "exploring" && !answering.has(s.id),
+    });
+  }
+  return out;
+}
+
+/** How many sessions wait for the owner: exploring, with mockups, and no feedback the agent still has to answer. */
+export async function countSessionsWaiting() {
+  const db = await getDb();
+  const [r] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(designSessions)
+    .where(
+      and(
+        eq(designSessions.status, "exploring"),
+        sql`exists (select 1 from ${designMockups} where ${designMockups.sessionId} = ${designSessions.id})`,
+        sql`not exists (select 1 from ${designFeedback} where ${designFeedback.sessionId} = ${designSessions.id} and ${designFeedback.status} = 'open')`,
+      ),
+    );
+  return Number(r?.count ?? 0);
 }
 
 /** A session's project, for its DTO. */

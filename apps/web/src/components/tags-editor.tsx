@@ -1,13 +1,12 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { TAG_KIND_LABELS, type TagKind } from "@pivot/core/types";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useTags, type TagInput } from "@/lib/api";
-import { cn } from "@/lib/utils";
 
 function KindPicker({
   kind,
@@ -44,13 +43,13 @@ function KindPicker({
       {mine.map((t) => (
         <span
           key={t.name}
-          className="flex h-7 items-center gap-1 rounded-full bg-surface-raised pr-1.5 pl-3 text-xs font-medium text-ink-secondary"
+          className="flex h-7 items-center gap-0.5 rounded-full bg-surface-raised pr-0.5 pl-3 text-xs font-medium text-ink-secondary [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:pr-1"
         >
           {t.name}
           <button
             type="button"
             onClick={() => remove(t.name)}
-            className="grid size-4 place-items-center rounded-full text-ink-muted hover:bg-surface hover:text-ink"
+            className="grid size-6 place-items-center rounded-full text-ink-muted hover:bg-selected hover:text-ink [@media(pointer:coarse)]:size-9"
             aria-label={`Remove ${t.name}`}
           >
             <X className="size-3" />
@@ -106,54 +105,140 @@ function KindPicker({
   );
 }
 
-export function TagsEditor({
+/**
+ * An item's tags in one wrapping row, whatever their kind, and one Add that finds or creates a tag of any of them. A
+ * tag's × shows on hover or focus, and always on touch.
+ */
+function TagRow({
   kinds,
   value,
   onChange,
-  onlySet = false,
 }: {
   kinds: TagKind[];
   value: TagInput[];
   onChange: (v: TagInput[]) => void;
-  /**
-   * The detail page's inspector: only the kinds that have a value, plus one "Add" that shows the empty kinds' rows
-   * with the same pickers. Off (the default) shows every kind, as the add dialog does.
-   */
-  onlySet?: boolean;
 }) {
-  const [adding, setAdding] = useState(false);
-  const listId = useId();
-  const shown = onlySet && !adding ? kinds.filter((k) => value.some((t) => t.kind === k)) : kinds;
-  const hasEmpty = kinds.some((k) => !value.some((t) => t.kind === k));
+  const { data: tags = [] } = useTags();
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const addButton = useRef<HTMLButtonElement>(null);
+  const has = (kind: TagKind, name: string) =>
+    value.some((t) => t.kind === kind && t.name.toLowerCase() === name.toLowerCase());
+  const trimmed = search.trim();
+  const shown = kinds.flatMap((k) => value.filter((t) => t.kind === k));
+  const add = (kind: TagKind, name: string) => {
+    onChange([...value, { kind, name }]);
+    setSearch("");
+  };
+  const creatable = trimmed
+    ? // a plain tag first: Enter makes one unless another kind is picked
+      [...kinds]
+        .reverse()
+        .filter(
+          (k) => !has(k, trimmed) && !tags.some((t) => t.kind === k && t.name.toLowerCase() === trimmed.toLowerCase()),
+        )
+    : [];
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {shown.map((t) => (
+        <span
+          key={`${t.kind}:${t.name}`}
+          title={TAG_KIND_LABELS[t.kind]}
+          className="group/tag relative flex h-8 items-center rounded-full bg-surface-raised px-3 text-[13px] text-ink-secondary [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:pr-10"
+        >
+          {t.name}
+          <button
+            type="button"
+            onClick={() => {
+              onChange(value.filter((x) => !(x.kind === t.kind && x.name === t.name)));
+              // the tag and its button go away; keep focus in this row instead of dropping it to the page
+              addButton.current?.focus();
+            }}
+            className="hover:bg-selected-raised absolute right-1 grid size-6 place-items-center rounded-full bg-selected text-ink opacity-0 transition-opacity duration-(--t-fast) group-hover/tag:opacity-100 focus-visible:opacity-100 [@media(pointer:coarse)]:size-9 [@media(pointer:coarse)]:bg-transparent [@media(pointer:coarse)]:opacity-100"
+            aria-label={`Remove ${t.name}`}
+          >
+            <X className="size-3.5" />
+          </button>
+        </span>
+      ))}
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            ref={addButton}
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-ink-muted [@media(pointer:coarse)]:h-11"
+          >
+            <Plus /> Add tag
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-64 p-0">
+          <Command>
+            <CommandInput placeholder="Find or create a tag…" value={search} onValueChange={setSearch} />
+            <CommandList>
+              {!creatable.length && (
+                <CommandEmpty className="py-3 text-center text-xs text-ink-muted">Type to create one.</CommandEmpty>
+              )}
+              {kinds.map((kind) => {
+                const options = tags.filter((t) => t.kind === kind && !has(kind, t.name));
+                return options.length ? (
+                  <CommandGroup key={kind} heading={TAG_KIND_LABELS[kind]}>
+                    {options.map((t) => (
+                      <CommandItem key={t.id} value={`${t.name} ${kind}`} onSelect={() => add(kind, t.name)}>
+                        {t.name}
+                        {!!t.count && (
+                          <span className="ml-auto text-[13px] text-ink-muted tabular-nums">{t.count}</span>
+                        )}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                ) : null;
+              })}
+              {/* last, so Enter picks an existing match before it makes a new one */}
+              {creatable.length > 0 && (
+                <CommandGroup forceMount heading={`Create “${trimmed}” as`}>
+                  {creatable.map((kind) => (
+                    <CommandItem
+                      key={kind}
+                      forceMount
+                      value={`create ${trimmed} ${kind}`}
+                      onSelect={() => add(kind, trimmed)}
+                    >
+                      <Plus /> {TAG_KIND_LABELS[kind]}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+export function TagsEditor({
+  kinds,
+  value,
+  onChange,
+  compact = false,
+}: {
+  kinds: TagKind[];
+  value: TagInput[];
+  onChange: (v: TagInput[]) => void;
+  /** An item's page: every tag in one row with one Add. Off (the default) shows a row per kind, as the add dialog does. */
+  compact?: boolean;
+}) {
+  if (compact) return <TagRow kinds={kinds} value={value} onChange={onChange} />;
   return (
     <div className="space-y-2">
-      <div id={listId} className={cn("space-y-2", !shown.length && "hidden")}>
-        {shown.map((kind) => (
-          <div key={kind} className="grid grid-cols-[88px_1fr] items-start gap-2">
-            <span className="pt-1.5 text-xs text-ink-subtle">{TAG_KIND_LABELS[kind]}</span>
-            <KindPicker kind={kind} value={value} onChange={onChange} />
-          </div>
-        ))}
-      </div>
-      {onlySet && (hasEmpty || adding) && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          className="text-ink-muted max-sm:h-11"
-          aria-expanded={adding}
-          aria-controls={listId}
-          onClick={() => setAdding((a) => !a)}
-        >
-          {adding ? (
-            "Done"
-          ) : (
-            <>
-              <Plus /> Add<span className="sr-only"> tags</span>
-            </>
-          )}
-        </Button>
-      )}
+      {kinds.map((kind) => (
+        <div key={kind} className="grid grid-cols-[88px_1fr] items-start gap-2">
+          <span className="pt-1.5 text-xs text-ink-subtle">{TAG_KIND_LABELS[kind]}</span>
+          <KindPicker kind={kind} value={value} onChange={onChange} />
+        </div>
+      ))}
     </div>
   );
 }

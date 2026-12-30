@@ -21,6 +21,28 @@ Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 - Not tried: a look round drawn as static files.
 - SPEC #53 updated. No migration.
 
+## The app in Titanium (2026-12-29)
+
+- Status: Built on `feat/titanium-app`. npm 0.15.0, no plugin release.
+- **Asked for by the owner:** the new logo and palette from their Titanium kit, and the app redesigned to fit. Black and silver only; the app first, the landing page later.
+- **Chosen over seven rounds** (design session `1b793901`): five layouts, then two drawn from how 21st.dev lays out its own pages. The owner approved "Two modes" in PIVOT, with three equal cards per row and their names.
+- **Built:** tokens for dark and light, the new mark and icons, a header with Library and Sessions, the Tags panel in place of the filter column, picture cards without a tile, the item page with its picture at three quarters, a session's versions side by side, settings with a contents list, and the extension in the same colours. The glass, the folder shelf, the filter column and the breadcrumbs are gone.
+- **After the owner tried it:** the header is one step lighter than the page with a soft shadow, and changing between light and dark spreads from the switch and closes back into it.
+- **Metal** (2026-12-30, asked for by the owner): buttons, chips, panels, the header, the page and the picture frames have a metal finish, and a light follows the cursor over them. The light/dark switch is a key after "Dark Mode Toggle" by Voicu Apostol: up with light leaking from under it, or sunk with its moon lit. The first reflection split a button in two; it now runs round the face as in the reference. Checked in both modes: 60 frames a second while the mouse moves, nothing runs at rest, 4.5:1 with the light at its brightest, still for touch and reduced motion. The owner then compared six button finishes on the running app and picked **Backlit**: a plainer face with light leaking from behind it. Out of six headers they picked **Islands**: the wordmark with the modes, search, and the actions float as three parts, with no bar behind them. Checked at nine widths from 320 to 1920px. Last, the Library's pictures were too large to scan, so the card from before Titanium is back as a metal tile, and a wide window gets more columns instead of larger pictures (eight whole cards at 1440 × 900). They compared it with five other cards and kept it. The light under the cursor went from 560 to 240px in radius. The loading icon is now the mark everywhere: its blades open, go once round and lock while a page is captured, and in small places light goes round them; it replaces the plain spinning arc in the app and the extension.
+- **Server:** `GET /api/counts` has `sessions`; the session list has `latest` and `waiting`; a listed resource has `collectionIds`. No route, field or address was removed. No migration.
+- **Checked** in the running app at 1440, 834 and 390, dark and light: before and after compared page by page, 25 interactions, contrast, headings and sideways scroll at 320. An independent review found eight things; six are fixed.
+- **Left as they were:** the library still opens on Recently edited (the mockup said Newest first), and Desktop in full screen is still the window's own width, so on a phone it shows the phone layout.
+- SPEC #19, #31, #33, #51, §7, §7a, §8, §9 and §15 updated; DESIGN.md rewritten. The landing page still wears Slate & Mint.
+
+## A saved design's cover follows its new code (2026-12-30)
+
+- Status: Built on `fix/design-cover-after-replace`. npm: publishes 0.14.2 (fixes the cover). Plugin 0.24.2.
+- **Why:** `save_my_design` with `replaceCode` and new screenshots kept the first screenshot ever saved as the cover, and `which: "shots"` returned pictures of code that was gone.
+- **Built:** replacing the code marks the screenshots it had (`earlierShots`), and the next desktop screenshot takes the cover when the cover was PIVOT's own choice (`autoCover`, or its screenshot of a preview build). A cover the owner picked stays. SPEC §22, "Screenshots of replaced code".
+- **Earlier screenshots are kept, not deleted:** under **Earlier** on the design's page and in the zip's `earlier/` folder. Share, Export, `get_my_design` and `which: "shots"` leave them out while there are newer ones, and the MCP tools say so. They no longer count towards the 12 a design holds, which would have refused new ones after a few replacements.
+- **No migration:** both are optional fields inside `meta.myDesign`. A design replaced before this fix keeps its old cover until its code is replaced again.
+- **Not covered:** videos of replaced code are still shown with the current ones, and code replaced without new screenshots keeps the old cover even after its preview is built again.
+
 ## No line down one side, whatever its colour (2026-12-29)
 
 - Status: Built on `fix/side-line-any-colour`. Plugin 0.24.1, no npm release.

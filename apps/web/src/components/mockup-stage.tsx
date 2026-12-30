@@ -10,7 +10,6 @@ import {
   Ellipsis,
   ExternalLink,
   Info,
-  Loader2,
   MessageSquarePlus,
   PanelRight,
   RotateCcw,
@@ -18,9 +17,11 @@ import {
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { DesignMockupDTO, DesignSessionDetailDTO } from "@pivot/core/types";
+import { Working } from "@/components/brand";
 import { ApproveDialog, useMockupNav, useReducedMotion } from "@/components/design-mockups";
-import { WIDTH_LABEL, WIDTHS, type Width } from "@/components/preview-widths";
-import { DESIGN_STATUS_LABEL, statusSentence } from "@/components/design-session";
+import { Pill, WIDTH_LABEL, WIDTHS, WidthSwitch, type Width } from "@/components/preview-widths";
+import { DESIGN_STATUS_LABEL } from "@/components/design-project-bits";
+import { statusSentence } from "@/components/design-session";
 import {
   DesignSystemBox,
   FeedbackSection,
@@ -93,23 +94,9 @@ function usePhone() {
 /** A section heading inside the drawer. */
 function Heading({ id, children }: { id?: string; children: React.ReactNode }) {
   return (
-    <h3 id={id} className="mb-2 text-[12px] font-medium tracking-[0.02em] text-ink-muted uppercase">
+    <h2 id={id} className="mb-2 text-[13px] font-medium text-ink-muted">
       {children}
-    </h3>
-  );
-}
-
-function Pill({ active, className, ...props }: React.ComponentProps<"button"> & { active: boolean }) {
-  return (
-    <button
-      type="button"
-      className={cn(
-        "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent-text focus-visible:outline-solid [@media(pointer:coarse)]:h-11",
-        active ? "bg-inverse text-on-inverse" : "bg-surface text-ink-secondary hover:bg-surface-raised",
-        className,
-      )}
-      {...props}
-    />
+    </h2>
   );
 }
 
@@ -209,7 +196,8 @@ export function MockupStage({
   asked,
 }: {
   session: DesignSessionDetailDTO;
-  asked: { round?: number; n?: number };
+  /** From the address: the round and version to open on, and whether to start commenting. */
+  asked: { round?: number; n?: number; comment?: boolean };
 }) {
   const nav = useMockupNav(s, asked);
   const {
@@ -242,7 +230,7 @@ export function MockupStage({
   const [scale, setScale] = useState(1);
   const [aboutMotion, setAboutMotion] = useState(false);
   /** The feedback form, opened by "Comment on this version" (it also shows while there is a draft or comment mode). */
-  const [commentOpen, setCommentOpen] = useState(false);
+  const [commentOpen, setCommentOpen] = useState(!!asked.comment);
   // The stage only renders in the browser (after the session loads), so the stored choices are read right away. First
   // visit: the drawer starts open, so the controls and Approve are found. The slide is switched on only after the first
   // frame, so a restored state never animates in.
@@ -254,7 +242,8 @@ export function MockupStage({
   const [ready, setReady] = useState(false);
   // feedback: drafts by version, pin mode, and a pin the drawer asked to show
   const drafts = useFeedbackDrafts(s.id);
-  const [pinMode, setPinMode] = useState(false);
+  // "Comment" on the session page opens it ready to point at something; a phone gets the form alone
+  const [pinMode, setPinMode] = useState(!!asked.comment && !phone && s.status === "exploring");
   /** The full-screen frame once its document has loaded: comment mode works on it. */
   const [frame, setFrame] = useState<HTMLIFrameElement | null>(null);
   const [focusPin, setFocusPin] = useState<number | null>(null);
@@ -467,7 +456,7 @@ export function MockupStage({
             aria-hidden
             className="absolute inset-[3px] rounded-full [mask:radial-gradient(circle,transparent_17px,#000_17.5px)]"
             style={{
-              background: `conic-gradient(var(--ink) ${(current.n / count) * 100}%, var(--glass-edge) 0)`,
+              background: `conic-gradient(var(--ink) ${(current.n / count) * 100}%, var(--divider) 0)`,
             }}
           />
           <span aria-hidden className="relative font-mono text-[13px] text-ink tabular-nums">
@@ -546,7 +535,7 @@ export function MockupStage({
           onLostPointerCapture={dot ? undefined : onPointerUp}
           className={cn(
             // touch-none: a touch drag would otherwise pan the page and cancel the drag
-            "glass-strong flex touch-none items-center rounded-full text-[13px]",
+            "overlay-panel flex touch-none items-center rounded-full text-[13px]",
             dot ? "p-0" : "h-11 gap-0.5 px-1 [@media(pointer:coarse)]:h-13",
             !dot && (dragging ? "cursor-grabbing" : "cursor-grab"),
           )}
@@ -585,7 +574,7 @@ export function MockupStage({
               {tweaked > 0 && (
                 <span
                   title="The page shows your tweaks, not the stored version"
-                  className="mx-1 rounded-full px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-accent-text ring-1 ring-accent-text/45 ring-inset"
+                  className="mx-1 rounded-full px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-ink ring-1 ring-edge ring-inset"
                 >
                   Tweaked
                 </span>
@@ -623,10 +612,10 @@ export function MockupStage({
         data-state={open ? "open" : "closed"}
         inert={!open}
         className={cn(
-          "glass-strong fixed z-50 flex flex-col text-[14px] text-ink",
+          "overlay-panel fixed z-50 flex flex-col text-[14px] text-ink",
           phone
-            ? "inset-x-0 bottom-0 max-h-[75dvh] rounded-t-[24px] pb-[env(safe-area-inset-bottom)] data-[state=closed]:translate-y-[calc(100%+12px)]"
-            : "top-3 right-3 bottom-3 w-[360px] rounded-[14px] data-[state=closed]:translate-x-[calc(100%+12px)]",
+            ? "inset-x-0 bottom-0 max-h-[75dvh] rounded-t-3xl pb-[env(safe-area-inset-bottom)] data-[state=closed]:translate-y-[calc(100%+12px)]"
+            : "top-3 right-3 bottom-3 w-[360px] rounded-2xl data-[state=closed]:translate-x-[calc(100%+12px)]",
           "data-[state=closed]:invisible",
           // Tailwind's translate-* sets `translate`, so that is what moves; visible at once when it opens (so focus can
           // move in), hidden only once the 200ms exit has run
@@ -650,7 +639,7 @@ export function MockupStage({
                   aria-label="More actions"
                   className="[@media(pointer:coarse)]:size-11"
                 >
-                  {opening ? <Loader2 className="animate-spin" /> : <Ellipsis />}
+                  {opening ? <Working /> : <Ellipsis />}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" sideOffset={6} className="w-60">
@@ -696,9 +685,9 @@ export function MockupStage({
               <X />
             </Button>
           </div>
-          <h2 id="mockup-controls-title" className="mt-1 text-[15px] leading-snug font-medium">
+          <h1 id="mockup-controls-title" className="mt-1 text-[15px] leading-snug font-medium">
             {s.title}
-          </h2>
+          </h1>
           <p className="text-[13px] text-ink-muted">
             Round {round} · {statusSentence(s)}
           </p>
@@ -708,7 +697,11 @@ export function MockupStage({
           {rounds.length > 1 && (
             <section aria-labelledby="stage-round">
               <Heading id="stage-round">Round</Heading>
-              <div role="radiogroup" aria-labelledby="stage-round" className="flex flex-wrap gap-1.5">
+              <div
+                role="radiogroup"
+                aria-labelledby="stage-round"
+                className="flex w-fit flex-wrap gap-0.5 rounded-[18px] bg-surface p-0.5"
+              >
                 {rounds.map((r) => (
                   <Pill
                     key={r}
@@ -716,7 +709,7 @@ export function MockupStage({
                     aria-checked={r === round}
                     aria-label={r === latest ? `Round ${r}, latest` : `Round ${r}`}
                     active={r === round}
-                    className="w-8 justify-center px-0 font-mono [@media(pointer:coarse)]:w-11"
+                    className="w-8 justify-center px-0 font-mono [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
                     onClick={() => {
                       setRound(r);
                       setN(1);
@@ -752,14 +745,16 @@ export function MockupStage({
                         tabIndex={selected ? 0 : -1}
                         onClick={() => setN(m.n)}
                         className={cn(
-                          "flex min-h-9 items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-[14px] outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent-text focus-visible:outline-solid [@media(pointer:coarse)]:min-h-11",
-                          selected ? "bg-inverse font-medium text-on-inverse" : "text-ink-secondary hover:bg-surface",
+                          "flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[14px] outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent-text focus-visible:outline-solid [@media(pointer:coarse)]:min-h-11",
+                          selected
+                            ? "bg-selected font-medium text-ink"
+                            : "text-ink-secondary hover:bg-surface hover:text-ink",
                         )}
                       >
                         <span
                           className={cn(
                             "w-4 font-mono text-[12px] tabular-nums",
-                            selected ? "opacity-60" : "text-ink-subtle",
+                            selected ? "text-ink-muted" : "text-ink-subtle",
                           )}
                         >
                           {m.n}
@@ -769,15 +764,15 @@ export function MockupStage({
                           <span
                             className={cn(
                               "rounded-full px-1.5 text-[12px] font-normal",
-                              selected ? "bg-on-inverse/10" : "bg-surface-raised text-ink-secondary",
+                              selected ? "bg-canvas/40 text-ink" : "bg-surface-raised text-ink-secondary",
                             )}
                           >
                             Interactive
                           </span>
                         )}
                         {approved && (
-                          <span className="flex items-center gap-1 rounded-full bg-success px-1.5 text-[12px] font-normal text-on-inverse">
-                            <Check className="size-3" aria-hidden /> Approved
+                          <span className="flex items-center gap-1 text-[12px] font-normal text-ink-secondary">
+                            <Check className="size-3.5 text-success" aria-hidden /> Approved
                           </span>
                         )}
                       </button>
@@ -796,13 +791,7 @@ export function MockupStage({
 
           <section aria-labelledby="stage-view">
             <Heading id="stage-view">View</Heading>
-            <div role="radiogroup" aria-label="Width" className="flex flex-wrap gap-1.5">
-              {(Object.keys(WIDTHS) as Width[]).map((w) => (
-                <Pill key={w} role="radio" aria-checked={w === width} active={w === width} onClick={() => setWidth(w)}>
-                  {WIDTH_LABEL[w]}
-                </Pill>
-              ))}
-            </div>
+            <WidthSwitch value={width} onChange={setWidth} />
             {scale < 1 && (
               <p className="mt-2 text-[13px] text-ink-muted">
                 {WIDTH_LABEL[width]} is {WIDTHS[width]}px wide: scaled to {Math.round(scale * 100)}% to fit this window.
@@ -811,7 +800,7 @@ export function MockupStage({
             <p
               id="stage-about-motion"
               hidden={!aboutMotion}
-              className="mt-2 rounded-xl bg-surface px-3.5 py-2.5 text-[13px] text-ink-muted"
+              className="mt-2 rounded-lg bg-surface px-3.5 py-2.5 text-[13px] text-ink-muted"
             >
               {interactiveCount === versions.length
                 ? "Interactive: motion runs in the interactive preview. "
@@ -874,7 +863,7 @@ export function MockupStage({
             </p>
           )}
           {pick && (
-            <div role="status" className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2 text-[13px]">
+            <div role="status" className="flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-[13px]">
               <span className="flex-1">
                 You chose version {pick.n}, “{pick.title}”, in the preview.
               </span>
@@ -888,7 +877,7 @@ export function MockupStage({
             <>
               <Button
                 variant="secondary"
-                className="h-10 w-full bg-surface-raised"
+                className="h-10 w-full bg-selected"
                 aria-expanded={showFeedback}
                 aria-controls="stage-feedback-section"
                 onClick={openComment}
