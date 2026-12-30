@@ -2,6 +2,14 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Pictures no longer get stuck when a visitor leaves early (2026-12-30)
+
+- Status: Built on `fix/stuck-pictures`. pivot-studio 0.15.1, no plugin release. No migration.
+- **The fault,** with R2 on: when a visitor left before R2 answered, nobody read or closed that answer, and each one kept one of the client's 50 connections. With all of them taken, no picture loaded until PIVOT was restarted. It is older than Titanium.
+- **The fix:** `GET /api/assets/[id]` passes the request's signal to the store, which stops asking or drops the answer. The data folder's store does the same with its open file.
+- **Checked:** the new test in `r2.test.ts` times out on the old code. On the built app with a pretend bucket that answers after 400ms, 80 pictures left early: the next one never came before, and takes 0.4s now.
+- SPEC #8 updated.
+
 ## Library cards: four to a row, silver in light (2026-12-30)
 
 - Status: Built on `fix/library-four-columns`. pivot-studio 0.15.1, no plugin release.
