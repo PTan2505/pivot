@@ -5,6 +5,7 @@ import { getAsset, listResourceAssets, materializeAsset, readAssetBytes } from "
 import { pluginsDir, skillsDir } from "./config";
 import { resolveWriteTarget, within } from "./write-target";
 import { componentCredit, componentOf } from "./components";
+import { withoutEarlierShots } from "./design-shots";
 import { myDesignCredit, myDesignOf } from "./my-designs";
 import { getResourcesByIds } from "./resources";
 import type { SkillMeta } from "./skills";
@@ -78,10 +79,10 @@ function fence(content: string, lang = "") {
   return `${ticks}${lang}\n${content.replace(/\s+$/, "")}\n${ticks}`;
 }
 
-function relevantAssets(assets: AssetDTO[], opts: ContextOptions) {
+function relevantAssets(r: ResourceDTO, assets: AssetDTO[], opts: ContextOptions) {
   // Exports carry the Latest capture, states and attachments; the kept Original, the other colour scheme, the tablet
-  // and mobile shots and motion recordings stay in PIVOT.
-  return assets.filter(
+  // and mobile shots, motion recordings and a design's screenshots of earlier code stay in PIVOT.
+  return withoutEarlierShots(assets, r.meta).filter(
     (a) =>
       !a.missing &&
       ["screenshot", "screenshot-full", "state", "attachment", "design-shot"].includes(a.role) &&
@@ -169,7 +170,7 @@ export async function buildClipboardContext(resourceIds: string[], opts: Context
   const sections: string[] = [];
   const allPlanned: PlannedAsset[] = [];
   for (const [i, r] of items.entries()) {
-    const assets = relevantAssets(await listResourceAssets(r.id), opts);
+    const assets = relevantAssets(r, await listResourceAssets(r.id), opts);
     const planned: PlannedAsset[] = [];
     for (const a of assets) {
       const row = await getAsset(a.id);
@@ -278,7 +279,7 @@ export async function exportBundle(opts: ExportOptions) {
 
     // Assets → assets/<slug>.<ext>
     const planned: PlannedAsset[] = [];
-    for (const a of relevantAssets(await listResourceAssets(r.id), opts)) {
+    for (const a of relevantAssets(r, await listResourceAssets(r.id), opts)) {
       const row = await getAsset(a.id);
       const data = row && (await readAssetBytes(row));
       if (!row || !data) continue;

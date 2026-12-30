@@ -31,6 +31,7 @@ import {
   type DesignSessionDTO,
 } from "@pivot/core/types";
 import { cssVarsInput, undefinedCssVars } from "@pivot/core/css-vars";
+import { designShots } from "@pivot/core/design-shots";
 import { sessionStackLines } from "./stack-tools";
 import { tweakLine } from "@pivot/core/mockup-tweaks";
 import { missingDependencies, missingFilesLine, missingLocalFiles } from "@pivot/core/imports";
@@ -1567,7 +1568,7 @@ const saveMyDesignInput = {
     .max(12)
     .optional()
     .describe(
-      "PNG, JPEG or WebP screenshots of the original, desktop and phone (a name with mobile, phone or 390 is a phone shot). Relative to root, or absolute (your scratchpad).",
+      "PNG, JPEG or WebP screenshots of the original, desktop and phone (a name with mobile, phone or 390 is a phone shot). Relative to root, or absolute (your scratchpad). When the code is replaced, give new ones: the design's cover follows them, and the earlier ones are kept apart.",
     ),
   video: z
     .string()
@@ -1794,6 +1795,7 @@ const saveMyDesign: PivotTool<typeof saveMyDesignInput> = {
     const whole = (source.findMyDesign && (await source.findMyDesign({ id }).catch(() => null))) || resource;
     const d = whole.meta.myDesign as MyDesignMeta;
     const alone = d.kind === "kit" ? null : standaloneOf(d);
+    const { current: shown, earlier } = designShots(resource.assets, resource.meta);
     // the proof is a build from the saved files alone, in an empty folder
     const tried = saved.outcome === "unchanged" && d.preview?.status === "ready";
     const building =
@@ -1815,6 +1817,11 @@ const saveMyDesign: PivotTool<typeof saveMyDesignInput> = {
         : "Dependencies: none",
       added.length ? `Added: ${added.join(", ")}` : "",
       same.length ? `Already saved, unchanged: ${same.join(", ")}` : "",
+      earlier.length
+        ? shown.length
+          ? `Screenshots of the earlier code: ${earlier.length} kept, shown apart from the new ones.`
+          : `NO SCREENSHOTS OF THIS CODE: the ${earlier.length} PIVOT holds were taken before the code was replaced. Save new ones (this call again, with screenshots).`
+        : "",
       failed.length ? `NOT SAVED (tell the owner):\n${failed.map((f) => `- ${f}`).join("\n")}` : "",
       d.shared && !d.shared.gone
         ? `Built with the shared kit "${d.shared.title}": ${d.shared.paths.length} files stored there, joined on every copy.`
@@ -1892,14 +1899,19 @@ const getMyDesign: PivotTool<typeof getMyDesignInput> = {
       };
     }
     const url = componentUrl(source as { appUrl?: string }, r.id);
-    const shots = r.assets
-      .filter((a) => a.role === "design-shot" && !a.missing)
-      .map((a) => ({
-        assetId: a.id,
-        viewport: (a.meta?.viewport as string | undefined) ?? null,
-        width: a.width,
-        height: a.height,
-      }));
+    const { current, earlier } = designShots(
+      r.assets.filter((a) => !a.missing),
+      r.meta,
+    );
+    // only while the code has no screenshot of its own
+    const outdated = !current.length && earlier.length > 0;
+    const shots = (outdated ? earlier : current).map((a) => ({
+      assetId: a.id,
+      viewport: (a.meta?.viewport as string | undefined) ?? null,
+      width: a.width,
+      height: a.height,
+      ...(outdated ? { ofEarlierCode: true } : {}),
+    }));
     const videos = r.assets
       .filter((a) => a.role === "design-video" && !a.missing)
       .map((a) => ({ assetId: a.id, fileName: a.fileName, size: a.size }));
@@ -1941,9 +1953,11 @@ const getMyDesign: PivotTool<typeof getMyDesignInput> = {
       d.tokens.length ? `Tokens it relies on:\n${d.tokens.map((t) => `- ${t.name}: ${t.value}`).join("\n")}` : "",
       `Usage:\n${d.usage}`,
       d.assets.length ? `Non-code files: ${d.assets.map((a) => `${a.path} (${a.size} bytes)`).join(", ")}` : "",
-      shots.length
-        ? `Screenshots of the original: ${shots.map((s) => `${s.viewport ?? "screenshot"} ${s.width}×${s.height}`).join(", ")}. get_reference_images with id ${r.id} and which "shots" shows them; compare the rebuild with them.`
-        : "No screenshots of the original.",
+      outdated
+        ? `No screenshots of this code: the ${shots.length} PIVOT holds were taken before the code was replaced ${d.codeSavedAt.slice(0, 10)}. Don't compare the rebuild with them.`
+        : shots.length
+          ? `Screenshots of the original: ${shots.map((s) => `${s.viewport ?? "screenshot"} ${s.width}×${s.height}`).join(", ")}. get_reference_images with id ${r.id} and which "shots" shows them; compare the rebuild with them.`
+          : "No screenshots of the original.",
       videos.length ? `Video of it moving: ${videos.map((v) => v.fileName).join(", ")} (on its PIVOT page).` : "",
       ...scanLines(d.scan),
     ].filter(Boolean);

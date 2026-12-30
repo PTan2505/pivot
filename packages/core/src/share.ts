@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { getAsset, readAssetBytes } from "./assets";
 import { componentOf } from "./components";
+import { withoutEarlierShots } from "./design-shots";
 import { resolveWriteTarget, WriteTargetError } from "./write-target";
 import { getResource } from "./resources";
 import { TAG_KIND_LABELS, TYPE_DEFS } from "./types";
@@ -43,7 +44,7 @@ export async function createSharePackage(
     }
     const component = r.type === "component" ? componentOf(r) : null;
     const images: string[] = [];
-    for (const a of r.assets.filter(
+    for (const a of withoutEarlierShots(r.assets, r.meta).filter(
       (x) => x.role === "screenshot" || x.role === "screenshot-full" || x.role === "state" || x.role === "design-shot",
     )) {
       const row = await getAsset(a.id);
