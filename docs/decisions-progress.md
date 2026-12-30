@@ -2,6 +2,15 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Library cards: four to a row, silver in light (2026-12-30)
+
+- Status: Built on `fix/library-four-columns`. pivot-studio 0.15.1, no plugin release.
+- **Asked for by the owner** after a first look at the Titanium app on their own library:
+  - five cards a row looked too small. The wall stops at four, where it had five from 1680px and six from 2160px.
+  - in the light theme a card had the colour of the page: the white sheen lay over a nearly white face. Cards are now silver (`plate-silver`); the text on them keeps at least 5.4:1. The dark theme is unchanged.
+- **Checked** at six widths from 390 to 2560px: at most four columns and no sideways scroll.
+- SPEC §7 and DESIGN.md (The cards, Metal) updated.
+
 ## An overview is one page, not a stack of blocks (2026-12-30)
 
 - Status: Built on `feat/dashboard-relates`. Plugin 0.25.0, no npm release.
