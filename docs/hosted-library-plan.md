@@ -1,0 +1,63 @@
+# PIVOT as a public library and a set of skills
+
+Written on 2026-12-27 and set aside while the skills were improved. Taken up again on 2026-12-30: the answers under "Decided" are the owner's, from both days. **Status: waiting for the owner's approval. Nothing here is built yet.** What the library must do in detail is in [hosted-library-requirements.md](hosted-library-requirements.md). It changes decisions #3 (local only), #50 (the landing page) and #53–#54 (skills), and the external search of §18 in [SPEC.md](SPEC.md).
+
+## What it becomes
+
+Someone who wants to design with PIVOT adds one set of skills to the tool they already use. No app, no account, no database, no key. The skills work on their own: they design, check their own mockups and show them on a page on the user's machine, where the user compares versions, pins notes and picks one. They can start from one of the owner's sample projects, shown running in the same place. A public site shows those designs and kits to everyone, each with its code and its prompt to copy.
+
+Everything taken from others (reference screenshots, third-party components) stays the owner's private library and is never part of the public one.
+
+## Decided
+
+| Question                       | The owner's answer                                                                                                                      |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| What "hosted" means            | A public library to read and copy from, plus the skills. No accounts and no design sessions on the web (again 2026-12-30)               |
+| Order                          | The skills first, the site second. The sample projects come with the skills, shown inside Claude Code (2026-12-30)                      |
+| Tools                          | Claude Code first. Cursor, Codex and Claude on the web come later (changed 2026-12-30, after first asking for all three together)       |
+| Reviewing mockups              | A page on the user's machine: compare, try, pin notes, pick a version (2026-12-30)                                                      |
+| The site                       | One site: a short introduction with the install line, straight into the library, in Titanium. It replaces the landing page (2026-12-30) |
+| What is published first        | The seven sample consoles and the two kits (2026-12-30)                                                                                 |
+| References from other sites    | The owner's only. Users never see them                                                                                                  |
+| Third-party components         | The owner's only, open source ones included                                                                                             |
+| Who adds to the library        | Only the owner                                                                                                                          |
+| Price                          | Free                                                                                                                                    |
+| The npm version                | Kept, not promoted                                                                                                                      |
+| Licence of the owner's designs | Free to use, not to resell (see "The licence")                                                                                          |
+| When the library lacks one     | The agent says so and works from the skills' rules. No web search, no third-party catalogues                                            |
+
+## The two parts
+
+**The library** is planned here and in the [requirements](hosted-library-requirements.md): permissions, storage, the build, publishing, and seven steps to get there.
+
+**The skills** are improved separately (the owner, 2026-12-30), so this plan no longer has steps for them. What was found while planning, for whoever takes that up:
+
+- The craft files, house styles, mockup check, task scripts and reviewer need no PIVOT. The flow does: `pivot:design` names PIVOT's tools about 50 times, `pivot:redesign` about 25, and a hook tells everyone at the start of a session to run the app.
+- `preview.mjs` already compares versions and takes pinned notes, but reads the versions from PIVOT and sends the notes back there. Without the app it needs a folder to read from and a way to hand the notes to the agent.
+- Cursor and Codex document the same `SKILL.md` folders and plugins of their own; Claude on the web takes a zip and may not be able to run the mockup check. None of the three has been tried.
+
+## The site
+
+It grows from `apps/site`: a short introduction with the install line, then the same store as a gallery. A design's page shows it running, on desktop and phone, with **Copy code**, **Copy prompt** and the zip. Its look gets its own design round, in Titanium. The 3D story of today's page goes, unless that round brings a part of it back.
+
+## The licence
+
+The owner's designs, components and design systems may be used, not resold:
+
+- **Allowed:** use, change and ship them in any product, personal, commercial or for a client, without credit.
+- **Not allowed:** sell, sublicense or give them away as themselves, changed or not: in a component library, a template, a UI kit, a theme shop or a generator that offers them.
+
+What follows from that:
+
+- This is not an open source licence, and the site must not call it one. PIVOT's code and its skills stay MIT.
+- **The designs never live in the MIT repository.** They are kept in the public store with their own licence file, so nobody can read MIT onto them.
+- The licence travels with each copy: a short notice at the top of copied code, a line at the end of a copied prompt, and a field the MCP tools return, which the agent repeats to the user once.
+- An existing text to start from: MIT with the Commons Clause, or a short licence of our own that says the two points above in plain words. The Commons Clause only speaks of selling, so giving the kit away needs its own sentence. A lawyer should read the final text.
+
+## References, now for the owner only
+
+The trial of 2026-12-27 proposed five layouts for a console, and three were marketing pages about software. Real app screens sit behind a login, so a web search finds the page that sells them. This still matters to the owner's own sessions:
+
+1. Each reference says what it shows (**app screen**, marketing page, docs, sign-in…) and which **parts** can be learned from it.
+2. The search asks by kind and part. For a console a marketing page is left out, not ranked lower.
+3. Three to six that fit, and an honest "none yet" otherwise. No web search, no third-party catalogues.
