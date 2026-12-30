@@ -1,12 +1,13 @@
 "use client";
 
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { addableTypes, TYPE_DEFS, type ResourceDTO, type ResourceType } from "@pivot/core/types";
+import { Working } from "@/components/brand";
 import { TagsEditor } from "@/components/tags-editor";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -205,10 +206,10 @@ function AddUrlForm({
         </div>
 
         {single && (
-          <div className="space-y-3 rounded-[14px] bg-surface p-4">
+          <div className="edge-light space-y-3 rounded-2xl plate p-4">
             {preview.isFetching && (
               <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="size-3 animate-spin" /> Fetching page details…
+                <Working className="size-4" /> Fetching page details…
               </p>
             )}
             {preview.data?.error && (
@@ -233,7 +234,7 @@ function AddUrlForm({
                   src={preview.data.metadata.imageUrl}
                   alt=""
                   referrerPolicy="no-referrer"
-                  className="h-20 w-32 shrink-0 rounded-[10px] object-cover"
+                  className="h-20 w-32 shrink-0 rounded-md object-cover"
                 />
               )}
               <div className="flex-1 space-y-2">
@@ -271,7 +272,7 @@ function AddUrlForm({
             Cancel
           </Button>
           <Button type="submit" disabled={!urls.length || saving}>
-            {saving && <Loader2 className="animate-spin" />}
+            {saving && <Working />}
             {urls.length > 1 ? `Add ${urls.length} resources` : "Save"}
           </Button>
         </DialogFooter>

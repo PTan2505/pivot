@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { DesignSessionDetailDTO } from "@pivot/core/types";
+import { Working } from "@/components/brand";
 import { MockupStage } from "@/components/mockup-stage";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 
-/** The session's mockups full screen, like the real site, with the controls in a drawer (`?round=&v=` pick one). */
+/** The session's mockups full screen, like the real site, with the controls in a drawer (`?round=&v=` pick one, `&comment=1` opens it ready to comment). */
 function FullScreenMockups() {
   const { id } = useParams<{ id: string }>();
   const params = useSearchParams();
@@ -32,7 +33,7 @@ function FullScreenMockups() {
   if (isLoading)
     return (
       <div className="fixed inset-0 grid place-items-center bg-canvas text-ink-muted" role="status">
-        <Loader2 className="size-5 animate-spin" aria-label="Loading the mockups" />
+        <Working className="size-5" label="Loading the mockups" />
       </div>
     );
   if (error || !s || s.mockups.length === 0)
@@ -52,7 +53,7 @@ function FullScreenMockups() {
     );
   const round = Number(params.get("round")) || undefined;
   const n = Number(params.get("v")) || undefined;
-  return <MockupStage session={s} asked={{ round, n }} />;
+  return <MockupStage session={s} asked={{ round, n, comment: params.get("comment") === "1" }} />;
 }
 
 export default function MockupsPage() {

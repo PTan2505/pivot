@@ -141,7 +141,7 @@ function Stage({
             </>
           }
         />
-        <p className="mt-2 text-xs text-ink-subtle">
+        <p className="mt-2 text-xs text-ink-muted">
           PIVOT’s live preview, running on its own origin with no network.
           {live.builtFrom && live.builtFrom !== d.codeSha256 && " Built from earlier code."}
         </p>
@@ -171,7 +171,7 @@ function Stage({
         extra={canBuild && <BuildButton build={build} size="xs" />}
       />
       {media.length > 0 && (
-        <p className="mt-2 text-xs text-ink-subtle">
+        <p className="mt-2 text-xs text-ink-muted">
           {earlier.length > 0 && !shots.length
             ? "Screenshots of the earlier code, taken before it was replaced."
             : "Screenshots saved with the design."}
@@ -245,12 +245,12 @@ function ShotStage({
   const step = (by: number) => setShown(group.items[(at + by + group.items.length) % group.items.length].id);
   const noun = group.key === "video" ? "video" : "shot";
   return (
-    <div className="relative rounded-[14px] bg-surface p-3">
+    <div className="relative">
       {current.role === "design-video" ? (
         <video
           key={current.id}
           src={`/api/assets/${current.id}`}
-          className={cn("block rounded-[10px] bg-canvas object-contain", STAGE)}
+          className={cn("pic-edge block rounded-2xl bg-surface object-contain", STAGE)}
           controls
           muted
           playsInline
@@ -265,7 +265,7 @@ function ShotStage({
           tabIndex={0}
           role="region"
           aria-label={`${labels.get(current.id) ?? "Screenshot"}, scrolls`}
-          className={cn("overflow-y-auto overscroll-contain rounded-[10px] bg-canvas", STAGE)}
+          className={cn("pic-edge overflow-y-auto overscroll-contain rounded-2xl bg-surface", STAGE)}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- a stored screenshot, served by PIVOT's asset route */}
           <img
@@ -278,7 +278,11 @@ function ShotStage({
       {media.length > 1 && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {groups.length > 1 && (
-            <div role="group" aria-label="Which view" className="flex flex-wrap gap-1">
+            <div
+              role="group"
+              aria-label="Which view"
+              className="flex w-fit flex-wrap gap-0.5 rounded-full bg-surface p-0.5"
+            >
               {groups.map((g) => (
                 <Button
                   key={g.key}
@@ -286,8 +290,8 @@ function ShotStage({
                   size="sm"
                   aria-pressed={g.key === group.key}
                   className={cn(
-                    "bg-surface-raised max-sm:h-11",
-                    g.key === group.key && "bg-inverse text-on-inverse hover:bg-inverse hover:text-on-inverse",
+                    "bg-transparent text-ink-muted hover:bg-transparent hover:text-ink max-sm:h-11",
+                    g.key === group.key && "bg-selected satin text-ink hover:bg-selected",
                   )}
                   onClick={() => setShown(g.items[0].id)}
                 >
@@ -389,26 +393,26 @@ function InstallPanel({ d, id, title }: { d: MyDesignMeta; id: string; title: st
     window.getSelection()?.addRange(r);
   };
   return (
-    <section aria-labelledby={headingId} className="space-y-3 rounded-[14px] bg-surface p-4">
+    <section aria-labelledby={headingId} className="edge-light space-y-3 rounded-2xl plate p-4">
       <h2 id={headingId} className="text-sm font-medium text-ink">
         Install
       </h2>
       {d.kind !== "kit" && standaloneOf(d).ok && (
         <div className="space-y-1.5">
-          <div className="flex items-start gap-2 rounded-[10px] bg-surface-raised py-2 pr-2 pl-3">
+          <div className="flex items-start gap-2 rounded-md bg-surface-raised py-2 pr-2 pl-3">
             <code className="min-w-0 flex-1 pt-0.5 font-mono text-[12.5px] leading-relaxed break-all text-ink-secondary">
               {projectCommand({ id, title })}
             </code>
             <CopyButton text={projectCommand({ id, title })} label="Copy command" name="the new project command" />
           </div>
-          <p className="text-xs text-ink-subtle">
+          <p className="text-xs text-ink-muted">
             A project of its own in <span className="font-mono">{slugOf(title) || id}</span>: then npm install and npm
             run dev. For a project you already have, leave out --project.
           </p>
         </div>
       )}
       {command ? (
-        <div className="flex items-start gap-2 rounded-[10px] bg-surface-raised py-2 pr-2 pl-3">
+        <div className="flex items-start gap-2 rounded-md bg-surface-raised py-2 pr-2 pl-3">
           <code
             ref={cmdRef}
             className="min-w-0 flex-1 pt-0.5 font-mono text-[12.5px] leading-relaxed break-all text-ink-secondary"
@@ -421,7 +425,7 @@ function InstallPanel({ d, id, title }: { d: MyDesignMeta; id: string; title: st
         <p className="text-sm text-ink-muted">No npm packages: copy the files from Code, or download the zip.</p>
       )}
       {d.install.length > 0 && (
-        <ol className="list-decimal space-y-1 pl-5 text-sm text-ink-secondary marker:text-ink-subtle">
+        <ol className="list-decimal space-y-1 pl-5 text-sm text-ink-secondary marker:text-ink-muted">
           {d.install.map((s, i) => (
             <li key={i}>{s}</li>
           ))}
@@ -446,7 +450,7 @@ function UsagePanel({ d }: { d: MyDesignMeta }) {
   const headingId = useId();
   const theme = tailwindTheme(d.tokens);
   return (
-    <section aria-labelledby={headingId} className="space-y-3 rounded-[14px] bg-surface p-4">
+    <section aria-labelledby={headingId} className="edge-light space-y-3 rounded-2xl plate p-4">
       <h2 id={headingId} className="text-sm font-medium text-ink">
         Usage
       </h2>
@@ -461,13 +465,13 @@ function UsagePanel({ d }: { d: MyDesignMeta }) {
           </summary>
           {theme && (
             <div className="mt-2 flex items-center gap-3">
-              <p className="min-w-0 flex-1 text-xs text-ink-subtle">
+              <p className="min-w-0 flex-1 text-xs text-ink-muted">
                 In a Tailwind CSS 4 project, these name the same tokens as utilities (bg-…, rounded-…).
               </p>
               <CopyButton text={theme} label="Copy for Tailwind" name="the tokens as a Tailwind theme" />
             </div>
           )}
-          <dl className="mt-2 grid grid-cols-[minmax(0,auto)_1fr] gap-x-4 gap-y-1.5 rounded-[10px] bg-surface-raised p-3 font-mono text-[12.5px]">
+          <dl className="mt-2 grid grid-cols-[minmax(0,auto)_1fr] gap-x-4 gap-y-1.5 rounded-md bg-surface-raised p-3 font-mono text-[12.5px]">
             {d.tokens.map((t) => (
               <div key={t.name} className="contents">
                 <dt className="min-w-0 break-all text-ink">{t.name}</dt>
@@ -523,7 +527,7 @@ export function MyDesignMain({
           <TabsContent
             value="code"
             tabIndex={-1}
-            className={cn("space-y-4 rounded-[14px] bg-surface p-4", PANEL_CLASS)}
+            className={cn("edge-light space-y-4 rounded-2xl plate p-4", PANEL_CLASS)}
           >
             <CodeView
               files={view.files}
@@ -551,21 +555,21 @@ const size = (n: number) =>
 function OtherFiles({ d }: { d: MyDesignMeta }) {
   return (
     <div className="space-y-2">
-      <h3 className="text-xs text-ink-subtle">Other files, written to these paths on reuse</h3>
+      <h3 className="text-xs text-ink-muted">Other files, written to these paths on reuse</h3>
       <ul className="space-y-1">
         {d.assets.map((a) => (
           <li
             key={a.path}
-            className="flex items-center gap-3 rounded-[10px] bg-surface-raised px-3 py-2 font-mono text-xs text-ink-secondary"
+            className="flex items-center gap-3 rounded-md bg-surface-raised px-3 py-2 font-mono text-xs text-ink-secondary"
           >
             <a
               href={`/api/assets/${a.assetId}`}
               download={baseName(a.path)}
-              className="min-w-0 flex-1 truncate text-accent-text hover:underline"
+              className="min-w-0 flex-1 truncate text-link"
             >
               {a.path}
             </a>
-            <span className="shrink-0 text-ink-subtle">{size(a.size)}</span>
+            <span className="shrink-0 text-ink-muted">{size(a.size)}</span>
           </li>
         ))}
       </ul>
@@ -604,11 +608,11 @@ export function MyDesignAbout({ d, id }: { d: MyDesignMeta; id: string }) {
   const titles = new Map((data?.sessions ?? []).map((s) => [s.id, s.title]));
   return (
     <dl className="grid grid-cols-[72px_1fr] gap-x-3 gap-y-2 text-sm">
-      <dt className="text-ink-subtle">Kind</dt>
+      <dt className="text-ink-muted">Kind</dt>
       <dd className="min-w-0 text-ink-secondary">{KIND_LABEL[d.kind]}</dd>
       {d.kind !== "kit" && (
         <>
-          <dt className="text-ink-subtle">Alone</dt>
+          <dt className="text-ink-muted">Alone</dt>
           <dd className="min-w-0 text-ink-secondary">
             {STANDALONE_LABEL[standaloneState(d)]}
             {!alone.ok && (
@@ -632,12 +636,12 @@ export function MyDesignAbout({ d, id }: { d: MyDesignMeta; id: string }) {
       )}
       {d.shared && (
         <>
-          <dt className="text-ink-subtle">Built with</dt>
+          <dt className="text-ink-muted">Built with</dt>
           <dd className="min-w-0 text-ink-secondary">
             {d.shared.gone ? (
               "A shared kit that is gone"
             ) : (
-              <Link href={`/r/${d.shared.id}`} className="block truncate text-accent-text hover:underline">
+              <Link href={`/r/${d.shared.id}`} className="block truncate text-link">
                 {d.shared.title}
               </Link>
             )}
@@ -647,10 +651,10 @@ export function MyDesignAbout({ d, id }: { d: MyDesignMeta; id: string }) {
       )}
       {!!users?.designs.length && (
         <>
-          <dt className="text-ink-subtle">Used by</dt>
+          <dt className="text-ink-muted">Used by</dt>
           <dd className="min-w-0 space-y-1">
             {users.designs.map((u) => (
-              <Link key={u.id} href={`/r/${u.id}`} className="block truncate text-accent-text hover:underline">
+              <Link key={u.id} href={`/r/${u.id}`} className="block truncate text-link">
                 {u.title}
               </Link>
             ))}
@@ -659,16 +663,16 @@ export function MyDesignAbout({ d, id }: { d: MyDesignMeta; id: string }) {
       )}
       {d.source.project && (
         <>
-          <dt className="text-ink-subtle">Project</dt>
+          <dt className="text-ink-muted">Project</dt>
           <dd className="min-w-0 break-words text-ink-secondary">{d.source.project}</dd>
         </>
       )}
       {!!d.source.sessionIds?.length && (
         <>
-          <dt className="text-ink-subtle">Sessions</dt>
+          <dt className="text-ink-muted">Sessions</dt>
           <dd className="min-w-0 space-y-1">
             {d.source.sessionIds.map((s) => (
-              <Link key={s} href={`/design/${s}`} className="block truncate text-accent-text hover:underline">
+              <Link key={s} href={`/design/${s}`} className="block truncate text-link">
                 {titles.get(s) ?? "Design session"}
               </Link>
             ))}
@@ -713,23 +717,20 @@ export function MyDesignScan({ d }: { d: MyDesignMeta }) {
   const inFiles = new Set(d.files.map((f) => f.path));
   return (
     <div className="space-y-1.5">
-      <h3 className="text-xs text-ink-subtle">
+      <h3 className="text-xs text-ink-muted">
         PIVOT’s scan · {flags.length ? `${flags.length} ${flags.length === 1 ? "flag" : "flags"}` : "found nothing"}
       </h3>
       {flags.length > 0 && (
         <ul className="space-y-1.5">
           {flags.slice(0, 20).map((f, i) => (
-            <li
-              key={i}
-              className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5 rounded-[10px] bg-surface-raised p-2.5"
-            >
+            <li key={i} className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5 rounded-md bg-surface-raised p-2.5">
               <span className={cn(CHIP, "h-5 px-2")}>{f.kind}</span>
               <span className="min-w-0 text-[13px] break-words text-ink">{f.what}</span>
               <span className="col-start-2 min-w-0 font-mono text-xs break-all text-ink-muted">
                 {inFiles.has(f.file) && f.line ? (
                   <button
                     type="button"
-                    className="text-accent-text hover:underline"
+                    className="text-link"
                     onClick={() => view.go({ tab: "code", file: f.file, line: f.line })}
                     aria-label={`Open ${f.file} at line ${f.line}`}
                   >
@@ -743,7 +744,7 @@ export function MyDesignScan({ d }: { d: MyDesignMeta }) {
           ))}
         </ul>
       )}
-      {flags.length > 20 && <p className="text-xs text-ink-subtle">…and {flags.length - 20} more.</p>}
+      {flags.length > 20 && <p className="text-xs text-ink-muted">…and {flags.length - 20} more.</p>}
     </div>
   );
 }

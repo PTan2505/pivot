@@ -1,7 +1,18 @@
 "use client";
 
-import { Eye, ExternalLink, FolderSync, Layers, Link2, Search, Settings, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import {
+  Eye,
+  ExternalLink,
+  FolderSync,
+  Layers,
+  Link2,
+  ListFilter,
+  PenTool,
+  Search,
+  Settings,
+  Trash2,
+} from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -16,6 +27,7 @@ import {
 } from "@pivot/core/types";
 import { useCreateOfType } from "@/components/add-menu";
 import { ScopeSwitch } from "@/components/external-search";
+import { useDesignSessions } from "@/components/design-project-bits";
 import { hostOf } from "@/components/resource-card";
 import { TypeIcon } from "@/components/type-icon";
 import {
@@ -42,9 +54,14 @@ import {
   useShowOther,
 } from "@/lib/api";
 
+/** Pages whose list a typed search can narrow in place. */
+const LIST_ROUTES = /^\/($|collections\/|trash$)/;
+
 export function CommandPalette() {
   const { paletteOpen, setPaletteOpen, openAddUrl } = useUi();
   const router = useRouter();
+  const pathname = usePathname();
+  const sp = useSearchParams();
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [highlighted, setHighlighted] = useState("");
@@ -74,6 +91,24 @@ export function CommandPalette() {
     return () => window.removeEventListener("keydown", onKey);
   }, [paletteOpen, setPaletteOpen]);
 
+  // On a page that is narrowed by a search, the palette opens with it, ready to change.
+  const onList = LIST_ROUTES.test(pathname);
+  const listQuery = (onList && sp.get("q")) || "";
+  const [wasOpen, setWasOpen] = useState(false);
+  if (paletteOpen !== wasOpen) {
+    setWasOpen(paletteOpen);
+    if (paletteOpen && listQuery) {
+      setSearch(listQuery);
+      setDebounced(listQuery);
+    }
+  }
+  /** The typed words as a filter on the list behind the palette, or on the whole Library from any other page. */
+  const filterList = () => {
+    const next = new URLSearchParams(onList ? sp.toString() : "");
+    next.set("q", search.trim());
+    router.push(`${onList ? pathname : "/"}?${next}`);
+  };
+
   const setOpen = (open: boolean) => {
     if (!open) setSearch("");
     setPaletteOpen(open);
@@ -102,6 +137,18 @@ export function CommandPalette() {
       : [],
   );
 
+  const sessions = useDesignSessions({ enabled: paletteOpen && !!debounced }).data?.sessions ?? [];
+  const words = debounced.toLowerCase().split(/\s+/).filter(Boolean);
+  const foundSessions =
+    scope === "external" || !words.length
+      ? []
+      : sessions
+          .filter((s) => {
+            const text = `${s.title} ${s.surface} ${s.project?.name ?? s.targetProject}`.toLowerCase();
+            return words.every((w) => text.includes(w));
+          })
+          .slice(0, 5);
+
   const run = (fn: () => void) => {
     setOpen(false);
     fn();
@@ -122,14 +169,28 @@ export function CommandPalette() {
           run(() => copy(r));
         }}
       >
-        <CommandInput placeholder="Search resources, or type a command…" value={search} onValueChange={setSearch} />
+        <CommandInput placeholder="Search everything, or type a command" value={search} onValueChange={setSearch} />
         {search.trim() && (
           <div className="flex items-center gap-2 border-b border-divider px-3 py-2">
             <ScopeSwitch value={scope} onChange={setScope} />
           </div>
         )}
-        <CommandList className="max-h-[60vh]">
+        <CommandList className="max-h-[min(60vh,calc(66vh-104px))]">
           <CommandEmpty>{pending ? "Searching…" : "No results."}</CommandEmpty>
+          {search.trim() && scope !== "external" && (
+            <CommandGroup heading="On the wall">
+              <CommandItem value={`Show every match ${search}`} keywords={[search]} onSelect={() => run(filterList)}>
+                <ListFilter className="text-muted-foreground" />
+                <span className="truncate">
+                  {pathname.startsWith("/collections/")
+                    ? "Search this collection"
+                    : pathname === "/trash"
+                      ? "Search the trash"
+                      : "Show every match in the Library"}
+                </span>
+              </CommandItem>
+            </CommandGroup>
+          )}
           {shown.length > 0 && (
             <CommandGroup heading={debounced ? "Resources" : "Recent"}>
               {shown.map((r) => (
@@ -143,6 +204,24 @@ export function CommandPalette() {
                   <span className="truncate">{r.title}</span>
                   <span className="ml-1 truncate text-xs text-muted-foreground">
                     {hostOf(r.sourceUrl) ?? TYPE_DEFS[r.type].label}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {foundSessions.length > 0 && (
+            <CommandGroup heading="Design sessions">
+              {foundSessions.map((s) => (
+                <CommandItem
+                  key={s.id}
+                  value={`${s.title} ${s.id}`}
+                  keywords={[debounced]}
+                  onSelect={() => run(() => router.push(`/design/${s.id}`))}
+                >
+                  <PenTool className="text-muted-foreground" />
+                  <span className="truncate">{s.title}</span>
+                  <span className="ml-1 truncate text-xs text-muted-foreground">
+                    {s.project?.name ?? s.targetProject}
                   </span>
                 </CommandItem>
               ))}
@@ -283,6 +362,9 @@ export function CommandPalette() {
                 <CommandShortcut>collection</CommandShortcut>
               </CommandItem>
             ))}
+            <CommandItem onSelect={() => run(() => router.push("/design"))}>
+              <PenTool /> Design sessions
+            </CommandItem>
             <CommandItem onSelect={() => run(() => router.push("/trash"))}>
               <Trash2 /> Trash
             </CommandItem>

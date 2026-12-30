@@ -1,9 +1,10 @@
 "use client";
 
-import { HardDriveUpload, Loader2 } from "lucide-react";
+import { HardDriveUpload } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Working } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -115,7 +116,7 @@ export function SkillWriteDialog({
               Writes <span className="font-mono [overflow-wrap:anywhere] text-ink">{ready.target}</span> (content{" "}
               <span className="font-mono">{ready.contentHash?.slice(0, 12)}</span>), exactly this:
             </p>
-            <pre className="max-h-56 overflow-auto rounded-[10px] bg-surface-raised p-3 font-mono text-xs whitespace-pre-wrap text-ink-secondary">
+            <pre className="max-h-56 overflow-auto rounded-md bg-surface-raised p-3 font-mono text-xs whitespace-pre-wrap text-ink-secondary">
               {ready.content}
             </pre>
           </div>
@@ -148,7 +149,7 @@ export function SkillWriteDialog({
             Cancel
           </Button>
           <Button disabled={saving || !ready || !passphrase} onClick={write}>
-            {saving ? <Loader2 className="animate-spin" /> : <HardDriveUpload />} {force ? "Overwrite disk" : "Save"}
+            {saving ? <Working /> : <HardDriveUpload />} {force ? "Overwrite disk" : "Save"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -19,16 +19,21 @@ export function ConfirmButton({
   description,
   confirmLabel = "Confirm",
   onConfirm,
+  open,
+  onOpenChange,
 }: {
-  children: ReactNode;
+  /** What opens it; leave it out when `open` does. */
+  children?: ReactNode;
   title: string;
   description?: string;
   confirmLabel?: string;
   onConfirm: () => void | Promise<void>;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      {children && <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>}
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>

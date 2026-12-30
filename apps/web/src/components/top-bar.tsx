@@ -1,17 +1,29 @@
 "use client";
 
-import { gsap } from "gsap";
-import { Ellipsis, Folder, FolderPlus, Inbox, PenTool, Search, Settings, Trash2 } from "lucide-react";
+import {
+  Ellipsis,
+  Folder,
+  FolderPlus,
+  Gem,
+  Globe,
+  Inbox,
+  Layers,
+  PenTool,
+  Search,
+  Settings,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { isAgentType, isOtherType, isResourceType, visibleSections } from "@pivot/core/types";
+import { isAgentType, isOtherType, isResourceType, type ResourceDetailDTO } from "@pivot/core/types";
 import { AddMenu } from "@/components/add-menu";
+import { PivotWordmark } from "@/components/brand";
 import { ModeSwitch } from "@/components/mode-switch";
-import { PivotMark, PivotWordmark } from "@/components/brand";
-import { clip, clipTo, eases, reducedMotion, useIndicator, useScrollDirection } from "@/components/nav-motion";
-import { SECTION_ICONS, SectionNav, useActiveSection, useOptimisticSection } from "@/components/section-nav";
+import { marker, useMarker } from "@/components/nav-motion";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -26,141 +38,96 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { sectionHref } from "@/hooks/use-library-params";
+import { useUi } from "@/components/ui-store";
 import { api, useCollections, useCounts, useInvalidate, useShowOther } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-const LIBRARY_ROUTES = /^\/($|collections\/|trash$)/;
 const focus =
   "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-accent-text";
-const wide = () => window.matchMedia("(min-width: 64rem)").matches;
+
+type PlaceId = "library" | "my-designs" | "sessions" | "sources";
+const PLACES: Record<PlaceId, { label: string; href: string; icon: LucideIcon }> = {
+  library: { label: "Library", href: "/", icon: Layers },
+  "my-designs": { label: "My designs", href: "/?type=my_design", icon: Gem },
+  sessions: { label: "Sessions", href: "/design", icon: PenTool },
+  sources: { label: "Sources", href: "/?type=source", icon: Globe },
+};
+const MODES: PlaceId[] = ["library", "sessions"];
+const DOCK: PlaceId[] = ["library", "my-designs", "sessions", "sources"];
+
+/** Where the page belongs, or null (Settings, Trash, captures). `among` decides how fine: the two modes, or the dock. */
+function usePlace(among: PlaceId[]) {
+  const pathname = usePathname();
+  const asked = useSearchParams().get("type");
+  // an item's page belongs where its type is listed; the query is the page's own, so it loads once
+  const id = /^\/r\/([^/]+)/.exec(pathname)?.[1];
+  const { data: item } = useQuery({
+    queryKey: ["resource", id],
+    queryFn: () => api<ResourceDetailDTO>(`/api/resources/${id}`),
+    enabled: !!id,
+  });
+  const type = id ? item?.type : asked;
+  if (pathname.startsWith("/design")) return "sessions";
+  if (id && !type && among.includes("sources")) return null; // not loaded yet: light nothing rather than guess
+  if (pathname === "/" || id) {
+    if (among.includes("my-designs") && type === "my_design") return "my-designs";
+    if (among.includes("sources") && type === "source") return "sources";
+    return "library";
+  }
+  return pathname.startsWith("/collections/") ? "library" : null;
+}
+
+/** The place shown as current: the one just pressed, at once, until the route has caught up. */
+function useShownPlace(among: PlaceId[]) {
+  const place = usePlace(among);
+  const routeKey = `${usePathname()}?${useSearchParams().toString()}`;
+  const [pressed, setPressed] = useState<{ id: PlaceId; from: string } | null>(null);
+  const shown = pressed?.from === routeKey ? pressed.id : place;
+  return [place, shown, (id: PlaceId) => setPressed({ id, from: routeKey })] as const;
+}
+
+/** One of the header's three parts: 52px high, floating over the page. */
+const island = "island edge-light flex h-[52px] min-w-0 items-center";
 
 /**
- * The top bar, direction "1 · Floating capsule" with the owner's major change "6 · Full width, then capsule · A content
- * stays" (design session "PIVOT navbar redesign", approved 2026-11-16). From 1024px: at the top of the page a glass bar
- * 72px tall across the full width, holding the logo, the sections, a 320px search pill, Inbox (only while
- * something waits), More and Add inside a 1240px frame. Scrolling down shrinks the glass into a capsule 1240×60px,
- * 12px below the top (M2′); the content stays in its frame and drops 6px. Below 1024px: a full-width 64px row (logo,
- * search, Inbox) that shrinks into a 56px capsule the same way, and a dock at the bottom with the sections, More and
- * Add (M5). The bar is fixed and the page starts below it: its measured height is `--topbar-h`, which shrinking never
- * changes.
+ * The top bar of "Two modes" (design session 1b793901, approved 2026-12-29) as three islands (picked by the owner
+ * 2026-12-30): the wordmark and the two modes (Library, Sessions); search; then light/dark, Inbox while something waits,
+ * the ⋯ menu and Add. There is no bar behind them, so the space between belongs to the page (clicks go through). From
+ * 1024px one row that stays at the top; below that search takes a second row, the islands scroll away with the page and
+ * the places move to a dock at the bottom. `--topbar-h` is how much of the window they cover while scrolling.
  */
 export function TopBar() {
   const pathname = usePathname();
   const sp = useSearchParams();
   const type = sp.get("type");
   const barRef = useRef<HTMLElement>(null);
-  const shellRef = useRef<HTMLDivElement>(null);
-  const rowRef = useRef<HTMLDivElement>(null);
-  const phoneShellRef = useRef<HTMLDivElement>(null);
-  const pillRef = useRef<HTMLButtonElement>(null);
-  const prowRef = useRef<HTMLDivElement>(null);
-  const phoneSearchRef = useRef<HTMLButtonElement>(null);
-  const deskFieldRef = useRef<HTMLDivElement>(null);
-  const phoneFieldRef = useRef<HTMLDivElement>(null);
-  const dockRef = useRef<HTMLDivElement>(null);
   const [newCollection, setNewCollection] = useState(false);
   const showOther = useShowOther();
-  // a hidden type's page doesn't turn Add into "New prompt…"
-  // a type only the agent creates (a component) keeps the general Add, never "New component"
+  // a hidden type's page doesn't turn Add into "Add a prompt", nor a type only the agent creates (a component)
   const preferType =
     pathname === "/" && isResourceType(type) && (showOther || !isOtherType(type)) && !isAgentType(type)
       ? type
       : undefined;
+  // these pages have a main action of their own (Copy link, Approve, Place), so Add steps back: one primary per screen
+  const ownAction =
+    /^\/(r|design)\/[^/]+/.test(pathname) || (pathname === "/design" && sp.get("project") === "unsorted");
 
-  // The page starts below the bar.
   useEffect(() => {
     const bar = barRef.current;
     if (!bar) return;
     const root = document.documentElement;
-    const ro = new ResizeObserver(() => root.style.setProperty("--topbar-h", `${bar.offsetHeight}px`));
-    ro.observe(bar);
-    return () => ro.disconnect();
-  }, []);
-
-  // M2′: shrink the full-width glass into the capsule. Built on the first condense, for the layout showing (desktop or
-  // phone), from the bar at rest; a width change throws it away. Only clip-path and transforms move.
-  const shrink = useRef<gsap.core.Timeline | null>(null);
-  const buildShrink = () => {
-    const desk = wide();
-    const shell = desk ? shellRef.current : phoneShellRef.current;
-    const row = desk ? rowRef.current : prowRef.current;
-    if (!shell || !row || !shell.getClientRects().length) return null;
-    eases();
-    const X = desk ? Math.max(24, (shell.offsetWidth - 1240) / 2) : 12;
-    const capsule = desk ? clip(12, X, 0, X, 30) : clip(8, X, 0, X, 28);
-    return gsap
-      .timeline({ paused: true, defaults: { duration: 0.27, ease: "pivot-panel" } })
-      .fromTo(shell, { clipPath: "inset(0px 0px 0px 0px round 0px)" }, { clipPath: capsule }, 0)
-      .to(row, { y: desk ? 6 : 4 }, 0);
-  };
-  const setCondensed = (on: boolean) => {
-    window.dispatchEvent(new Event("pivot:condense"));
-    // the glass's edge: a bottom hairline across the page, a ring around the capsule
-    barRef.current?.toggleAttribute("data-condensed", on);
-    if (on && !shrink.current) shrink.current = buildShrink();
-    const tl = shrink.current;
-    if (!tl) return;
-    if (reducedMotion()) tl.progress(on ? 1 : 0).pause();
-    else if (on) tl.play();
-    else tl.reverse();
-  };
-
-  // M5: the phone dock slides away while scrolling down, and is back at the page end or when focused.
-  const dockHidden = useRef(false);
-  const setDock = (hidden: boolean) => {
-    const dock = dockRef.current;
-    if (!dock || wide()) return;
-    if (hidden && dock.contains(document.activeElement)) hidden = false;
-    if (dockHidden.current === hidden) return;
-    dockHidden.current = hidden;
-    eases();
-    const h = dock.offsetHeight + 12 + 24;
-    if (reducedMotion())
-      gsap.to(dock, { opacity: hidden ? 0 : 1, y: 0, duration: 0.15, ease: "none", overwrite: true });
-    else gsap.to(dock, { y: hidden ? h : 0, opacity: 1, duration: 0.24, ease: "pivot-glide", overwrite: true });
-    dock.toggleAttribute("inert", hidden);
-  };
-
-  useScrollDirection(setCondensed, (down) => {
-    const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 64;
-    setDock(down && !atEnd);
-  });
-
-  // A change of width resets the bar to rest; height-only resizes (a phone browser's toolbar folding while scrolling)
-  // leave it alone.
-  useEffect(() => {
-    let width = window.innerWidth;
-    const reset = () => {
-      if (window.innerWidth === width) return;
-      width = window.innerWidth;
-      window.dispatchEvent(new Event("pivot:nav-reset"));
-      shrink.current?.progress(0).kill();
-      shrink.current = null;
-      barRef.current?.removeAttribute("data-condensed");
-      gsap.set([shellRef.current, rowRef.current, phoneShellRef.current, prowRef.current], {
-        clearProps: "transform,clipPath",
-      });
-      dockHidden.current = false;
-      if (dockRef.current) {
-        gsap.set(dockRef.current, { clearProps: "transform,opacity" });
-        dockRef.current.removeAttribute("inert");
-      }
+    const measure = () => {
+      const pinned = getComputedStyle(bar).position === "sticky";
+      root.style.setProperty("--topbar-h", `${pinned ? bar.offsetHeight : 0}px`);
     };
-    window.addEventListener("resize", reset);
-    return () => window.removeEventListener("resize", reset);
+    const ro = new ResizeObserver(measure);
+    ro.observe(bar);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, []);
-
-  const search = useSearch({
-    desk: { host: rowRef, trigger: pillRef, field: deskFieldRef, width: 400 },
-    phone: { host: prowRef, trigger: phoneSearchRef, field: phoneFieldRef, width: 600 },
-  });
-
-  const more = (side: "top" | "bottom", trigger: ReactNode) => (
-    <MoreMenu side={side} onNewCollection={() => setNewCollection(true)}>
-      {trigger}
-    </MoreMenu>
-  );
 
   return (
     <>
@@ -170,169 +137,207 @@ export function TopBar() {
       >
         Skip to content
       </a>
-      <header ref={barRef} className="pointer-events-none fixed inset-x-0 top-0 z-40">
-        {/* desktop: the full-width glass (clip-path shrinks it into the capsule; it also clips its hit area) and the
-            content, which stays in the 1240px frame */}
-        <div className="relative h-[72px] max-lg:hidden">
-          <div ref={shellRef} aria-hidden className="nav-shell pointer-events-auto absolute inset-0" />
-          <div
-            ref={rowRef}
-            className="pointer-events-auto absolute top-1.5 right-[max(24px,calc((100%-1240px)/2))] left-[max(24px,calc((100%-1240px)/2))] flex h-[60px] items-center justify-between gap-4 pr-3 pl-[22px]"
+      <header
+        ref={barRef}
+        className="pointer-events-none z-40 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2.5 px-3 pt-2.5 *:pointer-events-auto md:px-4 lg:sticky lg:top-0 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-3 lg:px-5 lg:pt-3 xl:grid-cols-[1fr_minmax(0,440px)_1fr]"
+      >
+        <div className={cn(island, "gap-5 justify-self-start bar-metal px-3 min-[380px]:px-4 lg:pr-1.5 lg:pl-5")}>
+          <Link
+            href="/"
+            aria-label="PIVOT home"
+            className={cn("flex h-10 shrink-0 items-center rounded-lg text-ink", focus)}
           >
-            <div className="flex min-w-0 items-center gap-[22px]">
-              <Logo />
-              <SectionNav />
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                ref={pillRef}
-                type="button"
-                aria-label="Search PIVOT"
-                aria-expanded={search.open === "desk"}
-                onClick={() => search.show("desk")}
-                className={cn(
-                  "flex h-10 w-80 shrink-0 items-center gap-2.5 rounded-full bg-surface px-3.5 text-[15px] text-ink-muted max-xl:w-52",
-                  focus,
-                )}
-              >
-                <Search className="size-4 shrink-0" aria-hidden />
-                <span className="flex-1 truncate text-left">Search PIVOT</span>
-                <kbd className="rounded-md border border-divider px-1.5 font-mono text-xs text-ink-subtle">⌘K</kbd>
-              </button>
-              <ModeSwitch data-nb className="size-9" />
-              <InboxLink data-nb className="size-9" />
-              {more(
-                "bottom",
-                <Button
-                  data-nb
-                  variant="secondary"
-                  size="icon"
-                  aria-label="More: collections, design sessions, settings, trash"
-                >
-                  <Ellipsis />
-                </Button>,
-              )}
-              <div data-nb>
-                <AddMenu preferType={preferType} onNewCollection={() => setNewCollection(true)} />
-              </div>
-            </div>
-            <SearchField fieldRef={deskFieldRef} search={search} host="desk" />
-          </div>
+            <PivotWordmark className="h-5 lg:h-6" />
+          </Link>
+          <Modes />
         </div>
-
-        {/* phone and tablet: a full-width row that shrinks into a 56px capsule */}
-        <div className="relative h-16 lg:hidden">
-          <div ref={phoneShellRef} aria-hidden className="nav-shell pointer-events-auto absolute inset-0" />
-          <div
-            ref={prowRef}
-            className="pointer-events-auto relative flex h-full items-center gap-1 pr-5 pl-7"
-            data-search-open={search.open === "phone" || undefined}
-          >
-            {/* a page can dock its title here once it has scrolled under the bar (Library and References, below lg);
-              the logo after it steps aside while it holds something */}
-            <div
-              id="topbar-dock"
-              data-nb
-              className="peer flex min-w-0 flex-1 items-center gap-2 empty:hidden in-data-search-open:invisible motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in motion-safe:slide-in-from-bottom-1"
-            />
-            <Logo data-nb data-logo className="mr-auto peer-[:not(:empty)]:hidden in-data-search-open:invisible" />
-            <button
-              ref={phoneSearchRef}
-              type="button"
-              data-nb
-              aria-label="Search PIVOT"
-              aria-expanded={search.open === "phone"}
-              onClick={() => search.show("phone")}
-              className={cn("grid size-11 place-items-center rounded-full text-ink [&_svg]:size-5", focus)}
-            >
-              <Search aria-hidden />
-            </button>
-            <ModeSwitch data-nb className="size-11 in-data-search-open:invisible [&_svg]:size-5" />
-            <InboxLink data-nb className="size-11 bg-transparent in-data-search-open:invisible [&_svg]:size-5" />
-            <SearchField fieldRef={phoneFieldRef} search={search} host="phone" />
-          </div>
+        <SearchPill className={cn(island, "max-lg:order-last max-lg:col-span-2")} />
+        <div className={cn(island, "justify-self-end bar-metal px-1 lg:gap-1 lg:px-2")}>
+          <ModeSwitch className="h-11 w-12 min-[380px]:w-14 lg:mr-1 lg:h-9" />
+          <InboxLink className="size-9 max-lg:hidden" />
+          <MoreMenu onNewCollection={() => setNewCollection(true)} />
+          {!ownAction && (
+            <div className="ml-1 sm:ml-2">
+              <AddMenu preferType={preferType} onNewCollection={() => setNewCollection(true)} />
+            </div>
+          )}
         </div>
       </header>
-
-      <PhoneDock
-        dockRef={dockRef}
-        more={more}
-        add={<AddMenu fab preferType={preferType} onNewCollection={() => setNewCollection(true)} />}
-      />
+      <Dock />
       <NewCollectionDialog open={newCollection} onOpenChange={setNewCollection} />
     </>
   );
 }
 
-function Logo({ className, ...rest }: { className?: string; "data-nb"?: boolean; "data-logo"?: boolean }) {
+/** How many design sessions wait for the owner, on the Sessions entry. */
+function Waiting({ className }: { className?: string }) {
+  const n = useCounts().data?.sessions ?? 0;
+  if (!n) return null;
   return (
-    <Link
-      {...rest}
-      href="/"
-      aria-label="PIVOT home"
-      className={cn("flex h-9 shrink-0 items-center gap-2 rounded-full text-ink", focus, className)}
+    <span
+      className={cn(
+        "grid h-5 min-w-5 place-items-center rounded-full bg-inverse px-1.5 text-[12px] leading-none font-medium text-on-inverse tabular-nums",
+        className,
+      )}
     >
-      <PivotMark className="h-6" />
-      <PivotWordmark className="h-3.5" />
-    </Link>
+      {n}
+      <span className="sr-only"> waiting for you</span>
+    </span>
   );
 }
 
-/** Inbox: quick saves and suggestions waiting for review. Only there while something waits. */
-function InboxLink({ className, ...rest }: { className?: string; "data-nb"?: boolean }) {
+/** Library and Sessions: the two modes. */
+function Modes() {
+  const [place, shown, press] = useShownPlace(MODES);
+  const ref = useRef<HTMLElement>(null);
+  useMarker(ref, shown);
+  return (
+    <nav ref={ref} aria-label="Main" className="relative flex gap-0.5 rounded-full bg-canvas p-[3px] max-lg:hidden">
+      <span data-mark aria-hidden className={marker} />
+      {MODES.map((id) => {
+        const { label, href, icon: Icon } = PLACES[id];
+        return (
+          <Link
+            key={id}
+            href={href}
+            data-key={id}
+            data-shown={shown === id || undefined}
+            aria-current={place === id ? "page" : undefined}
+            onClick={() => press(id)}
+            className={cn(
+              "relative flex h-[34px] items-center gap-2 rounded-full px-3.5 text-[14px] text-ink-secondary transition-colors duration-(--t-fast) hover:text-ink data-shown:font-medium data-shown:text-ink [&_svg]:size-4",
+              focus,
+            )}
+          >
+            <Icon aria-hidden />
+            {label}
+            {id === "sessions" && <Waiting />}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Opens search over everything (the command palette). `/` does too, from anywhere that isn't a text field. */
+function SearchPill({ className }: { className?: string }) {
+  const { setPaletteOpen } = useUi();
+  const pathname = usePathname();
+  const q = useSearchParams().get("q");
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      const typing = el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
+      const dialog = document.querySelector('[role="dialog"],[role="menu"]');
+      if (e.key === "/" && !typing && !dialog && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [setPaletteOpen]);
+  const searched = q && /^\/($|collections\/|trash$)/.test(pathname) ? q : "";
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-keyshortcuts="/ Meta+K Control+K"
+      onClick={() => setPaletteOpen(true)}
+      className={cn(
+        "gap-2.5 bg-canvas pr-3.5 pl-4.5 text-[14px] text-ink-muted transition-colors duration-(--t-fast) hover:bg-surface hover:text-ink",
+        focus,
+        className,
+      )}
+    >
+      <Search className="size-4 shrink-0" aria-hidden />
+      <span className={cn("flex-1 truncate text-left", searched && "text-ink")}>
+        {searched ? (
+          <>
+            <span className="sr-only">Search everything, now </span>
+            {searched}
+          </>
+        ) : (
+          "Search everything"
+        )}
+      </span>
+      <kbd
+        aria-hidden
+        className="hidden size-6 place-items-center rounded-[7px] bg-selected font-mono text-xs text-ink-secondary sm:grid [@media(pointer:coarse)]:hidden"
+      >
+        /
+      </kbd>
+    </button>
+  );
+}
+
+const useInboxCount = () => {
   const { data: counts } = useCounts();
-  const n = (counts?.inbox ?? 0) + (counts?.suggestions ?? 0);
+  return (counts?.inbox ?? 0) + (counts?.suggestions ?? 0);
+};
+
+/** Inbox: quick saves and suggestions waiting for review. Only there while something waits. */
+function InboxLink({ className }: { className?: string }) {
+  const n = useInboxCount();
   if (!n) return null;
   return (
     <Link
       href="/?review=needs"
       aria-label={`Inbox, ${n} waiting`}
       className={cn(
-        "relative grid shrink-0 place-items-center rounded-full bg-surface text-ink-secondary transition-colors duration-150 hover:bg-surface-raised hover:text-ink [&_svg]:size-4",
+        "relative grid shrink-0 place-items-center rounded-full text-ink-secondary transition-colors duration-(--t-fast) hover:bg-selected hover:text-ink [&_svg]:size-[18px]",
         focus,
         className,
       )}
-      {...rest}
     >
       <Inbox aria-hidden />
-      <span className="absolute -top-0.5 -right-0.5 h-[18px] min-w-[18px] rounded-full bg-inverse px-1 text-center font-mono text-[12px] leading-[18px] font-medium text-on-inverse">
+      <span className="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-inverse px-1 text-[12px] leading-none font-medium text-on-inverse tabular-nums">
         {n}
       </span>
     </Link>
   );
 }
 
-/** More: the destinations (Collections, Design sessions), a divider, then the utilities (Settings, Trash). */
-function MoreMenu({
-  side,
-  children,
-  onNewCollection,
-}: {
-  side: "top" | "bottom";
-  children: ReactNode;
-  onNewCollection: () => void;
-}) {
+/** ⋯: Inbox, collections, then the utilities (Settings, Trash). */
+function MoreMenu({ onNewCollection }: { onNewCollection: () => void }) {
   const router = useRouter();
   const { data: counts } = useCounts();
   const { data: collections = [] } = useCollections();
+  const inbox = useInboxCount();
+  const count = "ml-auto font-mono text-[12px] text-ink-muted tabular-nums";
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
-      <DropdownMenuContent side={side} align="end" sideOffset={8} className="w-[232px] rounded-[14px] p-1.5">
-        <DropdownMenuLabel className="text-xs font-normal text-ink-muted">Go to</DropdownMenuLabel>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`More: inbox${inbox ? `, ${inbox} waiting` : ""}, collections, settings, trash`}
+          className="relative max-lg:size-11"
+        >
+          <Ellipsis />
+          {!!inbox && (
+            <span aria-hidden className="absolute top-1.5 right-1.5 size-2 rounded-full bg-inverse lg:hidden" />
+          )}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={8} className="w-[232px]">
+        <DropdownMenuItem onSelect={() => router.push("/?review=needs")}>
+          <Inbox /> Inbox
+          {!!inbox && <span className={count}>{inbox}</span>}
+        </DropdownMenuItem>
         <DropdownMenuSub>
-          <DropdownMenuSubTrigger className="h-9">
+          <DropdownMenuSubTrigger>
             <Folder /> Collections
-            <span className="ml-auto font-mono text-[12px] text-ink-muted tabular-nums">{collections.length}</span>
+            <span className={count}>{collections.length}</span>
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-64 p-1.5">
+          <DropdownMenuSubContent className="max-h-[60vh] w-64 overflow-y-auto">
             {collections.length === 0 && (
-              <p className="px-2 py-1.5 text-xs text-ink-muted">Group resources for a task.</p>
+              <DropdownMenuLabel className="font-normal text-ink-muted">Group resources for a task.</DropdownMenuLabel>
             )}
             {collections.map((c) => (
               <DropdownMenuItem key={c.id} onSelect={() => router.push(`/collections/${c.id}`)}>
                 <span className="truncate">{c.name}</span>
-                <span className="ml-auto font-mono text-[12px] text-ink-subtle">{c.count}</span>
+                <span className={count}>{c.count}</span>
               </DropdownMenuItem>
             ))}
             <DropdownMenuSeparator />
@@ -341,102 +346,54 @@ function MoreMenu({
             </DropdownMenuItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
-        <DropdownMenuItem className="h-9" onSelect={() => router.push("/design")}>
-          <PenTool /> Design sessions
-        </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem className="h-9" onSelect={() => router.push("/settings")}>
+        <DropdownMenuItem onSelect={() => router.push("/settings")}>
           <Settings /> Settings
         </DropdownMenuItem>
-        <DropdownMenuItem className="h-9" onSelect={() => router.push("/trash")}>
+        <DropdownMenuItem onSelect={() => router.push("/trash")}>
           <Trash2 /> Trash
-          {!!counts?.trash && (
-            <span className="ml-auto font-mono text-[12px] text-ink-muted tabular-nums">{counts.trash}</span>
-          )}
+          {!!counts?.trash && <span className={count}>{counts.trash}</span>}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
-/** Below 1024px: the sections and More in a glass dock at the bottom, Add apart in mint. */
-function PhoneDock({
-  dockRef,
-  more,
-  add,
-}: {
-  dockRef: RefObject<HTMLDivElement | null>;
-  more: (side: "top" | "bottom", trigger: ReactNode) => ReactNode;
-  add: ReactNode;
-}) {
-  const { active, routeKey } = useActiveSection();
-  const [shown, select] = useOptimisticSection(active, routeKey);
-  const sections = visibleSections(useShowOther());
-  const listRef = useRef<HTMLDivElement>(null);
-  const indRef = useRef<HTMLDivElement>(null);
-  useIndicator(listRef, indRef, shown, 16);
-  const cell =
-    "relative flex min-h-12 min-w-12 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-[12px] leading-4 font-medium text-ink max-[359px]:min-w-11 [&_svg]:size-5";
-
+/** Below 1024px: the places in a bar at the bottom of the window. */
+function Dock() {
+  const [place, shown, press] = useShownPlace(DOCK);
+  const ref = useRef<HTMLElement>(null);
+  useMarker(ref, shown);
   return (
-    <div
-      ref={dockRef}
+    <nav
+      ref={ref}
       data-dock
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(12px+env(safe-area-inset-bottom))] z-40 flex items-center justify-center gap-2 lg:hidden [&>*]:pointer-events-auto"
+      aria-label="Places"
+      className="overlay-panel fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[520px] gap-0.5 rounded-[20px] p-1.5 lg:hidden"
     >
-      <nav aria-label="Sections" className="glass-strong flex gap-0.5 rounded-[24px] p-1.5">
-        <div data-nav-list className="relative">
-          <div ref={listRef} className="flex gap-0.5">
-            {sections.map((s) => {
-              const Icon = SECTION_ICONS[s.id];
-              return (
-                <Link
-                  key={s.id}
-                  href={sectionHref(s)}
-                  data-key={s.id}
-                  data-active={shown === s.id || undefined}
-                  aria-current={active === s.id ? "page" : undefined}
-                  onClick={() => select(s.id)}
-                  className={cn(cell, focus)}
-                >
-                  <Icon aria-hidden />
-                  <span className="max-[359px]:sr-only">{s.label}</span>
-                </Link>
-              );
-            })}
-          </div>
-          <div
-            ref={indRef}
-            aria-hidden
-            inert
-            className="pointer-events-none absolute inset-0 flex gap-0.5 bg-inverse text-on-inverse"
-            style={{ clipPath: "inset(0px 100% 0px 0px round 16px)" }}
+      <span data-mark aria-hidden className={cn(marker, "rounded-[20px]")} />
+      {DOCK.map((id) => {
+        const { label, href, icon: Icon } = PLACES[id];
+        return (
+          <Link
+            key={id}
+            href={href}
+            data-key={id}
+            data-shown={shown === id || undefined}
+            aria-current={place === id ? "page" : undefined}
+            onClick={() => press(id)}
+            className={cn(
+              "relative flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 text-[12px] leading-4 whitespace-nowrap text-ink-secondary data-shown:text-ink [&_svg]:size-5",
+              focus,
+            )}
           >
-            {sections.map((s) => {
-              const Icon = SECTION_ICONS[s.id];
-              return (
-                <div key={s.id} className={cn(cell, "text-on-inverse")}>
-                  <Icon />
-                  <span className="max-[359px]:sr-only">{s.label}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-        {more(
-          "top",
-          <button
-            type="button"
-            aria-label="More: collections, design sessions, settings, trash"
-            className={cn(cell, focus)}
-          >
-            <Ellipsis aria-hidden />
-            <span className="max-[359px]:sr-only">More</span>
-          </button>,
-        )}
-      </nav>
-      {add}
-    </div>
+            <Icon aria-hidden />
+            {label}
+            {id === "sessions" && <Waiting className="absolute top-0.5 left-[calc(50%+6px)] h-[18px] min-w-[18px]" />}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -482,239 +439,5 @@ function NewCollectionDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         </form>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/* ---------- M3: search ---------- */
-
-type Host = "desk" | "phone";
-interface HostRefs {
-  host: RefObject<HTMLElement | null>;
-  trigger: RefObject<HTMLElement | null>;
-  field: RefObject<HTMLDivElement | null>;
-  width: number;
-  rect?: () => DOMRect;
-}
-
-/**
- * The search field filters the current library view; elsewhere Enter jumps to the library with the query. It lives
- * folded in a pill (or the phone's search icon) and grows from it over its neighbours (`data-nb`), which fade and stop
- * taking clicks. It folds back on Escape, or on blur when empty; `/` opens it at once; ⌘K stays the command palette.
- */
-function useSearch(hosts: Record<Host, HostRefs>) {
-  const pathname = usePathname();
-  const sp = useSearchParams();
-  const router = useRouter();
-  const onLibrary = LIBRARY_ROUTES.test(pathname);
-  const urlQuery = onLibrary ? (sp.get("q") ?? "") : "";
-  const [value, setValue] = useState(urlQuery);
-  const [lastUrlQuery, setLastUrlQuery] = useState(urlQuery);
-  const [open, setOpen] = useState<Host | null>(null);
-  const instant = useRef(false);
-  const wantFocus = useRef(false);
-  const focusBack = useRef(false);
-  const shown = useRef<{ host: Host; nb: HTMLElement[] } | null>(null);
-
-  if (urlQuery !== lastUrlQuery) {
-    setLastUrlQuery(urlQuery);
-    setValue(urlQuery);
-  }
-
-  useEffect(() => {
-    if (!onLibrary || value === urlQuery) return;
-    const t = setTimeout(() => {
-      const next = new URLSearchParams(sp.toString());
-      if (value) next.set("q", value);
-      else next.delete("q");
-      const qs = next.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-    }, 200);
-    return () => clearTimeout(t);
-  }, [value, urlQuery, onLibrary, sp, router, pathname]);
-
-  const visibleHost = (): Host => (wide() ? "desk" : "phone");
-  const show = (host: Host, now = false) => {
-    instant.current = now;
-    wantFocus.current = true;
-    if (open === host) hosts[host].field.current?.querySelector("input")?.focus();
-    else setOpen(host);
-  };
-  const hide = (back: boolean) => {
-    focusBack.current = back;
-    setOpen(null);
-  };
-
-  // A query in the URL keeps the field open (a reload, Back, a link with ?q=); clearing it elsewhere folds it.
-  useEffect(() => {
-    if (urlQuery && !open) {
-      instant.current = true;
-      // which host shows the field depends on the viewport, known only here on the client
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setOpen(visibleHost());
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlQuery]);
-
-  // "/" opens search from anywhere that isn't a text field.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement;
-      const typing = el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
-      const dialog = document.querySelector('[role="dialog"],[role="menu"]');
-      if (e.key === "/" && !typing && !dialog && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        show(visibleHost(), true);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
-  // A resize across the breakpoint moves an open field to the other host.
-  useEffect(() => {
-    const onResize = () => {
-      if (!shown.current) return;
-      const h = visibleHost();
-      if (h !== shown.current.host) {
-        instant.current = true;
-        setOpen(h);
-      }
-    };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
-
-  useLayoutEffect(() => {
-    const geom = (h: Host) => {
-      const { host, trigger, field, width, rect } = hosts[h];
-      const hr = host.current!.getBoundingClientRect();
-      const pr = rect ? rect() : trigger.current!.getBoundingClientRect();
-      const W = Math.min(hr.width - 16, Math.max(width, pr.width));
-      let left = pr.width >= W - 1 ? pr.left - hr.left : pr.left + pr.width / 2 - W / 2 - hr.left;
-      left = Math.max(8, Math.min(hr.width - 8 - W, left));
-      const top = pr.top + pr.height / 2 - 20 - hr.top;
-      const from = clip(
-        pr.top - hr.top - top,
-        left + W - (pr.right - hr.left),
-        top + 40 - (pr.bottom - hr.top),
-        pr.left - hr.left - left,
-        999,
-      );
-      return { field: field.current!, host: host.current!, hr, left, top, W, from };
-    };
-    const R = reducedMotion();
-    eases();
-    const prev = shown.current;
-    if (prev && prev.host !== open) {
-      // fold the previous field back into its trigger
-      shown.current = null;
-      const g = geom(prev.host);
-      const done = () => gsap.set(g.field, { visibility: "hidden" });
-      if (R || open) {
-        done();
-        gsap.set(prev.nb, { opacity: 1, pointerEvents: "" });
-        prev.nb.forEach((e) => e.removeAttribute("inert"));
-      } else {
-        clipTo(g.field, g.from, { duration: 0.15, ease: "pivot-panel", overwrite: true, onComplete: done });
-        gsap.to(prev.nb, {
-          opacity: 1,
-          duration: 0.12,
-          delay: 0.05,
-          ease: "pivot-out",
-          overwrite: true,
-          onComplete: () => {
-            gsap.set(prev.nb, { pointerEvents: "" });
-            prev.nb.forEach((e) => e.removeAttribute("inert"));
-          },
-        });
-      }
-      if (focusBack.current) hosts[prev.host].trigger.current?.focus({ preventScroll: true });
-      focusBack.current = false;
-    }
-    if (open && (!prev || prev.host !== open)) {
-      const g = geom(open);
-      const a = g.hr.left + g.left;
-      const b = a + g.W;
-      const nb = [...g.host.querySelectorAll<HTMLElement>("[data-nb]")].filter((e) => {
-        if (!e.getClientRects().length) return false;
-        const r = e.getBoundingClientRect();
-        return r.right > a - 4 && r.left < b + 4;
-      });
-      shown.current = { host: open, nb };
-      gsap.set(g.field, { left: g.left, top: g.top, width: g.W, visibility: "visible" });
-      // covered neighbours leave the tab order too, so focus never lands on something hidden
-      gsap.set(nb, { pointerEvents: "none" });
-      nb.forEach((e) => e.setAttribute("inert", ""));
-      if (instant.current || R) {
-        gsap.set(g.field, { clipPath: clip(0, 0, 0, 0, 999) });
-        gsap.set(nb, { opacity: 0 });
-      } else {
-        gsap.fromTo(
-          g.field,
-          { clipPath: g.from },
-          { clipPath: clip(0, 0, 0, 0, 999), duration: 0.2, ease: "pivot-out", overwrite: true },
-        );
-        gsap.to(nb, { opacity: 0, duration: 0.12, ease: "pivot-out", overwrite: true });
-      }
-      instant.current = false;
-      // focus only when asked for (a click, "/"), not when a query in the URL opened it
-      if (wantFocus.current) g.field.querySelector("input")?.focus({ preventScroll: true });
-      wantFocus.current = false;
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  return {
-    open,
-    value,
-    setValue,
-    show,
-    onBlur: (input: HTMLInputElement) =>
-      setTimeout(() => {
-        if (!input.value && document.activeElement !== input) hide(false);
-      }, 0),
-    escape: () => {
-      if (!shown.current) return;
-      setValue("");
-      hide(true);
-    },
-    submit: () => {
-      if (!onLibrary && value.trim()) router.push(`/?q=${encodeURIComponent(value.trim())}`);
-    },
-  };
-}
-
-function SearchField({
-  fieldRef,
-  search,
-  host,
-}: {
-  fieldRef: RefObject<HTMLDivElement | null>;
-  search: ReturnType<typeof useSearch>;
-  host: Host;
-}) {
-  return (
-    <div
-      ref={fieldRef}
-      role="search"
-      className="invisible absolute top-0 z-10 flex h-10 items-center gap-2.5 rounded-full bg-surface px-3.5 text-ink-muted shadow-[0_0_0_1px_var(--glass-edge)]"
-    >
-      <Search className="size-4 shrink-0" aria-hidden />
-      <input
-        id={host === "desk" ? "global-search" : undefined}
-        type="search"
-        value={search.value}
-        onChange={(e) => search.setValue(e.target.value)}
-        onBlur={(e) => search.onBlur(e.currentTarget)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") search.submit();
-          if (e.key === "Escape") search.escape();
-        }}
-        placeholder="Search PIVOT"
-        aria-label="Search PIVOT"
-        className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-muted [&::-webkit-search-cancel-button]:hidden"
-      />
-      <kbd className="rounded-md border border-divider px-1.5 font-mono text-xs text-ink-subtle">Esc</kbd>
-    </div>
   );
 }

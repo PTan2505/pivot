@@ -1,17 +1,17 @@
 "use client";
 
 import { Camera, Check, Copy } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { pageStyleLines, pageStyleOf } from "@pivot/core/page-style";
 import type { PageStyle, PageStyleFont, ResourceDTO } from "@pivot/core/types";
 import { Button } from "@/components/ui/button";
 import { api, useInvalidate } from "@/lib/api";
+import { copyText } from "@/lib/clipboard";
 
 /**
- * A captured reference's Style sheet (docs/design-quality-plan.md, Phase 5), under the screenshots: what the page
- * really uses, as Phase 3 read it at capture (fonts, type scale, colours, radii, surfaces, section padding), with Copy
- * style for a chat. A specimen uses a font only when this computer has it: PIVOT never loads the site's fonts.
+ * "Style on the page" (docs/design-quality-plan.md, Phase 5), under a captured reference: what the page really uses, as
+ * read at capture (colours, fonts, type scale, radii, surfaces, section padding), with Copy style for a chat.
  */
 
 const ROLES: { key: keyof PageStyle["fonts"]; label: string }[] = [
@@ -20,76 +20,23 @@ const ROLES: { key: keyof PageStyle["fonts"]; label: string }[] = [
   { key: "ui", label: "Buttons" },
 ];
 
-/** Whether a family renders here: its text measures differently from each fallback's. Font names are never loaded. */
-function installed(family: string) {
-  const ctx = document.createElement("canvas").getContext("2d");
-  if (!ctx) return false;
-  const text = "mmmmmmmmmmlli1WQ@";
-  return ["monospace", "serif", "sans-serif"].some((fallback) => {
-    ctx.font = `72px ${fallback}`;
-    const base = ctx.measureText(text).width;
-    ctx.font = `72px "${family.replace(/"/g, "")}", ${fallback}`;
-    return ctx.measureText(text).width !== base;
-  });
-}
-
-const seen = new Map<string, boolean>();
-const isInstalled = (f: string) => {
-  if (!seen.has(f)) seen.set(f, installed(f));
-  return seen.get(f)!;
-};
-
-/** The families that render here, measured once in the browser (none while rendering on the server). */
-function useInstalled(families: string[]) {
-  const here = useSyncExternalStore(
-    () => () => {},
-    () => families.filter(isInstalled).join("|"),
-    () => "",
-  );
-  return new Set(here.split("|").filter(Boolean));
-}
-
 const metrics = (f: PageStyleFont) =>
   `${f.size}${f.lineHeight ? `/${f.lineHeight}` : ""} · ${f.weight}${f.webFont ? "" : " · system font"}`;
 
 /** "Read Dec 13" in the owner's own locale. */
 const readOn = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
+/** One colour the page uses: pressing it copies the value. */
 function Swatch({ hex, role }: { hex: string; role: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      {/* a hairline ring: a swatch close to the card's colour still shows its edge */}
-      <span
-        aria-hidden
-        className="h-11 rounded-[10px] shadow-[inset_0_0_0_1px_var(--glass-edge)]"
-        style={{ background: hex }}
-      />
-      <span className="font-mono text-[12px] text-ink">{hex}</span>
-      <span className="text-[12px] text-ink-subtle">{role}</span>
-    </div>
-  );
-}
-
-function Radius({ value }: { value: string }) {
-  const pill = value === "pill";
-  return (
-    <div className="flex flex-col items-center gap-1">
-      <span
-        aria-hidden
-        className="h-7 border-[1.5px] border-ink-secondary"
-        style={
-          pill
-            ? { width: 44, borderRadius: 999 }
-            : {
-                width: 28,
-                borderRadius: `${value} 0 0 0`,
-                borderRightColor: "transparent",
-                borderBottomColor: "transparent",
-              }
-        }
-      />
-      <span className="font-mono text-[12px] text-ink-muted">{value}</span>
-    </div>
+    <button
+      type="button"
+      title={`${hex}, ${role}`}
+      aria-label={`Copy ${hex}, ${role}`}
+      onClick={() => copyText(hex, `Copied ${hex}`)}
+      className="h-7 w-11 rounded-md inset-ring inset-ring-edge outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text focus-visible:outline-solid max-sm:h-11 max-sm:w-14"
+      style={{ background: hex }}
+    />
   );
 }
 
@@ -110,15 +57,15 @@ function CopyStyle({ text }: { text: string }) {
   };
   return (
     <>
-      <Button size="sm" variant="secondary" className="bg-surface-raised max-sm:h-11" onClick={copy}>
+      <Button size="sm" variant="secondary" className="max-sm:h-11" onClick={copy}>
         {/* M4: the two icons share one cell, so the button keeps its width */}
         <span aria-hidden className="grid [&>*]:col-start-1 [&>*]:row-start-1">
           <Copy
-            className="transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-[on=false]:scale-90 data-[on=false]:opacity-0 motion-reduce:scale-100"
+            className="transition-[opacity,scale] duration-(--t-fast) ease-(--ease-arrive) data-[on=false]:scale-90 data-[on=false]:opacity-0 motion-reduce:scale-100"
             data-on={!copied}
           />
           <Check
-            className="transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-[on=false]:scale-90 data-[on=false]:opacity-0 motion-reduce:scale-100"
+            className="transition-[opacity,scale] duration-(--t-fast) ease-(--ease-arrive) data-[on=false]:scale-90 data-[on=false]:opacity-0 motion-reduce:scale-100"
             data-on={copied}
           />
         </span>
@@ -136,27 +83,27 @@ export function styleText(style: PageStyle, title: string, url: string | null) {
   return [`Style of ${title}${url ? ` (${url})` : ""}:`, ...pageStyleLines(style).map((l) => `- ${l}`)].join("\n");
 }
 
+/** What there is to show: the style read at capture, a way to read it, or nothing. */
+export function referenceStyleState(resource: ResourceDTO): "read" | "unread" | null {
+  if (pageStyleOf(resource.meta)) return "read";
+  const captured = resource.captureStatus === "done" || resource.captureStatus === "partial";
+  return resource.type === "reference" && resource.sourceUrl && captured ? "unread" : null;
+}
+
 export function ReferenceStyle({ resource }: { resource: ResourceDTO }) {
   const style = pageStyleOf(resource.meta);
-  const families = style ? [...new Set(ROLES.flatMap((r) => style.fonts[r.key]?.family ?? []))] : [];
-  const here = useInstalled(families);
   const invalidate = useInvalidate();
-  const captured = resource.captureStatus === "done" || resource.captureStatus === "partial";
   const capturing = resource.captureStatus === "pending";
 
-  if (!style) {
+  if (!style)
     // a reference captured before PIVOT read styles: say how to get it, in the same place
-    if (resource.type !== "reference" || !resource.sourceUrl || !captured) return null;
     return (
-      <section aria-labelledby="style-heading" className="rounded-[14px] bg-surface p-4 sm:p-[18px]">
-        <h2 id="style-heading" className="text-[16px] font-medium text-ink">
-          Style <span className="text-[13px] font-normal text-ink-subtle">· not read yet</span>
-        </h2>
-        <p className="mt-1 text-[14px] text-ink-secondary">Retake the screenshot to read its style.</p>
+      <>
+        <p className="text-[14px] text-ink-secondary">Not read yet. Retake the screenshot to read its style.</p>
         <Button
           size="sm"
           variant="secondary"
-          className="mt-3 bg-surface-raised max-sm:h-11"
+          className="max-sm:h-11"
           disabled={capturing}
           onClick={async () => {
             try {
@@ -169,120 +116,54 @@ export function ReferenceStyle({ resource }: { resource: ResourceDTO }) {
         >
           <Camera /> {capturing ? "Capturing…" : "Retake screenshot"}
         </Button>
-      </section>
+      </>
     );
-  }
 
-  const missing = families.filter((f) => !here.has(f));
   const colours: { hex: string; role: string }[] = [
     { hex: style.colors.background, role: "background" },
     ...(style.colors.text ? [{ hex: style.colors.text, role: "text" }] : []),
     ...style.colors.accents.map((hex) => ({ hex, role: "accent" })),
   ];
-  const surfaces =
-    style.surfaces === "flat"
-      ? "Flat (no shadow or border)"
-      : `${style.surfaces[0].toUpperCase()}${style.surfaces.slice(1)}`;
+  const facts: [string, string][] = [
+    ...ROLES.flatMap(({ key, label }): [string, string][] => {
+      const f = style.fonts[key];
+      return f ? [[label, `${f.family} ${metrics(f)}`]] : [];
+    }),
+    ...(style.typeScale.length ? [["Sizes", style.typeScale.join(", ")] as [string, string]] : []),
+    ...(style.radii.length ? [["Radii", style.radii.join(", ")] as [string, string]] : []),
+    [
+      "Surfaces",
+      style.surfaces === "flat"
+        ? "Flat, no shadow or border"
+        : `${style.surfaces[0].toUpperCase()}${style.surfaces.slice(1)}`,
+    ],
+    ...(style.sectionPadding.length
+      ? [["Padding", style.sectionPadding.map((v) => `${v}px`).join(", ")] as [string, string]]
+      : []),
+  ];
 
   return (
-    <section aria-labelledby="style-heading" className="rounded-[14px] bg-surface p-4 sm:p-[18px]">
-      <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <h2 id="style-heading" className="text-[16px] font-medium text-ink">
-          Style
-        </h2>
-        <p className="text-[12px] text-ink-subtle max-sm:order-last max-sm:w-full">
-          What the page really uses
-          {style.colorScheme ? ` · ${style.colorScheme} scheme` : ""} · read {readOn(style.readAt)} from the desktop
-          capture
+    <>
+      <div className="flex flex-wrap gap-1.5">
+        {colours.map((c, i) => (
+          <Swatch key={`${c.hex}-${i}`} {...c} />
+        ))}
+      </div>
+      <dl className="grid grid-cols-[84px_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5 text-[14px]">
+        {facts.map(([k, v]) => (
+          <Fragment key={k}>
+            <dt className="text-ink-muted">{k}</dt>
+            <dd className="font-mono text-[13px] break-words text-ink">{v}</dd>
+          </Fragment>
+        ))}
+      </dl>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <CopyStyle text={styleText(style, resource.title, resource.sourceUrl)} />
+        <p className="text-[13px] text-ink-muted">
+          Read {readOn(style.readAt)}
+          {style.colorScheme ? `, ${style.colorScheme} scheme` : ""}
         </p>
-        <span className="ml-auto">
-          <CopyStyle text={styleText(style, resource.title, resource.sourceUrl)} />
-        </span>
       </div>
-
-      <div className="grid gap-2 sm:grid-cols-3">
-        {ROLES.map(({ key, label }) => {
-          const f = style.fonts[key];
-          if (!f) return null;
-          return (
-            <div key={key} className="min-w-0 rounded-[10px] bg-surface-raised p-3.5">
-              <div className="text-[12px] text-ink-subtle">{label}</div>
-              <div
-                aria-hidden
-                className="my-2 truncate leading-[1.05] tracking-[-0.02em] text-ink"
-                style={{
-                  fontFamily: here.has(f.family) ? `"${f.family}", var(--font-sans)` : "var(--font-sans)",
-                  fontSize: Math.min(f.size, 44),
-                  fontWeight: f.weight,
-                }}
-              >
-                Aa Bb
-              </div>
-              <div className="truncate font-mono text-[13px] text-ink">{f.family}</div>
-              <div className="font-mono text-[12px] text-ink-muted">{metrics(f)}</div>
-            </div>
-          );
-        })}
-      </div>
-      {missing.length > 0 && (
-        <p className="mt-1.5 text-[12px] text-ink-subtle">
-          {missing.join(", ")} {missing.length === 1 ? "isn’t" : "aren’t"} installed here: specimens use Geist.
-        </p>
-      )}
-
-      <div className="mt-4 grid gap-5 lg:grid-cols-[1.2fr_1fr]">
-        <div className="min-w-0">
-          <h3 className="mb-1.5 text-[12px] text-ink-muted">Colours</h3>
-          <div className="grid grid-cols-3 gap-x-2 gap-y-3.5 sm:grid-cols-6">
-            {colours.map((c, i) => (
-              <Swatch key={`${c.hex}-${i}`} {...c} />
-            ))}
-          </div>
-          {style.radii.length > 0 && (
-            <>
-              <h3 className="mt-4 mb-1.5 text-[12px] text-ink-muted">Radii</h3>
-              <div className="flex flex-wrap gap-3.5">
-                {style.radii.map((r) => (
-                  <Radius key={r} value={r} />
-                ))}
-              </div>
-            </>
-          )}
-          <dl className="mt-4 grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]">
-            <dt className="text-ink-subtle">Surfaces</dt>
-            <dd className="text-ink">{surfaces}</dd>
-            {style.sectionPadding.length > 0 && (
-              <>
-                <dt className="text-ink-subtle">Section padding</dt>
-                <dd className="font-mono text-ink">{style.sectionPadding.map((v) => `${v}px`).join(", ")}</dd>
-              </>
-            )}
-          </dl>
-        </div>
-        {style.typeScale.length > 0 && (
-          <div className="min-w-0">
-            <h3 className="mb-1 text-[12px] text-ink-muted">Type scale</h3>
-            <ol aria-label="Type scale, largest first">
-              {style.typeScale.map((px) => (
-                <li key={px} className="flex items-baseline gap-2.5 py-0.5 leading-[1.1]">
-                  <span className="w-7 text-right font-mono text-[12px] text-ink-subtle">
-                    {px}
-                    <span className="sr-only">px</span>
-                  </span>
-                  {/* drawn at most 40px; the real size is the number beside it */}
-                  <span
-                    aria-hidden
-                    className="font-medium tracking-[-0.01em] text-ink"
-                    style={{ fontSize: Math.min(px, 40) }}
-                  >
-                    Ag
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-      </div>
-    </section>
+    </>
   );
 }

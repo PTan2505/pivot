@@ -28,9 +28,13 @@
   --color-ring: var(--ring);
   /* PIVOT design-system tokens (see DESIGN.md) */
   --color-canvas: var(--canvas);
+  --color-bar: var(--bar);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
+  --color-selected: var(--selected);
+  --color-secondary-hover: var(--secondary-hover);
   --color-divider: var(--divider);
+  --color-edge: var(--edge);
   --color-ink: var(--ink);
   --color-ink-secondary: var(--ink-secondary);
   --color-ink-muted: var(--ink-muted);
@@ -45,95 +49,181 @@
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-xl: 14px;
-  --radius-2xl: 14px;
-  --radius-3xl: 14px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
   --radius-4xl: 9999px;
   --shadow-overlay: var(--shadow-overlay);
+  --shadow-bar: var(--shadow-bar);
 }
 
-/* PIVOT — Slate & Mint and glass (design session 27894521, approved 2026-12-23; replaces the Kiln). Dark by default:
-   a cool slate where saved screenshots keep their true colour, one mint fill per screen for the primary action, and
-   frosted glass for the chrome and overlays; light mode below. Text contrast is >= 4.5:1 on canvas, surface and
-   surface-raised, and on glass in the worst case (a white screenshot behind it): glass (0.72, top bar) carries only
-   ink text directly on it (4.92:1 worst case), glass-strong (0.93) adds ink-muted (4.74:1) and accent-text, and
-   ink-subtle is promoted inside both (see the .glass rules below). */
+/* PIVOT Titanium (design session 1b793901, "Two modes", approved 2026-12-29; replaces Slate & Mint). Black, steel and
+   silver only: saved pages are the colour on the screen. Dark by default, light below. Surfaces step up in brightness
+   (canvas, surface, surface-raised, selected) instead of drawing borders; one silver button per screen (black in light
+   mode); red, amber and green only say a state. Every ink is >= 4.5:1 on every surface step it is used on. */
 :root {
   color-scheme: dark;
-  --canvas: #101416;
-  --surface: #171c1f;
-  --surface-raised: #1f2629;
-  --divider: #2b3337;
-  --ink: #e2e8ea;
-  --ink-secondary: #c2cbce;
-  --ink-muted: #95a2a7;
-  --ink-subtle: #86939a;
-  --inverse: #e2e8ea;
-  --on-inverse: #101416;
-  --accent-fill: #63d0b5;
-  --on-accent: #0d1614;
-  --accent-text: #82dbc5;
-  --danger: #f07a86;
-  --success: #7bd39a;
-  --warning: #ffc24a;
-  --shadow-overlay: 0 24px 64px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.35);
-  /* mint light: a pale core, the mint body, a deep teal falloff */
-  --glow-core: #a7ecd9;
-  --glow: #63d0b5;
-  --glow-deep: #1f7a66;
-  /* glass: surface-raised over whatever is behind, frosted */
-  --glass: rgb(31 38 41 / 0.72);
-  --glass-strong: rgb(31 38 41 / 0.93);
-  --glass-edge: rgb(226 232 234 / 0.1);
-  --glass-sheen: inset 0 1px 0 rgb(255 255 255 / 0.06);
-  /* record cards: the tint over the blurred picture, top to bottom, and the rim */
-  --card-sheen: rgb(255 255 255 / 0.08);
-  --card-tint-1: rgb(12 16 18 / 0.25);
-  --card-tint-2: rgb(12 16 18 / 0.62);
-  --card-tint-3: rgb(10 13 14 / 0.92);
-  --card-rim: rgb(255 255 255 / 0.42);
+  --canvas: #080809;
+  --bar: #1a1a1b;
+  --surface: #141415;
+  --surface-raised: #1f1f20;
+  --selected: #2f2f2f;
+  --selected-raised: #3d3d3e;
+  --divider: #2f2f2f;
+  --edge: #7a7a7d;
+  --ink: #fafafa;
+  --ink-secondary: #dfdfe1;
+  --ink-muted: #adaeb0;
+  --ink-subtle: #97989b;
+  --inverse: #fafafa;
+  --on-inverse: #080809;
+  /* the primary button: a machined face lit from the top left */
+  --key: #d2d3d6;
+  --key-hi: #dcdddf;
+  --key-sheen: conic-gradient(
+    from 42deg,
+    rgb(255 255 255 / 0.28),
+    rgb(8 8 9 / 0.05) 3deg,
+    rgb(8 8 9 / 0.025) 65deg,
+    transparent 150deg,
+    rgb(255 255 255 / 0.084) 235deg,
+    rgb(255 255 255 / 0.174) 300deg,
+    rgb(255 255 255 / 0.28)
+  );
+  --key-lo: #c4c5c8;
+  --key-rim: rgb(255 255 255 / 0.35);
+  --key-glint: 0.4;
+  --on-key: #080809;
+  --key-hover: 1.02;
+  --accent-text: #fafafa;
+  --danger: #ff8a8f;
+  --success: #7fd6a0;
+  --warning: #f3c25b;
+  /* the light caught on a raised part's top edge */
+  --lit: rgb(255 255 255 / 0.2);
+  --rim: rgb(255 255 255 / 0.07);
+  --face: linear-gradient(
+    115deg,
+    rgb(255 255 255 / 0.02),
+    rgb(255 255 255 / 0.07) 30%,
+    transparent 62%,
+    rgb(255 255 255 / 0.035)
+  );
+  --satin: conic-gradient(
+    from 42deg,
+    rgb(255 255 255 / 0.05),
+    rgb(8 8 9 / 0.12) 5deg,
+    rgb(8 8 9 / 0.06) 65deg,
+    transparent 150deg,
+    rgb(255 255 255 / 0.015) 235deg,
+    rgb(255 255 255 / 0.031) 300deg,
+    rgb(255 255 255 / 0.05)
+  );
+  --leak:
+    -4px -4px 11px -3px rgb(255 255 255 / 0.95), 5px 4px 11px -3px rgb(255 255 255 / 0.8),
+    0 0 20px -2px rgb(255 255 255 / 0.35);
+  --leak-more: 0 0 30px 1px rgb(255 255 255 / 0.6);
+  --leak-soft: -3px -3px 8px -4px rgb(255 255 255 / 0.55), 3px 3px 8px -4px rgb(255 255 255 / 0.4);
+  --satin-glint: 0.04;
+  --plate-glint: 0.09;
+  --bar-face: linear-gradient(100deg, #1a1a1b, #2b2b2d 24%, #1a1a1b 46%, #262628 72%, #18181a);
+  --bar-glint: 0.17;
+  --bezel: #5a5a5d;
+  --bezel-hi: #a9aaad;
+  --bezel-lo: #353537;
+  --bezel-glint: #ffffff;
+  --edge-glint: #ffffff;
+  --ground: linear-gradient(118deg, #0b0b0c, #131314 26%, #080809 52%, #101011 80%, #080809);
+  --pool: rgb(255 255 255 / 0.08);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .8' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.6 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='480' height='240' filter='url(%23g)' opacity='.05'/%3E%3C/svg%3E");
+  --shadow-overlay: 0 16px 40px rgb(0 0 0 / 0.5);
+  --shadow-bar: 0 8px 24px rgb(0 0 0 / 0.55);
   --topbar-h: 64px;
 }
-@media (min-width: 64rem) {
-  :root {
-    --topbar-h: 72px;
-  }
-}
 
-/* Light mode (design session 27894521, version "clean white"): next-themes puts `light` on <html> when the system
-   is light or the owner picks it in the top bar. Text >= 4.5:1 on canvas, surface and surface-raised; on glass in
-   the worst case (a black screenshot behind it) ink is 9.8:1 on glass (0.78) and ink-muted 5.2:1, accent-text
-   4.8:1 on glass-strong (0.92); the record-card tint keeps ink-muted at 5.2:1 over a black picture. */
+/* Light: next-themes puts `light` on <html> when the system is light or the owner picks it in the top bar. */
 html.light {
   color-scheme: light;
   --canvas: #ffffff;
-  --surface: #f3f6f7;
-  --surface-raised: #e8edef;
-  --divider: #dbe2e5;
-  --ink: #172024;
-  --ink-secondary: #344247;
-  --ink-muted: #53636a;
-  --ink-subtle: #5b6b71;
-  --inverse: #172024;
-  --on-inverse: #ffffff;
-  --accent-fill: #187b66;
-  --on-accent: #ffffff;
-  --accent-text: #167361;
-  --danger: #b3313e;
-  --success: #1d754d;
-  --warning: #8a5a00;
-  --shadow-overlay: 0 24px 64px rgb(23 32 36 / 0.16), 0 2px 8px rgb(23 32 36 / 0.08);
-  --glow-core: #63d0b5;
-  --glow: #187b66;
-  --glow-deep: #0f5a4a;
-  --glass: rgb(255 255 255 / 0.78);
-  --glass-strong: rgb(255 255 255 / 0.92);
-  --glass-edge: rgb(23 32 36 / 0.12);
-  --glass-sheen: inset 0 1px 0 rgb(255 255 255 / 0.6);
-  --card-sheen: rgb(255 255 255 / 0.3);
-  --card-tint-1: rgb(255 255 255 / 0.35);
-  --card-tint-2: rgb(255 255 255 / 0.72);
-  --card-tint-3: rgb(255 255 255 / 0.92);
-  --card-rim: rgb(23 32 36 / 0.16);
+  --bar: #dbdbde;
+  --surface: #f4f4f5;
+  --surface-raised: #e9e9eb;
+  --selected: #dfdfe1;
+  --selected-raised: #d2d2d5;
+  --divider: #dfdfe1;
+  --ink: #080809;
+  --ink-secondary: #2f2f2f;
+  --ink-muted: #545454;
+  --ink-subtle: #5c5c5e;
+  --inverse: #080809;
+  --on-inverse: #fafafa;
+  --key: #303033;
+  --key-hi: #3a3a3d;
+  --key-sheen: conic-gradient(
+    from 42deg,
+    rgb(255 255 255 / 0.08),
+    rgb(8 8 9 / 0.2) 3deg,
+    rgb(8 8 9 / 0.1) 65deg,
+    transparent 150deg,
+    rgb(255 255 255 / 0.024) 235deg,
+    rgb(255 255 255 / 0.05) 300deg,
+    rgb(255 255 255 / 0.08)
+  );
+  --key-lo: #252527;
+  --key-rim: rgb(255 255 255 / 0.16);
+  --key-glint: 0.1;
+  --on-key: #fafafa;
+  --key-hover: 1.12;
+  --accent-text: #080809;
+  --danger: #a82a35;
+  --success: #17663f;
+  --warning: #775000;
+  --lit: #ffffff;
+  --rim: rgb(8 8 9 / 0.08);
+  --face: linear-gradient(
+    115deg,
+    rgb(255 255 255 / 0.2),
+    rgb(255 255 255 / 0.8) 30%,
+    transparent 62%,
+    rgb(255 255 255 / 0.5)
+  );
+  --satin: conic-gradient(
+    from 42deg,
+    rgb(255 255 255 / 0.6),
+    rgb(8 8 9 / 0.03) 5deg,
+    rgb(8 8 9 / 0.015) 65deg,
+    transparent 150deg,
+    rgb(255 255 255 / 0.18) 235deg,
+    rgb(255 255 255 / 0.372) 300deg,
+    rgb(255 255 255 / 0.6)
+  );
+  --leak: -4px -4px 10px -2px #ffffff, 5px 4px 10px -2px #ffffff, 0 5px 16px -3px rgb(8 8 9 / 0.5);
+  --leak-more: 0 0 30px 1px rgb(255 255 255 / 0.9);
+  --leak-soft: -3px -3px 7px -2px #ffffff, 3px 3px 7px -2px #ffffff, 0 3px 10px -2px rgb(8 8 9 / 0.28);
+  --satin-glint: 0.9;
+  --plate-glint: 0.7;
+  --bar-face: linear-gradient(100deg, #d3d3d7, #e9e9eb 24%, #cfcfd3 46%, #e2e2e5 72%, #d1d1d5);
+  --bar-glint: 0.55;
+  --bezel: #c4c5c8;
+  --bezel-hi: #f4f4f5;
+  --bezel-lo: #98999c;
+  --bezel-glint: #ffffff;
+  --edge-glint: #7a7a7d;
+  --ground: linear-gradient(118deg, #f7f7f8, #ffffff 26%, #f1f1f3 52%, #fbfbfb 80%, #f3f3f5);
+  --pool: rgb(255 255 255 / 0.95);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .8' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='480' height='240' filter='url(%23g)' opacity='.03'/%3E%3C/svg%3E");
+  --shadow-overlay: 0 16px 40px rgb(0 0 0 / 0.18);
+  --shadow-bar: 0 8px 22px rgb(8 8 9 / 0.15);
+}
+
+/* Motion: one ease for what arrives, one for what travels; short for feedback, `travel` when a picture or the wall moves. */
+:root {
+  --ease-arrive: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-fast: 120ms;
+  --t-base: 180ms;
+  --t-slow: 260ms;
+  --t-travel: 340ms;
+  --t-light: 520ms;
 }
 
 /* shadcn/ui variables, mapped onto the design-system tokens. */
@@ -145,22 +235,26 @@ html.light {
   --card-foreground: var(--ink);
   --popover: var(--surface-raised);
   --popover-foreground: var(--ink);
-  --primary: var(--accent-fill);
-  --primary-foreground: var(--on-accent);
-  --secondary: var(--surface);
-  --secondary-foreground: var(--ink-secondary);
+  --primary: var(--key);
+  --primary-foreground: var(--on-key);
+  --secondary: var(--surface-raised);
+  --secondary-hover: var(--selected);
+  --secondary-foreground: var(--ink);
   --muted: var(--surface);
   --muted-foreground: var(--ink-muted);
-  --accent: var(--surface-raised);
+  --accent: var(--selected);
   --accent-foreground: var(--ink);
   --destructive: var(--danger);
   --border: var(--divider);
-  --input: var(--divider);
+  --input: var(--edge);
   --ring: var(--accent-text);
   --surface-sunken: var(--surface);
 }
 
 @layer base {
+  .edge-light {
+    position: relative;
+  }
   * {
     @apply border-border outline-ring/50;
   }
@@ -177,7 +271,7 @@ html.light {
     @apply font-sans;
   }
   ::selection {
-    background: color-mix(in oklch, var(--glow) 45%, transparent);
+    background: color-mix(in srgb, var(--ink) 28%, transparent);
     color: var(--ink);
   }
   html {
@@ -185,7 +279,7 @@ html.light {
     overscroll-behavior-y: none;
     caret-color: var(--accent-text);
     scrollbar-color: var(--divider) transparent;
-    accent-color: var(--glow);
+    accent-color: var(--ink);
   }
 
   :focus-visible {
@@ -265,8 +359,9 @@ html.light {
   font-size: 0.78rem;
 }
 .prose-sb blockquote {
-  border-left: 2px solid var(--border);
-  padding-left: 0.75rem;
+  border-radius: 10px;
+  padding: 0.6rem 0.9rem;
+  background: var(--surface);
   color: var(--muted-foreground);
 }
 .prose-sb table {
@@ -284,167 +379,491 @@ html.light {
   border-color: var(--border);
 }
 
-/* Top bar (components/top-bar.tsx, section-nav.tsx; direction "1 · Floating capsule", 2026-11-16). Before the
-   section indicator has measured itself (or without scripts) the current section carries the inverse pill itself;
-   then an inverse copy of the list, clipped to it, takes over and slides (M1). */
-[data-nav-list]:not([data-ready]) [data-active] {
-  background: var(--inverse);
-  color: var(--on-inverse);
-}
 /* While cards are selected, the selection bar takes the phone dock's place. */
 body:has([data-selection-bar]) [data-dock] {
   visibility: hidden;
 }
 
-/* Glass (chrome and overlays, plus two owner exceptions: the glass folders and the record cards below).
-   .glass (72% dark, 78% light): the top bar; text sitting directly on it is ink (4.92:1 with white behind dark glass).
-   .glass-strong: menus, popovers, selects, the command palette, dialogs; ink-muted and accent-text are safe too.
-   Inside glass the faintest inks step up, so a white screenshot blurred behind never drops text below 4.5:1. */
-@layer components {
-  .glass,
-  .glass-strong {
-    -webkit-backdrop-filter: blur(24px) saturate(1.5);
-    backdrop-filter: blur(24px) saturate(1.5);
-    box-shadow: var(--glass-sheen);
-    border: 1px solid var(--glass-edge);
-  }
-  .glass {
-    background-color: var(--glass);
-    --ink-secondary: var(--ink);
-    --ink-muted: var(--ink);
-    --ink-subtle: var(--ink);
-  }
-  .glass-strong {
-    background-color: var(--glass-strong);
-    box-shadow: var(--glass-sheen), var(--shadow-overlay);
-    --ink-subtle: var(--ink-muted);
-  }
-
-  /* The signature move, mint light caught in the glass: the top bar (on desktop and phones) is light glass
-     with a pool of mint low in its middle and a glowing seam along its lower edge, like light through the gaps
-     between tiles. It is a sibling layer behind the bar's content, so nothing inside is a child of its backdrop
-     filter, and it never sits under page text. */
-  .nav-shell {
-    background:
-      radial-gradient(300px 46px at 50% 130%, color-mix(in oklch, var(--glow) 26%, transparent), transparent 70%),
-      var(--glass);
-    -webkit-backdrop-filter: blur(24px) saturate(1.5);
-    backdrop-filter: blur(24px) saturate(1.5);
-    /* across the page: a hairline along the bottom edge; as the capsule: a ring (see top-bar.tsx, M2') */
-    box-shadow:
-      inset 0 -1px 0 var(--glass-edge),
-      var(--glass-sheen);
-  }
-  [data-condensed] .nav-shell {
-    box-shadow:
-      inset 0 0 0 1px var(--glass-edge),
-      var(--glass-sheen);
-  }
-  .nav-shell::after {
-    content: "";
-    position: absolute;
-    left: 18%;
-    right: 18%;
-    bottom: 0;
-    height: 1px;
-    pointer-events: none;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      var(--glow-deep) 20%,
-      var(--glow-core) 50%,
-      var(--glow-deep) 80%,
+/* Metal (asked for by the owner 2026-12-30, after the kit's titanium wordmark): brushed faces with soft diagonal light, an
+   edge that catches it, a dark side underneath. components/metal-light.tsx gives each part near the cursor the light's
+   place (--mx, --my) and strength (--glint, 0 to 1); without it a part keeps its still finish. The three don't inherit,
+   so moving the light restyles only the parts it is written to. */
+@property --mx {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: -999px;
+}
+@property --my {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: -999px;
+}
+@property --glint {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+/* Turned metal reflects round its middle (after the same reference): the light is crisp on one ray, up and to the right,
+   and melts away round the face. A straight split across a button reads as two colours instead. */
+/* the one primary button on a screen: a silver plate on black, gunmetal on white, with light leaking from behind it
+   ("Backlit", picked by the owner 2026-12-30 out of six finishes) */
+@utility bg-key {
+  background-color: var(--key);
+  background-image:
+    radial-gradient(
+      84px circle at var(--mx) var(--my),
+      rgb(255 255 255 / calc(var(--glint) * var(--key-glint))),
       transparent
-    );
+    ),
+    var(--key-sheen), linear-gradient(180deg, var(--key-hi), var(--key-lo));
+  box-shadow:
+    inset 0 0 0 1px var(--key-rim),
+    var(--leak);
+  &:hover:not(:active) {
+    filter: brightness(var(--key-hover));
+    box-shadow:
+      inset 0 0 0 1px var(--key-rim),
+      var(--leak),
+      var(--leak-more);
+  }
+  /* pressed, it sinks and shuts the light in */
+  &:active {
+    box-shadow:
+      inset 0 2px 5px rgb(0 0 0 / 0.45),
+      inset 0 0 0 1px var(--key-rim);
   }
 }
-
-/* Record cards (components/resource-card.tsx), "Option A in glass" (owner's pick, 2026-10-30). The tile is the
-   folder's frosted glass over a blurred copy of the card's own picture, so each card takes a soft tint from its page
-   while the picture itself sits sharp and untouched on top. Layers, back to front: the blurred art, a dark tint that
-   deepens toward the caption, a top sheen and a mint highlight that follow the pointer, a rim brightest at the
-   top, and on hover a mint edge that traces the rim where the pointer is. Caption text is ink or ink-muted, and
-   ink-subtle steps up to ink-muted: >= 4.5:1 with a white picture behind the glass and the highlight over it. */
-@layer components {
-  .glass-card {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    border-radius: 18px;
-    background: color-mix(in oklch, var(--canvas) 50%, var(--surface));
-    --ink-subtle: var(--ink-muted);
+/* two halves that make one button: the light leaks from behind the pair, not from each half onto the other */
+@utility split-button {
+  border-radius: 9999px;
+  box-shadow: var(--leak-soft);
+  &:has(> .bg-key) {
+    box-shadow: var(--leak);
   }
-  .glass-card-art {
-    position: absolute;
-    inset: -40px;
-    z-index: -3;
-    pointer-events: none;
-    background: var(--card-art) center / cover;
-    filter: blur(36px) saturate(1.5);
-    opacity: 0.5;
-    transform: translate(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -8px)) scale(1.05);
-    transition:
-      transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
-      opacity 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  &:has(> .bg-key:hover) {
+    box-shadow: var(--leak), var(--leak-more);
   }
-  .glass-card:hover .glass-card-art {
-    opacity: 0.62;
+  &:has(> :active),
+  &:has(> :disabled) {
+    box-shadow: none;
   }
-  .glass-card-tint {
-    position: absolute;
-    inset: 0;
-    z-index: -2;
-    pointer-events: none;
-    background:
-      linear-gradient(180deg, var(--card-sheen) 0%, transparent 22%),
-      radial-gradient(
-        260px 200px at calc(50% + var(--px, 0) * 46%) calc(30% + var(--py, 0) * 40%),
-        color-mix(in oklch, var(--glow) 16%, transparent),
-        transparent 70%
-      ),
-      linear-gradient(180deg, var(--card-tint-1) 0%, var(--card-tint-2) 46%, var(--card-tint-3) 100%);
+  & > * {
+    --leak: 0 0 transparent;
+    --leak-more: 0 0 transparent;
+    --leak-soft: 0 0 transparent;
   }
-  /* rim and mint edge: 1px / 1.5px rings, drawn by masking a filled box down to its padding */
-  .glass-card::before,
-  .glass-card::after {
+}
+/* a smaller raised part (secondary buttons, chips, the "you are here" face), on whatever colour it has */
+@utility satin {
+  background-image:
+    radial-gradient(
+      110px circle at var(--mx) var(--my),
+      rgb(255 255 255 / calc(var(--glint) * var(--satin-glint))),
+      transparent
+    ),
+    var(--satin);
+  box-shadow:
+    inset 0 0 0 1px var(--rim),
+    var(--leak-soft);
+  /* a chosen filter is solid: white light over black would wash its words out */
+  &.bg-inverse,
+  &[aria-pressed="true"] {
+    background-image: none;
+  }
+  &:active {
+    box-shadow: inset 0 0 0 1px var(--rim);
+  }
+  /* nothing to press, no light */
+  &:disabled {
+    background-image: none;
+    box-shadow: inset 0 0 0 1px var(--rim);
+  }
+}
+@utility lit {
+  box-shadow:
+    inset 0 0 0 1px var(--rim),
+    inset 0 1px 0 var(--lit);
+}
+/* the edge of a part catches the light much more than its face, where the words are */
+@utility edge-light {
+  &::after {
+    --mx: inherit;
+    --my: inherit;
+    --glint: inherit;
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    pointer-events: none;
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-  }
-  .glass-card::before {
     padding: 1px;
-    background: linear-gradient(
-      180deg,
-      var(--card-rim),
-      color-mix(in srgb, var(--card-rim) 30%, transparent) 35%,
-      color-mix(in srgb, var(--card-rim) 12%, transparent)
-    );
-  }
-  .glass-card::after {
-    padding: 1.5px;
-    opacity: 0;
-    transition: opacity 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
     background: radial-gradient(
-      220px circle at var(--mx, 50%) var(--my, 50%),
-      var(--glow-core),
-      var(--glow) 30%,
-      var(--glow-deep) 55%,
-      transparent 72%
+      150px circle at var(--mx) var(--my),
+      rgb(from var(--edge-glint) r g b / var(--glint)),
+      transparent
     );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
   }
-  .glass-card:hover::after {
+}
+/* a panel on the page */
+@utility plate {
+  --ink-subtle: var(--ink-muted);
+  background-color: var(--surface);
+  background-image:
+    radial-gradient(
+      240px circle at var(--mx) var(--my),
+      rgb(255 255 255 / calc(var(--glint) * var(--plate-glint))),
+      transparent
+    ),
+    var(--grain), var(--face);
+  box-shadow:
+    inset 0 0 0 1px var(--rim),
+    inset 0 1px 0 var(--lit);
+}
+/* one of the header's three parts: it floats over the page, so pictures slide past behind and between them */
+@utility island {
+  border-radius: 9999px;
+  box-shadow:
+    inset 0 0 0 1px var(--rim),
+    inset 0 1px 0 var(--lit),
+    var(--shadow-bar);
+}
+/* the metal of an island */
+@utility bar-metal {
+  background-color: var(--bar);
+  background-image:
+    radial-gradient(
+      320px 140px at var(--mx) var(--my),
+      rgb(255 255 255 / calc(var(--glint) * var(--bar-glint))),
+      transparent
+    ),
+    var(--grain), var(--bar-face);
+}
+/* a picture's frame: a thin titanium bezel that glints where the light is. The picture itself is never touched. */
+@utility pic-edge {
+  position: relative;
+  &::after {
+    --mx: inherit;
+    --my: inherit;
+    --glint: inherit;
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 2px;
+    background:
+      radial-gradient(
+        280px circle at var(--mx) var(--my),
+        rgb(from var(--bezel-glint) r g b / var(--glint)),
+        transparent
+      ),
+      linear-gradient(135deg, var(--bezel-hi), var(--bezel) 28%, var(--bezel-lo) 55%, var(--bezel) 78%, var(--bezel-hi));
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+}
+/* the light/dark key (after "Dark Mode Toggle" by Voicu Apostol, chosen by the owner 2026-12-30), black and silver like
+   the rest. Light: it stands up, light leaks from under it at two corners, and the moon is cut into its face. Dark: it
+   has sunk into the bar, the light is shut in and shows through the moon. */
+@utility mode-key {
+  color: #3a3a3c;
+  background-image:
+    radial-gradient(60px circle at var(--mx) var(--my), rgb(255 255 255 / calc(var(--glint) * 0.9)), transparent),
+    conic-gradient(
+      from 42deg,
+      rgb(255 255 255 / 0.6),
+      rgb(8 8 9 / 0.09) 4deg,
+      rgb(8 8 9 / 0.045) 65deg,
+      transparent 150deg,
+      rgb(255 255 255 / 0.18) 235deg,
+      rgb(255 255 255 / 0.372) 300deg,
+      rgb(255 255 255 / 0.6)
+    ),
+    linear-gradient(180deg, #e9e9eb, #bcbdc0);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.7),
+    0 1px 0 #7a7a7d,
+    -5px -4px 10px -2px #ffffff,
+    6px 4px 10px -2px #ffffff,
+    0 0 14px 1px rgb(255 255 255 / 0.9),
+    -5px 7px 12px -3px rgb(8 8 9 / 0.4);
+  & svg {
+    fill: rgb(8 8 9 / 0.3);
+    filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.9));
+  }
+  .dark & {
+    color: #ffffff;
+    background-image:
+      radial-gradient(60px circle at var(--mx) var(--my), rgb(255 255 255 / calc(var(--glint) * 0.3)), transparent),
+      conic-gradient(
+        from 42deg,
+        rgb(255 255 255 / 0.09),
+        rgb(8 8 9 / 0.3) 4deg,
+        rgb(8 8 9 / 0.15) 65deg,
+        transparent 150deg,
+        rgb(255 255 255 / 0.027) 235deg,
+        rgb(255 255 255 / 0.056) 300deg,
+        rgb(255 255 255 / 0.09)
+      ),
+      linear-gradient(180deg, #1c1c1e, #29292b);
+    box-shadow:
+      0 0 0 2px #050506,
+      0 1px 0 2.5px rgb(255 255 255 / 0.16),
+      inset 0 2px 4px rgb(0 0 0 / 0.7),
+      inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  }
+  .dark & svg {
+    fill: #ffffff;
+    filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.85)) drop-shadow(0 0 8px rgb(255 255 255 / 0.5));
+  }
+}
+
+/* the page itself: a brushed ground, and the pool of light under the cursor (moved as a layer, not repainted) */
+.metal-ground {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--grain), var(--ground);
+}
+.metal-ground > div {
+  position: absolute;
+  top: -240px;
+  left: -240px;
+  width: 480px;
+  height: 480px;
+  opacity: 0;
+  background: radial-gradient(closest-side, var(--pool), transparent);
+  will-change: transform;
+}
+
+/* A link in text: always underlined, because ink is the only colour it could have. */
+@utility text-link {
+  color: var(--ink-secondary);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-muted);
+  text-underline-offset: 3px;
+  &:hover {
+    color: var(--ink);
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Menus, popovers and floating bars: a solid raised part. Buttons and fields inside step up with it. */
+@layer components {
+  .overlay-panel {
+    background-color: var(--surface-raised);
+    background-image:
+      radial-gradient(
+        240px circle at var(--mx) var(--my),
+        rgb(255 255 255 / calc(var(--glint) * var(--plate-glint))),
+        transparent
+      ),
+      var(--face);
+    box-shadow:
+      inset 0 0 0 1px var(--rim),
+      inset 0 1px 0 var(--lit),
+      var(--shadow-overlay);
+    --ink-subtle: var(--ink-muted);
+    --secondary: var(--selected);
+    --secondary-hover: var(--selected-raised);
+  }
+  .dialog-panel {
+    background-color: var(--surface);
+    background-image:
+      radial-gradient(
+        240px circle at var(--mx) var(--my),
+        rgb(255 255 255 / calc(var(--glint) * var(--plate-glint))),
+        transparent
+      ),
+      var(--face);
+    box-shadow:
+      inset 0 0 0 1px var(--rim),
+      inset 0 1px 0 var(--lit),
+      var(--shadow-overlay);
+  }
+}
+
+/* The steel in the mark's blades: the kit's white version, or its black one on light and on a part whose colour is
+   turned round (a key, a toast). */
+:root,
+html.light :is(.bg-key, .bg-inverse, [data-sonner-toast]) {
+  --blade-top-1: #e5e5e5;
+  --blade-top-2: #7f7f7f;
+  --blade-top-3: #343434;
+  --blade-top-4: #1a1a1a;
+  --blade-left-1: #eaeaea;
+  --blade-left-2: #a2a2a2;
+  --blade-left-3: #222222;
+  --blade-left-4: #9c9c9c;
+  --blade-left-5: #d4d4d4;
+  --blade-right-1: #c0c0c0;
+  --blade-right-2: #6d6d6d;
+  --blade-right-3: #282828;
+  --blade-right-4: #191919;
+}
+html.light,
+html:not(.light) :is(.bg-key, .bg-inverse, [data-sonner-toast]) {
+  --blade-top-1: #191919;
+  --blade-top-2: #7f7f7f;
+  --blade-top-3: #cacaca;
+  --blade-top-4: #e4e4e4;
+  --blade-left-1: #141414;
+  --blade-left-2: #5c5c5c;
+  --blade-left-3: #dcdcdc;
+  --blade-left-4: #626262;
+  --blade-left-5: #2a2a2a;
+  --blade-right-1: #3e3e3e;
+  --blade-right-2: #919191;
+  --blade-right-3: #d6d6d6;
+  --blade-right-4: #e5e5e5;
+}
+
+/* The mark at work (components/brand.tsx). The dot stands still and is the axle.
+   turn: the blades slide apart, go once all the way round, faster then slower, and lock into the logo again, then rest. They end where they began: the
+     three aren't the same shape, so at a third of a turn they would lie over the dot.
+   light: nothing moves; light goes round from blade to blade. Clear at 14px, and the one reduced motion keeps. */
+.pivot-blades {
+  transform-origin: 630px 548px;
+}
+[data-busy="turn"] .pivot-blades {
+  animation: blades-turn 2s infinite;
+}
+[data-busy="turn"] .pivot-blades > * {
+  animation: blade-out 2s infinite;
+}
+/* 110 outwards, and 86 up so that the open ring has the dot in its middle */
+.pivot-blades > :nth-child(1) {
+  --out: 0, -196px;
+}
+.pivot-blades > :nth-child(2) {
+  --out: -95px, -31px;
+}
+.pivot-blades > :nth-child(3) {
+  --out: 95px, -31px;
+}
+[data-busy="light"] .pivot-blades > * {
+  animation: blade-light 1.8s linear infinite;
+}
+[data-busy] .pivot-blades > :nth-child(2) {
+  --after: -0.6s;
+}
+[data-busy] .pivot-blades > :nth-child(3) {
+  --after: -1.2s;
+}
+[data-busy="light"] .pivot-blades > * {
+  animation-delay: var(--after, 0s);
+}
+@keyframes blades-turn {
+  0%,
+  5% {
+    transform: rotate(0);
+    animation-timing-function: var(--ease-move);
+  }
+  78%,
+  100% {
+    transform: rotate(360deg);
+  }
+}
+@keyframes blade-out {
+  0% {
+    transform: translate(0, 0);
+    animation-timing-function: var(--ease-move);
+  }
+  30%,
+  54% {
+    transform: translate(var(--out));
+    animation-timing-function: var(--ease-move);
+  }
+  82%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+@keyframes blade-light {
+  0%,
+  100% {
     opacity: 1;
   }
+  55%,
+  80% {
+    opacity: 0.28;
+  }
+}
+/* The app-wide rule cuts every animation to an instant, which would make a repeating one flicker. In its layer, because
+   an !important rule in a layer beats one outside. */
+@layer base {
   @media (prefers-reduced-motion: reduce) {
-    .glass-card-art {
-      transform: scale(1.05);
+    [data-busy] .pivot-blades {
+      animation: none !important;
     }
+    [data-busy] .pivot-blades > * {
+      animation: blade-light 1.8s linear infinite !important;
+      animation-delay: var(--after, 0s) !important;
+    }
+  }
+}
+
+/* M6, light and dark (components/mode-switch.tsx): light spreads from the sun/moon switch over the page, and goes back
+   into it. The page is one picture on top of the other; the light one is always on top and its circle grows or closes.
+   Clicks go through to the page while it runs. With reduced motion the two pages only crossfade. */
+html[data-mode-shift]::view-transition {
+  pointer-events: none;
+}
+html[data-mode-shift]::view-transition-image-pair(root) {
+  isolation: auto;
+}
+html[data-mode-shift]::view-transition-old(root),
+html[data-mode-shift]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-mode-shift="light"]::view-transition-new(root) {
+  animation: light-out var(--t-light) var(--ease-move) both;
+}
+html[data-mode-shift="dark"]::view-transition-old(root) {
+  z-index: 1;
+  animation: light-out var(--t-light) var(--ease-move) both reverse;
+}
+/* the switch stays above the circle and goes from one state to the other as it sinks or rises */
+html[data-mode-shift] [data-mode-switch] {
+  view-transition-name: mode-switch;
+}
+html[data-mode-shift]::view-transition-group(mode-switch) {
+  z-index: 2;
+}
+html[data-mode-shift]::view-transition-old(mode-switch) {
+  animation: mode-fade var(--t-light) var(--ease-move) both reverse;
+}
+html[data-mode-shift]::view-transition-new(mode-switch) {
+  animation: mode-fade var(--t-light) var(--ease-move) both;
+}
+@keyframes light-out {
+  from {
+    clip-path: circle(0 at var(--light-x) var(--light-y));
+  }
+  to {
+    clip-path: circle(var(--light-r) at var(--light-x) var(--light-y));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-mode-shift]::view-transition-new(root),
+  html[data-mode-shift]::view-transition-new(mode-switch) {
+    animation: mode-fade var(--t-base) linear both;
+  }
+  html[data-mode-shift]::view-transition-old(root),
+  html[data-mode-shift]::view-transition-old(mode-switch) {
+    z-index: auto;
+    animation: none;
+  }
+}
+@keyframes mode-fade {
+  from {
+    opacity: 0;
   }
 }
 
@@ -464,14 +883,15 @@ body:has([data-selection-bar]) [data-dock] {
 }
 
 /* Design sessions (components/design-projects.tsx): a link to a session's place in the list (#s-<id>) lands on its
-   row (data-landed), which lights up at once, holds, then fades (M2 of design session e927153c; opacity only). With
+   card (data-landed), which lights up at once, holds, then fades (M2 of design session e927153c; opacity only). With
    reduced motion the light switches on, then off after a second, with no fade. */
-.session-row[data-landed]::after {
+.session-card[data-landed] .picture::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  z-index: 1;
+  background: color-mix(in srgb, var(--ink) 28%, transparent);
   pointer-events: none;
   animation: session-landed 700ms cubic-bezier(0.23, 1, 0.32, 1) 300ms both;
 }
@@ -485,7 +905,7 @@ body:has([data-selection-bar]) [data-dock] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .session-row[data-landed]::after {
+  .session-card[data-landed] .picture::before {
     animation: session-landed-off 1000ms steps(1, end) both;
   }
 }

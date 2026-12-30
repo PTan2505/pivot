@@ -3,8 +3,8 @@
 import { ChevronDown, ExternalLink, Globe } from "lucide-react";
 import { useState, type MouseEvent } from "react";
 import type { ResourceDTO, SkillPackDTO } from "@pivot/core/types";
-import { ResourceCard, ResourceRow } from "@/components/resource-card";
-import { FolderShelf, scrollToSection } from "@/components/folder-shelf";
+import { ResourceCard, ResourceRow, CARDS } from "@/components/resource-card";
+import { chip } from "@/components/tags-panel";
 import { useSkillPacks } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -57,39 +57,28 @@ export function SkillPackGroups({
 
   const showPack = (id: string) => {
     setCollapsed((c) => c.filter((x) => x !== id));
-    scrollToSection(`${sectionId(id)}-title`);
+    // packs have no page of their own: this goes to the pack's section, once it is open
+    requestAnimationFrame(() => {
+      const heading = document.getElementById(`${sectionId(id)}-title`);
+      heading?.closest("section")?.scrollIntoView({
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      });
+      heading?.closest("button")?.focus({ preventScroll: true });
+    });
   };
 
   return (
-    <div className="space-y-16">
-      <FolderShelf
-        label="Skill packs"
-        folders={ordered.map((pack) => {
-          const list = byPack.get(pack.id) ?? [];
-          const links = [
-            pack.repoUrl && { label: "Open repository", url: pack.repoUrl },
-            pack.homepage && { label: "Open website", url: pack.homepage },
-          ].filter((l): l is { label: string; url: string } => !!l);
-          return {
-            id: pack.id,
-            label: pack.name,
-            meta: `${list.length} skill${list.length === 1 ? "" : "s"}`,
-            items: list.map((r) => ({
-              id: r.id,
-              name: r.title,
-              meta: ((r.meta.invocation as string) || "").split(" ")[0] || undefined,
-            })),
-            // packs have no page of their own: clicking scrolls to the pack's section
-            activate: () => showPack(pack.id),
-            menu: [
-              ...links.map((l) => ({
-                label: l.label,
-                onSelect: () => window.open(l.url, "_blank", "noopener,noreferrer"),
-              })),
-            ],
-          };
-        })}
-      />
+    <div className="space-y-12">
+      {ordered.length > 1 && (
+        <nav aria-label="Skill packs" className="flex flex-wrap gap-1.5">
+          {ordered.map((pack) => (
+            <button key={pack.id} type="button" onClick={() => showPack(pack.id)} className={chip}>
+              {pack.name}
+              <span className="text-[13px] tabular-nums opacity-75">{byPack.get(pack.id)?.length ?? 0}</span>
+            </button>
+          ))}
+        </nav>
+      )}
       {ordered.map((pack) => {
         const list = byPack.get(pack.id) ?? [];
         const open = !collapsed.includes(pack.id);
@@ -98,7 +87,7 @@ export function SkillPackGroups({
           <section
             key={pack.id}
             aria-labelledby={`${panelId}-title`}
-            className="scroll-mt-8 space-y-6 md:scroll-mt-[calc(var(--topbar-h)+1rem)]"
+            className="scroll-mt-[calc(var(--topbar-h)+1rem)] space-y-5"
           >
             <header className="space-y-2">
               <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
@@ -118,12 +107,12 @@ export function SkillPackGroups({
                   />
                   <h2
                     id={`${panelId}-title`}
-                    className="truncate text-[22px] leading-[1.2] font-medium tracking-[-0.02em] text-ink"
+                    className="truncate text-[20px] leading-[1.2] font-medium tracking-[-0.015em] text-ink"
                   >
                     {pack.name}
                   </h2>
                 </button>
-                <p className="pt-1 text-[14px] text-ink-subtle">
+                <p className="pt-1 text-[14px] text-ink-muted">
                   {[pack.author, KIND_LABEL[pack.kind], `${list.length} skill${list.length === 1 ? "" : "s"}`]
                     .filter(Boolean)
                     .join(" · ")}
@@ -134,7 +123,7 @@ export function SkillPackGroups({
                       href={pack.homepage}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-[13px] font-medium text-ink-secondary hover:bg-surface-raised hover:text-ink"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-[13px] font-medium text-ink-secondary hover:bg-selected hover:text-ink"
                     >
                       <Globe className="size-3.5" aria-hidden /> Website
                     </a>
@@ -144,7 +133,7 @@ export function SkillPackGroups({
                       href={pack.repoUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-[13px] font-medium text-ink-secondary hover:bg-surface-raised hover:text-ink"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-[13px] font-medium text-ink-secondary hover:bg-selected hover:text-ink"
                     >
                       <ExternalLink className="size-3.5" aria-hidden /> Repository
                     </a>
@@ -156,7 +145,7 @@ export function SkillPackGroups({
             {open && (
               <div id={panelId}>
                 {view === "grid" ? (
-                  <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))] gap-x-6 gap-y-10">
+                  <div className={CARDS}>
                     {list.map((r) => (
                       <ResourceCard
                         key={r.id}
