@@ -738,18 +738,18 @@ html:not(.light) :is(.bg-key, .bg-inverse, [data-sonner-toast]) {
   --blade-right-4: #e5e5e5;
 }
 
-/* The mark at work (components/brand.tsx). The dot stands still and is the axle.
-   turn: the blades slide apart, go once all the way round, faster then slower, and lock into the logo again, then rest. They end where they began: the
-     three aren't the same shape, so at a third of a turn they would lie over the dot.
-   light: nothing moves; light goes round from blade to blade. Clear at 14px, and the one reduced motion keeps. */
+/* The mark at work (components/brand.tsx), the same at every size. The dot stands still and is the axle. The blades slide
+   apart, go once all the way round, fast and then slower, lock into the logo again and rest. They end where they began: the
+   three aren't the same shape, so at a third of a turn they would lie over the dot. With reduced motion nothing moves;
+   light goes round from blade to blade. */
 .pivot-blades {
   transform-origin: 630px 548px;
 }
-[data-busy="turn"] .pivot-blades {
-  animation: blades-turn 2s infinite;
+[data-busy] .pivot-blades {
+  animation: blades-turn 2s ease infinite;
 }
-[data-busy="turn"] .pivot-blades > * {
-  animation: blade-out 2s infinite;
+[data-busy] .pivot-blades > * {
+  animation: blade-out 2s ease infinite;
 }
 /* 110 outwards, and 86 up so that the open ring has the dot in its middle */
 .pivot-blades > :nth-child(1) {
@@ -761,23 +761,16 @@ html:not(.light) :is(.bg-key, .bg-inverse, [data-sonner-toast]) {
 .pivot-blades > :nth-child(3) {
   --out: 95px, -31px;
 }
-[data-busy="light"] .pivot-blades > * {
-  animation: blade-light 1.8s linear infinite;
-}
 [data-busy] .pivot-blades > :nth-child(2) {
   --after: -0.6s;
 }
 [data-busy] .pivot-blades > :nth-child(3) {
   --after: -1.2s;
 }
-[data-busy="light"] .pivot-blades > * {
-  animation-delay: var(--after, 0s);
-}
 @keyframes blades-turn {
   0%,
   5% {
     transform: rotate(0);
-    animation-timing-function: var(--ease-move);
   }
   78%,
   100% {
@@ -787,12 +780,10 @@ html:not(.light) :is(.bg-key, .bg-inverse, [data-sonner-toast]) {
 @keyframes blade-out {
   0% {
     transform: translate(0, 0);
-    animation-timing-function: var(--ease-move);
   }
   30%,
   54% {
     transform: translate(var(--out));
-    animation-timing-function: var(--ease-move);
   }
   82%,
   100% {

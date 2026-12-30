@@ -78,7 +78,7 @@ const drawing = (svg: string) => ({ __html: svg.replace(/<title>.*?<\/title>/, "
 const WHITE = drawing(whiteBlades);
 const BLACK = drawing(blackBlades.replace(/(id="|url\(#)(top|left|right)/g, "$1black-$2"));
 
-/** The loading icon, the same as the web app's: light goes round the mark's blades (styles.css, `.working`). */
+/** The loading icon, the same as the web app's: the mark opens, turns once and locks again (styles.css, `.working`). */
 export function Working({ className, label }: { className?: string; label?: string }) {
   return (
     <span role={label ? "img" : undefined} aria-label={label} aria-hidden={!label} className={cx("working", className)}>

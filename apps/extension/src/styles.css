@@ -136,8 +136,9 @@ body {
   outline-offset: 3px;
 }
 
-/* The loading icon (ui.tsx, `Working`): the mark in white or in black, whichever stands out, with light going round its
-   three blades. A blade is two paths of the drawing. Nothing moves, so reduced motion keeps it. */
+/* The loading icon (ui.tsx, `Working`): the mark in white or in black, whichever stands out. It moves as the web app's does
+   (its globals.css, "The mark at work"): the blades slide apart, go once round the dot, lock into the logo and rest. A blade
+   is two paths of the drawing. With reduced motion nothing moves and light goes round the blades instead. */
 .working {
   display: inline-block;
   flex: none;
@@ -153,13 +154,33 @@ body {
   .bg-key & > :last-child {
     display: block;
   }
-  & path {
+}
+@media (prefers-reduced-motion: no-preference) {
+  .working svg {
+    overflow: visible;
+  }
+  .working path {
+    --out: 0, -196px;
+    transform-origin: 630px 548px;
+    animation:
+      blades-turn 2s ease infinite,
+      blade-out 2s ease infinite;
+  }
+  .working path:nth-of-type(n + 3) {
+    --out: -95px, -31px;
+  }
+  .working path:nth-of-type(n + 5) {
+    --out: 95px, -31px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .working path {
     animation: blade-light 1.8s linear infinite !important;
   }
-  & path:nth-of-type(n + 3) {
+  .working path:nth-of-type(n + 3) {
     animation-delay: -0.6s !important;
   }
-  & path:nth-of-type(n + 5) {
+  .working path:nth-of-type(n + 5) {
     animation-delay: -1.2s !important;
   }
 }
@@ -171,6 +192,30 @@ body {
   .working > :last-child,
   .bg-key .working > :first-child {
     display: block;
+  }
+}
+/* the turn is `rotate` and the opening is `transform`, so one path can do both */
+@keyframes blades-turn {
+  0%,
+  5% {
+    rotate: 0deg;
+  }
+  78%,
+  100% {
+    rotate: 360deg;
+  }
+}
+@keyframes blade-out {
+  0% {
+    transform: translate(0, 0);
+  }
+  30%,
+  54% {
+    transform: translate(var(--out));
+  }
+  82%,
+  100% {
+    transform: translate(0, 0);
   }
 }
 @keyframes blade-light {
