@@ -12,6 +12,7 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { LibraryFields, LibraryManifest, LibraryReport } from "../library-fields";
 import type { DesignFeedbackPin, DesignFeedbackTweak, DesignMockupTweak, DesignRepo, SessionStackDTO } from "../types";
 
 const id = () =>
@@ -536,4 +537,38 @@ export const assetAnnotations = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("asset_annotations_resource_idx").on(t.resourceId), index("asset_annotations_asset_idx").on(t.assetId)],
+);
+
+/**
+ * A saved design prepared for the public library (docs/hosted-library-requirements.md §8): packed, built, tried,
+ * checked and sealed on this computer, waiting for the owner. It holds its own copy of everything, so editing or
+ * deleting the design changes nothing here; `designId` is only where it came from. Removed after 30 days.
+ */
+export const libraryDrafts = pgTable(
+  "library_drafts",
+  {
+    id: id(),
+    designId: text("design_id").notNull(),
+    /** Its command-line name. */
+    name: text("name").notNull(),
+    /** sha256 of the design's code (with its kit's) when it was frozen. */
+    designSha: text("design_sha").notNull(),
+    /** preparing | ready | refused */
+    status: text("status").notNull().default("preparing"),
+    /** The step it is at, or stopped at. */
+    step: text("step").notNull().default("freeze"),
+    /** The card: name, description, kind, type, colour, styles. */
+    fields: jsonb("fields").$type<LibraryFields>().notNull(),
+    prompt: text("prompt").notNull().default(""),
+    /** Whether the prompt is still PIVOT's draft or the owner's own words. */
+    promptEdited: boolean("prompt_edited").notNull().default(false),
+    usage: text("usage").notNull().default(""),
+    report: jsonb("report").$type<LibraryReport>().notNull(),
+    /** Every file with its sha256, and where the draft's own files are kept. Null until it is sealed. */
+    manifest: jsonb("manifest").$type<LibraryManifest>(),
+    storage: text("storage").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("library_drafts_design_idx").on(t.designId, t.createdAt)],
 );

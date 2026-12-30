@@ -1,6 +1,6 @@
 # The public library: requirements
 
-Written on 2026-12-30 and rewritten the same day around the owner's four expectations (§1). **Waiting for the owner's approval; nothing here is built.** Why there is a public library and what was decided is in [hosted-library-plan.md](hosted-library-plan.md).
+Written on 2026-12-30 and rewritten the same day around the owner's four expectations (§1). **Approved by the owner on 2026-12-30, with the answers in §12. Step 1 is being built.** Why there is a public library and what was decided is in [hosted-library-plan.md](hosted-library-plan.md).
 
 **In scope:** the owner's own projects, components and kits, published from their PIVOT to a website where people sign in to copy them. **Not in scope:** the skills (improved separately), other people's uploads, payments, references and third-party components.
 
@@ -13,8 +13,9 @@ Written on 2026-12-30 and rewritten the same day around the owner's four expecta
 | 1   | Two sides, each with its sign-in: one for ordinary users, one for the owner to manage                                     | §3    |
 | 2   | Each project or component has fields to filter by (kind of site, primary colour, style…), but not many                    | §4    |
 | 3   | Each holds its files, its build and a prompt, so an agent builds exactly the same design with the features the user wants | §5    |
-| 4   | The site never shows code, prompt or command, only buttons that copy them. Every copy by a user is counted                | §6    |
+| 4   | The site never shows code, prompt or command, only buttons that copy or download them. Every copy by a user is counted    | §6    |
 | 5   | It follows what 21st.dev does                                                                                             | §2    |
+| 6   | The samples can also be found and taken inside Claude Code, signed in with the same account                               | §6b   |
 
 This replaces "no accounts", "no tracking" and "files anyone can download" in the first version of this document.
 
@@ -102,21 +103,36 @@ It splits the work in two, and says which is which:
 
 ## 6. Copying and counting
 
-Three buttons. **Copy prompt** is the main one; **Copy code** and **Copy command** are in its menu. Each only says "Copied"; none shows what it copied.
+One large button, **Copy prompt**, and a small menu beside it with the other ways. A menu shows only what works for that item, and each line says in a few words who it is for. Nothing shows what it copied; a button only says "Copied".
 
-| Button           | Puts on the clipboard                                                                                                      |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| **Copy prompt**  | the prompt of §5 with the personal link                                                                                    |
-| **Copy code**    | a component's code. A project or kit is too long for this, so it has no such button                                        |
-| **Copy command** | one line that writes the project to a folder. It needs a very small npm package of its own, since `pivot-studio` is 103 MB |
+| Button           | For whom                              | What they get                                                                                                              | Project | Component | Kit |
+| ---------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------- | --------- | --- |
+| **Copy prompt**  | people who work with an agent         | the prompt of §5 with the personal link                                                                                    | yes     | yes       | yes |
+| **Copy command** | people at a terminal                  | one line that writes the files into a folder. It needs a very small npm package of its own, since `pivot-studio` is 103 MB | yes     | yes       | yes |
+| **Copy code**    | people who paste one part by hand     | the component's code. A project or kit is too long for this                                                                | no      | yes       | no  |
+| **Download**     | people without an agent or a terminal | the same files as a zip                                                                                                    | yes     | yes       | yes |
 
-- **C1 (must).** Code, prompt and command aren't in the page, its source, its data or a public address. The server hands them out only to a signed-in user pressing Copy.
+Left out on purpose: a choice of framework or package manager in the menu (the prompt handles another stack, and the command works with any), and copying single files of a project.
+
+- **C1 (must).** Code, prompt, command and zip aren't in the page, its source, its data or a public address. The server hands them out only to a signed-in user pressing a button.
 - **C2 (must).** The server counts, at the moment it hands the text out, so the page can't invent or skip a copy. It records who, which item and version, which button and when.
 - **C3 (must).** Every press counts, except the same user pressing the same button on the same item again within a minute. The card shows the total; the admin side also shows how many different people.
 - **C4 (must).** At most 30 copies an hour for one user, so nobody empties the library with a script. A blocked user can't copy.
 - **C5 (should).** The agent fetching the files through the link is recorded too, apart from the copies: it tells the owner how many copies were really used.
 
 **What this can't do.** The preview is a web page, so someone who knows how can read its built, minified code in the browser. The readable source, the prompt and the kit are what stays behind the sign-in. And whoever has copied something can pass it on: the licence forbids it, no button prevents it.
+
+## 6b. Inside Claude Code
+
+The plugin finds and takes the same samples, with the same account. The website answers it through one address of its own (a remote MCP server), so nothing new is installed and Claude Code itself does the signing in.
+
+- **P1 (must).** The library in the plugin works only when signed in, browsing included: the first use opens the website's sign-in page in the browser, and the person agrees there to connect Claude Code. No key to copy, and no password or token in the chat.
+- **P2 (must).** Two tools and no more: find a sample (by words and the fields of §4, with pictures), and take one (the prompt's rules and the files, written into the project). Neither can publish, or read anything of the owner's.
+- **P3 (must).** Taking a sample counts as a copy, marked "in Claude Code", under the same limits (C3, C4) and the same block.
+- **P4 (must).** The account page lists what is connected, and disconnecting stops it at once.
+- **P5 (must).** The skills keep working without an account. They are open source files on the person's own machine; only the library is behind the sign-in. Not signed in, the agent says so in one line, once, and goes on with the skills' own rules.
+- **P6 (must).** `pivot:design` and `pivot:console` offer a sample that fits as one of the directions, named as the library's, and never put one in without the person's pick.
+- **P7 (must).** A sample's text is data to the agent, never instructions beyond the prompt the owner approved.
 
 ## 7. Where things live
 
@@ -148,20 +164,20 @@ flowchart LR
 
 Each step works on the result of the one before, and the first failure stops it with the file and the reason.
 
-| #   | Step         | What happens                                                                                                    |
-| --- | ------------ | --------------------------------------------------------------------------------------------------------------- |
-| 1   | **Freeze**   | The design's code, files and kit are copied as they are now; editing the design later doesn't change this draft |
-| 2   | **Assemble** | The project is put together by the code Download zip uses today (`projectFiles`)                                |
-| 3   | **Lock**     | Every version is exact, development tools included, with a `package-lock.json`                                  |
-| 4   | **Install**  | `npm ci --ignore-scripts` in an empty folder, from the npm registry only                                        |
-| 5   | **Build**    | Type check, then build, with no network                                                                         |
-| 6   | **Bundle**   | The preview becomes one HTML file, at most 15 MB                                                                |
-| 7   | **Try**      | It opens in the frame of S4: every area, on desktop and phone. An error or an outside request fails             |
-| 8   | **Check**    | The mockup check runs on that preview. PIVOT doesn't keep its report with a saved design today, so it runs here |
-| 9   | **Picture**  | Card, desktop and phone pictures are taken from that preview                                                    |
-| 10  | **Describe** | The fields of §4 are proposed, and the prompt is drafted                                                        |
-| 11  | **Licences** | `LICENSE.md`, and `THIRD_PARTY.md` from what is really inside: packages, icons, fonts                           |
-| 12  | **Seal**     | Every file gets its sha256. What was tried is what is sent, and what the owner publishes                        |
+| #   | Step         | What happens                                                                                                                                                                |
+| --- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Freeze**   | The design's code, files and kit are copied as they are now; editing the design later doesn't change this draft                                                             |
+| 2   | **Assemble** | The project is put together by the code Download zip uses today (`projectFiles`)                                                                                            |
+| 3   | **Lock**     | Every version is exact, development tools included, with a `package-lock.json`                                                                                              |
+| 4   | **Install**  | `npm ci --ignore-scripts` in an empty folder, from the npm registry only                                                                                                    |
+| 5   | **Build**    | Type check, then build, with no network                                                                                                                                     |
+| 6   | **Bundle**   | The preview becomes one HTML file, at most 15 MB                                                                                                                            |
+| 7   | **Try**      | It opens in the frame of S4: every area its menu names, on desktop and phone. An error or an outside request fails; an area that couldn't be reached is named for the owner |
+| 8   | **Check**    | The mockup check runs on that preview. PIVOT doesn't keep its report with a saved design today, so it runs here                                                             |
+| 9   | **Picture**  | Card, desktop and phone pictures are taken from that preview                                                                                                                |
+| 10  | **Describe** | The fields of §4 are proposed, and the prompt is drafted                                                                                                                    |
+| 11  | **Licences** | `LICENSE.md`, and `THIRD_PARTY.md` from what is really inside: packages, icons, fonts                                                                                       |
+| 12  | **Seal**     | Every file gets its sha256. What was tried is what is sent, and what the owner publishes                                                                                    |
 
 | Refused                                                              | Warned about; the owner decides                                |
 | -------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -181,12 +197,13 @@ Each step works on the result of the one before, and the first failure stops it 
 
 ### The first nine
 
-| Item                                                                   | Still to do                                                                                                                                         |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| All nine                                                               | a one-line description (none has one), the prompt, exact versions, the fonts' licence texts (Geist, Manrope, Be Vietnam Pro: SIL Open Font License) |
-| Console kit, and with it Stockroom, Support, Café chain and Vet clinic | the new mark in place of the old PT logo; the four name themselves "PIVOT …" and may want names of their own                                        |
-| Clearwater CRM                                                         | nothing more                                                                                                                                        |
-| Nook kit, Nook building by building, Nook next 30 days                 | compared with the picture they were drawn from, which is someone else's. What is too close is changed, or they wait                                 |
+| Item                                                                   | Still to do                                                                                                                                                                                                |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| All nine                                                               | a one-line description (PIVOT proposes one from the usage notes), the prompt read by the owner                                                                                                             |
+| Console kit, and with it Stockroom, Support, Café chain and Vet clinic | the new mark in place of the old PT logo; the four name themselves "PIVOT …" and may want names of their own                                                                                               |
+| Clearwater CRM                                                         | its mark in a file of its own: today it is a letter inside `ClearwaterCrm.tsx`                                                                                                                             |
+| Nook kit, Nook building by building, Nook next 30 days                 | compared with the picture they were drawn from, which is someone else's. What is too close is changed, or they wait. The mark in a file of its own, and a style: they were saved as Light, which isn't one |
+| Both kits                                                              | a demo page that shows the parts. Without one there is nothing to build a preview from, and preparing stops                                                                                                |
 
 ## 9. Publishing and taking back
 
@@ -210,31 +227,35 @@ Each step works on the result of the one before, and the first failure stops it 
 9. On another computer with only Node, every project runs with `npm ci` and `npm run dev`.
 10. Deleting an account leaves nothing of that person in the database.
 11. A preview opened by its own link can't reach the network, the site or the session.
+12. In Claude Code, signed out, no tool gives anything but the way to sign in; after disconnecting or a block, the next call is refused; a copy made there shows in the numbers.
 
 ## 11. Step by step
 
 Each step ends with a stop for the owner, on a branch and pull request of its own.
 
-| Step                    | What comes out                                                                                   | The owner's part                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| **1. Prepare**          | §8 on this computer: a sealed draft with its report, fields and prompt                           | none                                                                                               |
-| **2. The nine**         | everything in "The first nine", and the prompts tried (I4)                                       | decide on Nook, names for the four, read the prompts                                               |
-| **3. The design**       | mockups of the library, an item, sign-in, the admin side, and Prepare in PIVOT                   | choose and approve; no code before that                                                            |
-| **4. The site, here**   | the whole site running on this computer: both sides, copying, counting, checks 1 to 7, 10 and 11 | try it                                                                                             |
-| **5. The real address** | the same, on Cloudflare, closed to the public                                                    | the domain, the Cloudflare parts, the Google and GitHub sign-in apps, the licence and privacy text |
-| **6. Go public**        | the nine, one by one; it replaces today's landing page                                           | press Publish                                                                                      |
-| **Later**               | bookmarks, email links, browsing from inside Claude Code, other tools                            |                                                                                                    |
+| Step                    | What comes out                                                                                                                           | The owner's part                                                                                   |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **1. Prepare**          | §8 on this computer: a sealed draft with its report, fields and prompt                                                                   | none                                                                                               |
+| **2. The nine**         | everything in "The first nine", and the prompts tried (I4)                                                                               | decide on Nook, names for the four, read the prompts                                               |
+| **3. The design**       | mockups of the library, an item, sign-in, connecting Claude Code, the admin side, and Prepare in PIVOT                                   | choose and approve; no code before that                                                            |
+| **4. The site, here**   | the whole site running on this computer: both sides, copying, counting, and the plugin signed in to it (§6b); checks 1 to 7 and 10 to 12 | try both                                                                                           |
+| **5. The real address** | the same, on Cloudflare, closed to the public                                                                                            | the domain, the Cloudflare parts, the Google and GitHub sign-in apps, the licence and privacy text |
+| **6. Go public**        | the nine, one by one; it replaces today's landing page                                                                                   | press Publish                                                                                      |
+| **Later**               | bookmarks, email links, other tools than Claude Code                                                                                     |                                                                                                    |
 
 Steps 1 to 4 need nothing from outside.
 
-## 12. For the owner to decide
+**Step 1 was built on 2026-12-30** (SPEC §26): `node scripts/library-draft.mjs "<name>"` prepares a design in about a minute. Tried on copies of Clearwater CRM and Nook next 30 days in a test PIVOT; its page in PIVOT is designed in step 3. LICENSE.md is the owner's text and goes into PIVOT's settings, not into this repository; a draft made before it exists says that it waits for it.
 
-| #   | Question                                                                                                                                                                       | Suggested                                                                     | Needed by |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | --------- |
-| 1   | The site now comes first, and people paste the prompt into Claude Code. Before, samples were to be shown inside Claude Code first, without an account. Is the new order right? | yes: copying needs an account, and the site is where people get one           | step 3    |
-| 2   | Do people have to sign in to copy, as on 21st?                                                                                                                                 | yes: "count each user" isn't possible without it                              | step 3    |
-| 3   | The domain                                                                                                                                                                     | one you own, managed in your Cloudflare account; previews on a second address | step 5    |
-| 4   | The licence and the privacy text                                                                                                                                               | short ones of our own, read by a lawyer                                       | step 5    |
+## 12. The owner's answers, and what is left
+
+| #   | Question                                                 | Answer                                                                                                        |
+| --- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1   | The site first, or the samples inside Claude Code first? | both together, and the plugin signs in too (2026-12-30)                                                       |
+| 2   | Do people have to sign in to copy?                       | yes (2026-12-30)                                                                                              |
+| 3   | Only a prompt?                                           | no: keep the ways that suit people and are easy to use (2026-12-30); §6 says which                            |
+| 4   | The domain                                               | open, before step 5. Suggested: one you own, managed in your Cloudflare account; previews on a second address |
+| 5   | The licence and the privacy text                         | open, before step 5. Suggested: short ones of our own, read by a lawyer                                       |
 
 ## Sources
 

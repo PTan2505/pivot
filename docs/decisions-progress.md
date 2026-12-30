@@ -2,6 +2,15 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Public library, step 1: preparing a design (2026-12-30)
+
+- Status: Built on `feat/library-prepare`. pivot-studio 0.16.0, no plugin release. Migration `0019`: one new table, `library_drafts`; nothing existing changes.
+- **Approved by the owner on 2026-12-30:** the requirements; people sign in to copy, in the plugin too; the site and the samples inside Claude Code come together; more ways to take a sample than the prompt, as long as they are easy (command, a component's code, download). Written into the requirements (§6, §6b, §12).
+- **What it does:** a saved design is packed as a project of its own with exact versions, installed, built without a network, opened in the closed frame the site will use, checked, pictured, described and sealed, in about a minute (SPEC §26).
+- **Checked** on copies of two consoles in a test PIVOT: both come out sealed. One zip was unpacked in an empty folder: it installs, type-checks and builds, and all 34 files match the seal. Planted faults are each refused with the reason: a key, a local address, a font and a package that can't be passed on, a call to the network, a missing file, a third-party component (`library-drafts.test.ts`, `library-frame.test.ts`).
+- **Found on the way:** neither kit has a page that shows it, so they can't be prepared yet, and neither console keeps its mark in a file of its own. Both are in "The first nine".
+- **Left for later steps:** pages in PIVOT (step 3); each prompt tried by fresh agents (step 2).
+
 ## `pivot:audit`: what a picture can't show (2026-12-30)
 
 - Status: Built on `feat/audit-skill`. Plugin 0.26.0, no npm release. No migration. No agent has used it in a real session yet.

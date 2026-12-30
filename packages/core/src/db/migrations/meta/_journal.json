@@ -134,6 +134,13 @@
       "when": 1797331131799,
       "tag": "0018_happy_kitty_pryde",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798625331142,
+      "tag": "0019_cold_magma",
+      "breakpoints": true
     }
   ]
 }
