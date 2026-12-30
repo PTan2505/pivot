@@ -175,12 +175,12 @@ function TweakRow({
         <span className="truncate font-mono text-[12px] text-ink-subtle">{t.name}</span>
       </div>
       {t.kind === "color" ? (
-        <div className="flex h-[34px] items-center gap-2 rounded-[10px] bg-canvas pr-1.5 pl-2 [@media(pointer:coarse)]:h-11">
+        <div className="flex h-[34px] items-center gap-2 rounded-md bg-canvas pr-1.5 pl-2 [@media(pointer:coarse)]:h-11">
           {/* the whole empty bar opens the picker, not only the swatch */}
           <label className="relative flex h-full flex-1 cursor-pointer items-center rounded-[8px] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent-text has-[input:focus-visible]:outline-solid">
             <span
               aria-hidden
-              className="size-[18px] shrink-0 rounded-[5px] shadow-[inset_0_0_0_1px_var(--glass-edge)]"
+              className="size-[18px] shrink-0 rounded-[5px] shadow-[inset_0_0_0_1px_var(--divider)]"
               style={{ background: current }}
             />
             <input
@@ -198,7 +198,7 @@ function TweakRow({
         <div
           ref={bar}
           {...pointer}
-          className="relative flex h-[34px] cursor-ew-resize touch-pan-y items-center overflow-hidden rounded-[10px] bg-canvas pr-1.5 has-[input[type=range]:focus-visible]:outline-2 has-[input[type=range]:focus-visible]:outline-offset-2 has-[input[type=range]:focus-visible]:outline-accent-text has-[input[type=range]:focus-visible]:outline-solid [@media(pointer:coarse)]:h-11"
+          className="relative flex h-[34px] cursor-ew-resize touch-pan-y items-center overflow-hidden rounded-md bg-canvas pr-1.5 has-[input[type=range]:focus-visible]:outline-2 has-[input[type=range]:focus-visible]:outline-offset-2 has-[input[type=range]:focus-visible]:outline-accent-text has-[input[type=range]:focus-visible]:outline-solid [@media(pointer:coarse)]:h-11"
         >
           {/* the fill is the track's width, moved with transform: it follows the value on the same frame */}
           <span
@@ -263,7 +263,7 @@ export function TweaksSection({
   return (
     <section ref={section} aria-labelledby="stage-tweaks">
       <div className="mb-2 flex min-h-6 items-center gap-2">
-        <h3 id="stage-tweaks" className="text-[12px] font-medium tracking-[0.02em] text-ink-muted uppercase">
+        <h3 id="stage-tweaks" className="text-[13px] font-medium text-ink-muted">
           Tweaks
         </h3>
         {changed.length > 0 && (

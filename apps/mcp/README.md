@@ -91,7 +91,7 @@ The plugin's two skills tell Claude how to use these tools:
   2. `list_facets`, search and look;
   3. a brief with attributed references, saved as `initial`;
   4. 2–3 mockups by default, saved to the session in PIVOT;
-  5. your explicit approval: **Approve this version** in PIVOT with your owner passphrase (set it once in your own terminal with `pnpm owner:passphrase`), or approve the named version in the chat, which Claude records with your words (Claude waits on it in the background and builds right away);
+  5. your explicit approval: **Approve version n** in PIVOT with your owner passphrase (set it once in your own terminal with `pnpm owner:passphrase`), or approve the named version in the chat, which Claude records with your words (Claude waits on it in the background and builds right away);
   6. build;
   7. QA.
 - **`/pivot:redesign`** for existing UI. It sets a path and a risk level (small fix / Minor / Major) that decides the approval step. It also checks the impact on shared code, and compares the result with "before" screenshots.

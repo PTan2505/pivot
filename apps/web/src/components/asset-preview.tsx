@@ -82,6 +82,8 @@ export function AssetPreview({ asset }: { asset: AssetDTO }) {
         <img
           src={assetUrl(asset.id)}
           alt={asset.notes || asset.fileName}
+          width={asset.width ?? undefined}
+          height={asset.height ?? undefined}
           className={asset.kind === "svg" ? "max-h-[70vh] w-auto p-8" : "h-auto w-full"}
         />
       );

@@ -151,7 +151,7 @@ The user must be able to see each **essential** item before gate 2 (§6).
     page or its reduced-motion control, and a crashed window came back with the same checked versions. Not covered:
     browsers other than Chromium, and DNS (the switches turn it off; it isn't measured).
 - **Executable local preview (fallback):** when PIVOT can't store the round or the preview can't start (no Chromium:
-  `pnpm setup:browser` in the PIVOT repo), run the local viewer with the prototypes marked interactive:
+  restart PIVOT, which downloads it, or `pnpm setup:browser` in a checkout), run the local viewer with the prototypes marked interactive:
   `node <skill>/viewer/make-viewer.mjs <folder> --title "<surface>" --interactive <n,…>`.
   - Scripts must be inline or local files inside the folder (a library copied from the target's own
     `node_modules`, when its licence allows). For a GSAP prototype, copy `gsap.min.js` and the plugin files it uses

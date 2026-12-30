@@ -118,4 +118,4 @@ When the owner asks to keep a design ("lưu cái 3D logo này vào PIVOT", "save
 7. **Read what the answer says about running alone.** PIVOT looks for missing files and starts a build in an empty folder. `NEEDS ITS SOURCE PROJECT` lists each missing file and package: find them, or move what the design uses into its own files, and save again. Only a design lifted out of a project that can't be taken apart stays that way, and the owner is told which files are missing.
 8. **Tell the owner what was saved:** the list the tool returns (code files, versions, non-code files, screenshots, video), the PIVOT link, whether it runs by itself, the scan flags, and anything that failed.
 
-A save refused with a conflict means PIVOT holds different code for that design: tell the owner, and pass `replaceCode: true` only when they ask to replace it.
+A save refused with a conflict means PIVOT holds different code for that design: tell the owner, and pass `replaceCode: true` only when they ask to replace it. Give new screenshots with the new code: the design's cover follows them, unless the owner picked one, and the earlier ones are kept apart.

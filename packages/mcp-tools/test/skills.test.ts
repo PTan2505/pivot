@@ -952,6 +952,15 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
     expect(read("plugin/agents/reviewer.md")).toMatch(/only there to reach the foot of the window/);
   });
 
+  it("a dashboard is understood at first sight, and its detail has a page of its own (the owner's rule, 2026-12-29)", () => {
+    expect(app).toContain("**A dashboard is understood at first sight, by someone new.**");
+    expect(app).toContain("**Familiar pictures:**");
+    expect(app).toMatch(/About 100 words\.\*\*.*far fewer and people guess/);
+    expect(app).toMatch(/worked in all day\*\*.*is not a dashboard/);
+    expect(read("plugin/skills/console/SKILL.md")).toContain("It opens on an overview read in passing");
+    expect(reviewer).toContain("look for five seconds as someone who started today");
+  });
+
   it("are what app screens use, in both skills, with no third-party skill needed", () => {
     for (const t of [d, r, specialists]) expect(t).toContain("`pivot:console`");
     expect(d).toContain("**App screens use PIVOT's own rules, and need no other skill.**");
@@ -977,8 +986,8 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
     for (const t of [look, consoleSkill, read("plugin/skills/design-system/SKILL.md")])
       expect(t).toContain("house.md)");
     expect(house).toContain("The user's own words come first, then the project's `DESIGN.md`, screens and brand");
-    expect(house).toContain("**It never supplies it:**");
-    expect(look).toContain("unless the client's own words or brand ask for another");
+    expect(house).toContain("start from it and change little");
+    expect(look).toContain("Only the user's own words or their brand change that.");
     expect(house).toContain("Copy no reference");
     expect(d).toContain("`craft/house.md` when the look starts from it");
   });
@@ -1082,13 +1091,16 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
     expect(houseCss).toContain(".app :where(button, input) {");
   });
 
-  it("a console starts from the work, not from a table or a style", () => {
-    expect(look.indexOf("## Start from the trade, not from a style")).toBeLessThan(look.indexOf("(house.md)"));
-    expect(look).toContain("**Each version is another idea of the screen, not another dressing of one.**");
-    expect(app).toContain("## Show it as what it is");
-    expect(app).toContain("**A table is for comparing many alike things.**");
-    expect(house).not.toMatch(/little colour|nearly no colour/i);
-    expect(reviewer).toContain("Two tables on the first screen");
+  it("an app screen is neutral, whatever the trade (the owner's rule, 2026-12-29)", () => {
+    expect(look).toContain("**The look is settled: calm.**");
+    expect(look).toContain("Their trade isn't one.");
+    expect(look).toContain("**Together, colour covers under 3% of the screen.**");
+    expect(app).toContain("## Show it plainly");
+    expect(app).toContain("**No invented pictures:**");
+    expect(core).toContain("**Colour means something, and little of it is needed:**");
+    expect(reviewer).toContain("an app screen is calm");
+    for (const t of [look, house, app, core, read("plugin/skills/console/SKILL.md")])
+      expect(t).not.toMatch(/whole strong field|main picture|Colour is present|other colour\b/);
   });
 
   it("a style can take another of the faces it ships with", async () => {
@@ -1099,12 +1111,15 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
     expect(() => houseStyle("ruled", "en", "arial")).toThrow(/Faces: geist/);
   });
 
-  it("a look round shows different styles, not one style in other colours", () => {
-    for (const name of ["Quiet", "Big figures", "Ruled", "Warm"]) {
+  it("a look round shows different layouts in the same calm look", () => {
+    for (const name of ["Set-in sheet", "Open sheet", "Ruled page", "Dark sidebar"]) {
       expect(house).toContain(`| **${name}**`);
-      expect(look).toContain(name);
+      expect(look).toContain(`**${name.toLowerCase()}**`);
     }
-    expect(look).toContain("**Never the same style twice.**");
+    expect(look).toContain("**The versions differ in layout, never in colour.**");
+    expect(house).toContain("**Type is part of the look:** Geist");
+    expect(house).toContain("Don't swap it for a face");
+    expect(house).toMatch(/Only when the user asks for it:\*\* \[big-figures\].*\[warm\]/);
   });
 
   it("the shell folds, the spare width is shared and a date opens a calendar", () => {

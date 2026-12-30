@@ -37224,6 +37224,13 @@ function motionTable(track, cap = MOTION_TABLE_ITEMS, interactionCap = MOTION_TA
   return lines2;
 }
 
+// ../../packages/core/src/design-shots.ts
+function designShots(assets, meta3) {
+  const marked = new Set(meta3?.myDesign?.earlierShots ?? []);
+  const shots = assets.filter((a) => a.role === "design-shot");
+  return { current: shots.filter((a) => !marked.has(a.id)), earlier: shots.filter((a) => marked.has(a.id)) };
+}
+
 // ../../packages/core/src/page-style.ts
 function pageStyleOf(meta3) {
   const s = meta3?.style;
@@ -37933,9 +37940,10 @@ var ROLE_LABEL = {
   "design-video": "video of the original"
 };
 function screenshotsOf(r) {
+  const { earlier } = designShots(r.assets, r.meta);
   return r.assets.filter((a) => (a.kind === "image" || a.kind === "svg") && !a.missing).map((a) => ({
     assetId: a.id,
-    role: a.id === r.coverAssetId ? "cover" : ROLE_LABEL[a.role],
+    role: a.id === r.coverAssetId ? "cover" : earlier.includes(a) ? "screenshot of earlier code, since replaced" : ROLE_LABEL[a.role],
     width: a.width,
     height: a.height
   }));
@@ -38216,7 +38224,7 @@ var getReferenceImages = {
       );
     }
     if (which === "motion") return motionStrips(source2, r, item, fromSlice, maxImages);
-    if (which === "shots") return designShots(source2, r, fromSlice, maxImages);
+    if (which === "shots") return savedShots(source2, r, fromSlice, maxImages);
     if (which === "preview") return previewCheckImages(source2, r);
     if (which === "keyframes" || which === "states") {
       const motion = motionEvidenceOf(r);
@@ -38275,8 +38283,13 @@ ${notes.join("\n")}`), ...parts]
     };
   }
 };
-async function designShots(source2, r, fromSlice, maxImages) {
-  const all = r.assets.filter((a) => a.role === "design-shot" && !a.missing).map((a) => ({
+async function savedShots(source2, r, fromSlice, maxImages) {
+  const { current, earlier } = designShots(
+    r.assets.filter((a) => !a.missing),
+    r.meta
+  );
+  const outdated = !current.length && earlier.length > 0;
+  const all = (outdated ? earlier : current).map((a) => ({
     assetId: a.id,
     viewport: typeof metaOf(a).viewport === "string" ? metaOf(a).viewport : null
   })).sort((a, b) => Number(a.viewport === "mobile") - Number(b.viewport === "mobile"));
@@ -38295,6 +38308,12 @@ async function designShots(source2, r, fromSlice, maxImages) {
       `Screenshot ${fromSlice + i + 1} of ${all.length}${shot.viewport ? ` (${shot.viewport})` : ""}, sent at ${img.width}\xD7${img.height} (~${imageTokens(img.width, img.height)} tokens).`
     );
   }
+  if (outdated)
+    notes.push(
+      "These show EARLIER code: the design's code was replaced since and has no new screenshots. Don't compare a rebuild with them."
+    );
+  else if (earlier.length)
+    notes.push(`Left out: ${earlier.length} of earlier code, since replaced (kept on its PIVOT page).`);
   if (!picked.length) notes.push(`There are ${all.length} screenshots; fromSlice ${fromSlice} is past the end.`);
   else if (fromSlice + picked.length < all.length)
     notes.push(`Call again with fromSlice ${fromSlice + picked.length} for the rest.`);
@@ -38304,6 +38323,8 @@ ${notes.join("\n")}`), ...parts],
     structuredContent: {
       which: "shots",
       total: all.length,
+      ofEarlierCode: outdated,
+      earlierLeftOut: outdated ? 0 : earlier.length,
       returned: picked.map((x) => x.assetId),
       images: picked.map((x) => ({ assetId: x.assetId, viewport: x.viewport })),
       next: picked.length && fromSlice + picked.length < all.length ? fromSlice + picked.length : null
@@ -38649,9 +38670,12 @@ async function readCheck(file2, interactive) {
     };
   }
   const walked = report.walked ?? {};
-  const left = Array.isArray(walked.left) ? walked.left.map((n) => str2(n, 80)).filter(Boolean) : [];
+  const names = (v) => Array.isArray(v) ? v.map((n) => str2(n, 80)).filter(Boolean) : [];
+  const left = names(walked.left);
+  const earlier = names(walked.earlier);
   return {
     ...walked.complete === false ? { notWalked: left } : {},
+    ...earlier.length ? { earlier } : {},
     accepted: errors.map((f) => ({ rule: str2(f.rule, 40), what: str2(f.what, 110), reason: str2(f.accepted) })),
     warnings: findings.filter((f) => f.level === "warning").length
   };
@@ -38664,10 +38688,12 @@ function checkLines(checks) {
       `${n(i)}: ${c.notWalked.length} left${c.notWalked.length ? `, such as "${c.notWalked.slice(0, 3).join('", "')}"` : ""}`
     ] : []
   );
+  const earlier = checks.flatMap((c, i) => c.earlier ? [`${n(i)}: page ${c.earlier.join(", page ")}`] : []);
   const unverified = checks.flatMap((c, i) => c.unverified ? [`${n(i)} (${c.unverified})`] : []);
   return [
     unverified.length ? `NOT CHECKED, the check couldn't run: ${unverified.join("; ")}. Say so to the user, and look at these versions yourself at every width.` : "",
     partly.length ? `ONLY PARTLY CHECKED, the time ran out before every control was pressed (${partly.join("; ")}). Run the check again with --minutes, or try those by hand; tell the user what nobody has tried.` : "",
+    earlier.length ? `Pressed on an earlier draft, not again (they open the same): ${earlier.join("; ")}. If this round changed what one of them does, run the check with --page for it and save again.` : "",
     accepted.length ? `Errors left on purpose; tell the user each one: ${accepted.join("; ")}.` : ""
   ].filter(Boolean);
 }
@@ -40400,7 +40426,7 @@ var saveMyDesignInput = {
     "Its non-code files, relative to root (public/odin-mark.svg, fonts, models, images): written back at the same paths on reuse."
   ),
   screenshots: external_exports.array(external_exports.string().min(1).max(1e3)).max(12).optional().describe(
-    "PNG, JPEG or WebP screenshots of the original, desktop and phone (a name with mobile, phone or 390 is a phone shot). Relative to root, or absolute (your scratchpad)."
+    "PNG, JPEG or WebP screenshots of the original, desktop and phone (a name with mobile, phone or 390 is a phone shot). Relative to root, or absolute (your scratchpad). When the code is replaced, give new ones: the design's cover follows them, and the earlier ones are kept apart."
   ),
   video: external_exports.string().min(1).max(1e3).optional().describe("A short MP4 or WebM of it moving, when it moves. Relative to root, or absolute."),
   dependencies: external_exports.array(external_exports.object({ name: external_exports.string().min(1).max(214), version: external_exports.string().min(1).max(100) })).max(80).optional().describe("npm packages it needs at the exact versions installed (read the lockfile): three 0.170.0, gsap 3.13.0."),
@@ -40583,6 +40609,7 @@ var saveMyDesign = {
     const whole = source2.findMyDesign && await source2.findMyDesign({ id }).catch(() => null) || resource;
     const d = whole.meta.myDesign;
     const alone = d.kind === "kit" ? null : standaloneOf(d);
+    const { current: shown, earlier } = designShots(resource.assets, resource.meta);
     const tried = saved.outcome === "unchanged" && d.preview?.status === "ready";
     const building = alone?.ok && newCode && !tried && w.buildMyDesign ? await w.buildMyDesign(id).catch(() => null) : null;
     const url2 = componentUrl(w, id);
@@ -40595,6 +40622,7 @@ var saveMyDesign = {
       d.dependencies.length ? `Dependencies: ${d.dependencies.map((x) => `${x.name}@${x.version}`).join(", ")}` : "Dependencies: none",
       added.length ? `Added: ${added.join(", ")}` : "",
       same.length ? `Already saved, unchanged: ${same.join(", ")}` : "",
+      earlier.length ? shown.length ? `Screenshots of the earlier code: ${earlier.length} kept, shown apart from the new ones.` : `NO SCREENSHOTS OF THIS CODE: the ${earlier.length} PIVOT holds were taken before the code was replaced. Save new ones (this call again, with screenshots).` : "",
       failed.length ? `NOT SAVED (tell the owner):
 ${failed.map((f) => `- ${f}`).join("\n")}` : "",
       d.shared && !d.shared.gone ? `Built with the shared kit "${d.shared.title}": ${d.shared.paths.length} files stored there, joined on every copy.` : "",
@@ -40656,11 +40684,17 @@ var getMyDesign = {
       };
     }
     const url2 = componentUrl(source2, r.id);
-    const shots = r.assets.filter((a) => a.role === "design-shot" && !a.missing).map((a) => ({
+    const { current, earlier } = designShots(
+      r.assets.filter((a) => !a.missing),
+      r.meta
+    );
+    const outdated = !current.length && earlier.length > 0;
+    const shots = (outdated ? earlier : current).map((a) => ({
       assetId: a.id,
       viewport: a.meta?.viewport ?? null,
       width: a.width,
-      height: a.height
+      height: a.height,
+      ...outdated ? { ofEarlierCode: true } : {}
     }));
     const videos = r.assets.filter((a) => a.role === "design-video" && !a.missing).map((a) => ({ assetId: a.id, fileName: a.fileName, size: a.size }));
     let written = null;
@@ -40696,7 +40730,7 @@ ${d.tokens.map((t) => `- ${t.name}: ${t.value}`).join("\n")}` : "",
       `Usage:
 ${d.usage}`,
       d.assets.length ? `Non-code files: ${d.assets.map((a) => `${a.path} (${a.size} bytes)`).join(", ")}` : "",
-      shots.length ? `Screenshots of the original: ${shots.map((s) => `${s.viewport ?? "screenshot"} ${s.width}\xD7${s.height}`).join(", ")}. get_reference_images with id ${r.id} and which "shots" shows them; compare the rebuild with them.` : "No screenshots of the original.",
+      outdated ? `No screenshots of this code: the ${shots.length} PIVOT holds were taken before the code was replaced ${d.codeSavedAt.slice(0, 10)}. Don't compare the rebuild with them.` : shots.length ? `Screenshots of the original: ${shots.map((s) => `${s.viewport ?? "screenshot"} ${s.width}\xD7${s.height}`).join(", ")}. get_reference_images with id ${r.id} and which "shots" shows them; compare the rebuild with them.` : "No screenshots of the original.",
       videos.length ? `Video of it moving: ${videos.map((v) => v.fileName).join(", ")} (on its PIVOT page).` : "",
       ...scanLines(d.scan)
     ].filter(Boolean);

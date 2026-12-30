@@ -63,9 +63,9 @@ export function CopyMenu({ source: s, className }: { source: CopySource; classNa
   const command = installCommand(s);
   const n = s.files.length;
   return (
-    <div className={cn("flex", className)}>
+    <div className={cn("flex split-button", className)}>
       <Button
-        className="flex-1 rounded-r-none bg-inverse pr-3.5 text-on-inverse hover:bg-inverse/90 max-sm:h-11"
+        className="flex-1 rounded-r-none pr-3.5 max-sm:h-11"
         title={main.path}
         onClick={() => copyText(main.code, `Copied ${main.path}`)}
       >
@@ -75,7 +75,7 @@ export function CopyMenu({ source: s, className }: { source: CopySource; classNa
         <DropdownMenuTrigger asChild>
           <Button
             aria-label="More ways to copy"
-            className="w-9 rounded-l-none border-l border-on-inverse/20 bg-inverse p-0 text-on-inverse hover:bg-inverse/90 max-sm:h-11 max-sm:w-11"
+            className="w-9 rounded-l-none border-l border-on-inverse/25 p-0 max-sm:h-11 max-sm:w-11"
           >
             <ChevronDown />
           </Button>

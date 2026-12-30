@@ -11,7 +11,6 @@ import {
   Image as ImageIcon,
   Library,
   ListChecks,
-  Loader2,
   MessageSquareText,
   Palette,
   Plug,
@@ -51,7 +50,7 @@ import { assessPrivacy, type PrivacyVerdict } from "../lib/privacy";
 import { masksFrom, redact, type Mask } from "../lib/redact";
 import { listSections, type PickedSection } from "../lib/section";
 import { approvePending } from "../lib/sync";
-import { Button, cx, Field, Input, Logo, Textarea } from "../ui";
+import { Button, cx, Field, Input, Logo, Textarea, Working } from "../ui";
 
 type Status = "loading" | "ready" | "offline" | "unauthorized" | "unsupported";
 type Mode = "page" | "selection";
@@ -282,7 +281,7 @@ function FacetPicker({
                 ) : (
                   <>
                     <span className="truncate">{o.name}</span>
-                    {!!o.count && <span className="ml-auto font-mono text-[11px] text-ink-subtle">{o.count}</span>}
+                    {!!o.count && <span className="ml-auto font-mono text-[12px] text-ink-subtle">{o.count}</span>}
                   </>
                 )}
               </li>
@@ -599,7 +598,7 @@ export function Popup() {
           onClick={() => setView(v)}
           className={cx(
             "h-7 cursor-pointer rounded-full px-3 font-medium transition-colors",
-            view === v ? "bg-inverse text-on-inverse" : "text-ink-secondary hover:text-ink",
+            view === v ? "bg-selected text-ink" : "text-ink-secondary hover:text-ink",
           )}
         >
           {v === "capture" ? "Capture" : "Library"}
@@ -632,7 +631,7 @@ export function Popup() {
       <div className="w-[400px]">
         {header}
         <div className="grid h-60 place-items-center text-ink-muted">
-          <Loader2 className="size-4 animate-spin" aria-label="Loading" />
+          <Working className="size-4" label="Loading" />
         </div>
       </div>
     );
@@ -731,7 +730,7 @@ export function Popup() {
       <>
         <p className="font-medium">PIVOT isn’t running</p>
         <p className="text-xs text-ink-muted">
-          Start it with <code className="font-mono">npm start</code> in the project folder, then reopen this popup.
+          Start it with <code className="font-mono">npx pivot-studio</code> in a terminal, then reopen this popup.
         </p>
       </>
     ) : (
@@ -812,7 +811,7 @@ export function Popup() {
         {offline && (
           <p role="status" className="rounded-[12px] bg-surface px-3 py-2 text-xs text-ink-muted">
             <span className="font-medium text-ink">PIVOT isn’t running.</span> You can still save: it stays on this
-            computer and is sent when PIVOT is back (<code className="font-mono">npm start</code>).
+            computer and is sent when PIVOT is back (<code className="font-mono">npx pivot-studio</code>).
           </p>
         )}
         {needsUpdate && !offline && (
@@ -852,7 +851,7 @@ export function Popup() {
                 onClick={() => setMode(m)}
                 className={cx(
                   "h-8 cursor-pointer rounded-full font-medium transition-colors",
-                  mode === m ? "bg-inverse text-on-inverse" : "text-ink-secondary hover:text-ink",
+                  mode === m ? "bg-selected text-ink" : "text-ink-secondary hover:text-ink",
                 )}
               >
                 {m === "page" ? "Page" : "Selected text"}
@@ -930,7 +929,7 @@ export function Popup() {
               )}
               {sectionBusy && (
                 <p role="status" className="flex items-center gap-1.5 text-xs text-ink-muted">
-                  <Loader2 className="size-3 animate-spin" /> Capturing the section…
+                  <Working className="size-4" /> Capturing the section…
                 </p>
               )}
             </div>
@@ -970,7 +969,7 @@ export function Popup() {
                     type="checkbox"
                     checked={attachShot}
                     onChange={(e) => setAttachShot(e.target.checked)}
-                    className="accent-[var(--accent-fill)]"
+                    className="accent-ink"
                   />
                   Attach this view
                 </label>
@@ -980,7 +979,7 @@ export function Popup() {
                       type="checkbox"
                       checked={approved}
                       onChange={(e) => setApproved(e.target.checked)}
-                      className="accent-[var(--accent-fill)]"
+                      className="accent-ink"
                     />
                     I checked it: upload this screenshot with these masks
                   </label>
@@ -995,12 +994,12 @@ export function Popup() {
                   // The tab as captured, at its own aspect ratio: no crop, no stretch; a tall window is fitted, not cut.
                   className={cx("mx-auto block h-auto max-h-64 w-auto max-w-full", !attachShot && "opacity-30")}
                 />
-                <label className="absolute right-2.5 bottom-2.5 flex cursor-pointer items-center gap-1.5 rounded-full bg-surface-raised px-3 py-1.5 text-[11px] font-medium text-ink">
+                <label className="absolute right-2.5 bottom-2.5 flex cursor-pointer items-center gap-1.5 rounded-full bg-surface-raised px-3 py-1.5 text-[12px] font-medium text-ink">
                   <input
                     type="checkbox"
                     checked={attachShot}
                     onChange={(e) => setAttachShot(e.target.checked)}
-                    className="accent-[var(--accent-fill)]"
+                    className="accent-ink"
                   />
                   Attach this view
                 </label>
@@ -1058,7 +1057,7 @@ export function Popup() {
                 {collectionIds.length > 0 && !session && (
                   <button
                     type="button"
-                    className="cursor-pointer text-left text-[11px] text-ink-secondary underline"
+                    className="cursor-pointer text-left text-[12px] text-ink-secondary underline"
                     onClick={async () => {
                       const names = collections.filter((c) => collectionIds.includes(c.id)).map((c) => c.name);
                       await startCaptureSession(collectionIds, names);
@@ -1075,7 +1074,7 @@ export function Popup() {
                       type="checkbox"
                       checked={serverCapture}
                       onChange={(e) => setServerCapture(e.target.checked)}
-                      className="mt-0.5 accent-[var(--accent-fill)]"
+                      className="mt-0.5 accent-ink"
                     />
                     <span>
                       {type === "source" ? "Take a screenshot in PIVOT" : "Also capture a full-page screenshot"}
@@ -1091,7 +1090,7 @@ export function Popup() {
                       type="checkbox"
                       checked={expandContent}
                       onChange={(e) => setExpandContent(e.target.checked)}
-                      className="mt-0.5 accent-[var(--accent-fill)]"
+                      className="mt-0.5 accent-ink"
                     />
                     <span>
                       Expand content
@@ -1118,7 +1117,7 @@ export function Popup() {
                     className={cx(
                       "h-8 cursor-pointer rounded-full text-xs font-medium transition-colors duration-150",
                       textType === t
-                        ? "bg-inverse text-on-inverse"
+                        ? "bg-selected text-ink"
                         : "bg-surface text-ink-secondary hover:bg-surface-raised hover:text-ink",
                     )}
                   >
@@ -1169,7 +1168,7 @@ export function Popup() {
             {collectionIds.length > 0 && !session && (
               <button
                 type="button"
-                className="cursor-pointer text-left text-[11px] text-ink-secondary underline"
+                className="cursor-pointer text-left text-[12px] text-ink-secondary underline"
                 onClick={async () => {
                   const names = collections.filter((c) => collectionIds.includes(c.id)).map((c) => c.name);
                   await startCaptureSession(collectionIds, names);
@@ -1213,10 +1212,10 @@ export function Popup() {
             className="ml-auto"
             disabled={saving || (mode === "selection" && !text.trim()) || (needsApproval && !approved)}
           >
-            {saving && <Loader2 className="animate-spin" />}
+            {saving && <Working className="size-4" />}
             {/* the warning above already says it's saved; saving again is a choice, not a slip */}
             {mode === "page" && duplicates.some((d) => d.type === type) ? "Save again" : "Save"}{" "}
-            <span className="font-mono text-[10px] opacity-70">⌘↵</span>
+            <span className="font-mono text-[12px] opacity-70">⌘↵</span>
           </Button>
         )}
       </footer>
@@ -1272,7 +1271,7 @@ function PendingPanel({
               void sync();
             }}
           >
-            <RefreshCw className={cx("size-3", busy && "animate-spin")} /> Sync now
+            {busy ? <Working className="size-4" /> : <RefreshCw className="size-3" />} Sync now
           </Button>
         )}
       </summary>

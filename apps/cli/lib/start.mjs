@@ -60,6 +60,8 @@ export function serverEnv(env, port) {
     NEXT_TELEMETRY_DISABLED: "1",
     HOSTNAME: "127.0.0.1",
     PORT: String(port),
+    // the app shows `npx pivot-studio …` commands instead of a checkout's (packages/core/src/install-commands.ts)
+    PIVOT_PACKAGE: "1",
     PIVOT_PREVIEW_PORT: previewPortFor(env, port),
     PIVOT_MIGRATIONS_DIR: env.PIVOT_MIGRATIONS_DIR || dist.migrations,
     PIVOT_PREVIEW_SCRIPT: env.PIVOT_PREVIEW_SCRIPT || path.join(dist.scripts, "preview.mjs"),

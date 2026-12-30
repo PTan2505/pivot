@@ -6,7 +6,7 @@ PIVOT's own rules for how an interface looks and reads. The user's words, the pr
 
 - **One thing leads.** Name it before you draw: the fact or action this screen exists for. Blur your eyes at the render: the lead, the second thing and the groups should still be there, in that order.
 - **One primary action per screen or dialog,** the thing done most there. The others step down: outline, then text. A panel beside the page may have its own. Decide it once and keep it: a button never changes its look because something else opened or closed.
-- **Weight comes from size, space and position first,** then a field of colour, then font weight. If everything is bold, nothing is.
+- **Weight comes from size, space and position first,** then font weight. In an app, never a field of colour. If everything is bold, nothing is.
 - **Say it once.** A title that repeats the breadcrumb, a caption that repeats the title, a label that repeats its value: remove one.
 - **Everything earns its place.** For each element, name the question it answers. No answer, no element.
 
@@ -30,7 +30,7 @@ PIVOT's own rules for how an interface looks and reads. The user's words, the pr
 
 ## Colour
 
-- **Colour means something, and there is enough of it to mean it:** what leads, an action, a state, a kind of thing. A screen whose only colour is in small words looks unfinished; one where every block is coloured has no lead.
+- **Colour means something, and little of it is needed:** an action, a state, the one mark that matters. An app screen is neutral ([look.md](look.md)); a coloured block that says nothing is noise.
 - **Text needs 4.5:1,** large text and the shapes of controls 3:1, on the ground it really sits on. Secondary text is quieter, not unreadable: placeholders and captions count too.
 - **Never colour alone.** A state also has a word or an icon.
 - **One meaning, one colour,** on every screen.
@@ -55,7 +55,7 @@ PIVOT's own rules for how an interface looks and reads. The user's words, the pr
 
 Any of these makes people stop trusting the rest. Leave them out, unless the project's own design has them:
 
-- **a coloured stripe down the left of a card, row, menu item or alert.** Selected is a change of ground, a bolder word or a tick; a warning is an icon and a word;
+- **a line down one side of a card, row, menu item or alert, in any colour,** white and grey too. Selected is a change of ground, a bolder word or a tick; a warning is an icon and a word. Dividers between panes stay;
 - gradient text, glows, glass, or a shadow under everything;
 - a small label in capitals above each heading;
 - a pill around every word, an icon in a tinted square beside every title;

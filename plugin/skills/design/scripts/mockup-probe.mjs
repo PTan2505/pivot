@@ -206,6 +206,60 @@ export function probe({ phone = false } = {}) {
     const tops = new Set(textRects(el).map((r) => Math.round(r.top / 4)));
     if (tops.size > 1) add("label-wraps", "warning", el, "its label breaks onto a second line");
   }
+  // a page's name squeezed by the controls in its row: a tablet on its side gives it a few letters a line
+  const linesOf = (el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rects = [...range.getClientRects()].filter((r) => r.width > 1).sort((a, b) => a.top - b.top);
+    // a badge or a smaller word beside it sits a little higher or lower on the same line
+    let n = 0;
+    let end = -Infinity;
+    for (const r of rects) {
+      if (r.top > end - 3) n++;
+      if (r.top > end - 3 || r.bottom > end) end = r.bottom;
+    }
+    return n;
+  };
+  const inRow = (el, r) =>
+    all.some((c) => {
+      if (!c.matches("button, input, select, a, [role=button], [role=tablist], [role=group]") || el.contains(c))
+        return false;
+      const q = c.getBoundingClientRect();
+      return q.left >= r.right - 1 && q.top < r.bottom && q.bottom > r.top;
+    });
+  for (const el of all) {
+    if (!el.matches("h1, h2, [role=heading]")) continue;
+    const text = el.textContent.replace(/\s+/g, " ").trim();
+    if (!text || text.length > 28 || !text.includes(" ")) continue;
+    const n = linesOf(el);
+    if (n > 1 && inRow(el, el.getBoundingClientRect()))
+      add(
+        "title-squeezed",
+        n > 2 ? "error" : "warning",
+        el,
+        `breaks onto ${n} lines beside the controls in its row: keep the title whole, and let the controls shrink or move under it`,
+      );
+  }
+  // one short name of a row breaks and pushes what is under it down: the columns stop lining up
+  for (const row of all) {
+    const same = kids(row).filter((k) => k.classList[0] && k.classList[0] === kids(row)[0].classList[0]);
+    if (same.length < 3 || same.length !== kids(row).length) continue;
+    const top = same[0].getBoundingClientRect().top;
+    if (same.some((k) => Math.abs(k.getBoundingClientRect().top - top) > 1)) continue;
+    const wide = same.map((k) => k.getBoundingClientRect().width);
+    if (Math.min(...wide) < 0.85 * Math.max(...wide)) continue; // blocks on a time line, as long as they last
+    const name = (k) => [k, ...k.querySelectorAll("*")].find((e) => visible.has(e) && ownText(e));
+    const names = same.map(name);
+    if (names.some((e) => !e || e.textContent.trim().length > 18)) continue;
+    const broken = names.filter((e) => linesOf(e) > 1);
+    if (broken.length && broken.length < names.length)
+      add(
+        "name-breaks",
+        "warning",
+        broken[0],
+        `${broken.length} of the ${names.length} names in this row break onto a second line, so what is under them no longer lines up`,
+      );
+  }
   // text drawn over other text, both in the normal flow
   const words = (el) =>
     [...el.childNodes]
@@ -867,40 +921,6 @@ export function probe({ phone = false } = {}) {
       add("stray-line", "warning", el, "a line on its right with nothing after it");
   }
 
-  // a coloured stripe down one side of a box, to say "selected" or "look here": the commonest tell of a generated page
-  const vivid = (c) => c && c.a > 0.3 && Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) > 40;
-  for (const el of all) {
-    const c = cs(el);
-    const r = el.getBoundingClientRect();
-    if (r.height < 20 || r.width < 40) continue;
-    let how = null;
-    for (const [side, other] of [
-      ["Left", "Right"],
-      ["Right", "Left"],
-    ]) {
-      const w = px(c[`border${side}Width`]);
-      if (
-        w >= 2 &&
-        w <= 8 &&
-        edge(el, side) &&
-        vivid(rgba(c[`border${side}Color`])) &&
-        px(c[`border${other}Width`]) < w
-      )
-        how = `a ${w}px coloured border on its ${side.toLowerCase()}`;
-    }
-    const inset = /(rgba?\([^)]+\)|#\w+)\s+(-?[\d.]+)px\s+0px\s+0px\s+0px\s+inset/.exec(c.boxShadow);
-    if (inset && Math.abs(px(inset[2])) >= 2 && Math.abs(px(inset[2])) <= 8 && vivid(rgba(inset[1])))
-      how = `a ${Math.abs(px(inset[2]))}px coloured shadow down one side`;
-    for (const pseudo of ["::before", "::after"]) {
-      const q = getComputedStyle(el, pseudo);
-      const [w, h] = [px(q.width), px(q.height)];
-      if (q.content === "none" || q.position !== "absolute" || w < 2 || w > 8 || h < 12 || h < r.height * 0.4) continue;
-      const atEdge = Math.min(Math.abs(px(q.left)), Math.abs(px(q.right))) <= 8;
-      if (atEdge && vivid(rgba(q.backgroundColor)) && !/matrix\(1, 0, 0, 0,/.test(q.transform) && q.opacity !== "0")
-        how = `a ${w}px coloured bar at its edge`;
-    }
-    if (how) add("side-stripe", "error", el, `${how}: say it with the ground, the weight or an icon`);
-  }
   // two filled pieces that touch are one shape: only its outer ends are round
   for (const parent of all) {
     const parts = kids(parent)
@@ -1036,46 +1056,285 @@ export function probe({ phone = false } = {}) {
     } else if (ratio < (large ? 3 : 4.5) - 0.005)
       add("contrast", "error", el, `text contrast ${ratio.toFixed(2)}:1, needs ${large ? 3 : 4.5}:1`);
   }
+  // ---- a line down one side -------------------------------------------------------------------------------------------
+  // it says "selected" or "look here" on a card, a row, a menu item or an alert: the commonest tell of a generated page,
+  // and in white or grey as much as in a colour. A line that divides, quotes or joins things is structure and stays
+  const STATE = `[aria-current]:not([aria-current=false]), [aria-selected=true], [aria-pressed=true], [aria-checked=true],
+    [data-state=active], [data-state=on], [data-state=checked], label:has(input:checked), input:checked + label,
+    .on, .active, .selected, .sel, .cur, .current, .is-active, .is-selected, .is-current`;
+  const TOOL = "[role=separator], hr, [class*=caret], [class*=cursor], [class*=resiz], [class*=handle], [class*=grip]";
+  const vivid = (c) => c.a > 0.3 && Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) > 40;
+  const rect = (el) => el.getBoundingClientRect();
+  /** How far a line's colour stands out from what it is drawn on, inside the element and around it. */
+  const standsOut = (el, col) => {
+    // a piece that is the line itself lies on what holds it
+    const on = rect(el).width <= 8 ? el.parentElement : el;
+    const ratios = [on, on.parentElement].map((e) => {
+      const g = e && ground(e);
+      if (!g) return 21; // a picture or a gradient: judged by eye
+      const [a, b] = [lum(mix(col, g)), lum(g)];
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+    return Math.min(...ratios);
+  };
+  /** Lines down one side that the element draws by itself: a border, a hard shadow, a thin ::before or ::after. */
+  const sideLines = (el) => {
+    const c = cs(el);
+    const lines = [];
+    for (const [side, other] of [
+      ["Left", "Right"],
+      ["Right", "Left"],
+    ]) {
+      const w = px(c[`border${side}Width`]);
+      if (w >= 1 && w <= 8 && edge(el, side) && !(edge(el, other) && px(c[`border${other}Width`]) >= w))
+        lines.push({ el, side: side.toLowerCase(), w, col: rgba(c[`border${side}Color`]), as: "border" });
+    }
+    if (c.boxShadow !== "none") {
+      const hard = [...c.boxShadow.matchAll(/([a-z-]+\([^)]*\)|#\w+)\s+(-?[\d.]+)px 0px 0px 0px( inset)?/g)]
+        .map(([, col, x, inset]) => ({ w: Math.abs(x), side: x > 0 === !!inset ? "left" : "right", col: rgba(col) }))
+        .filter((s) => s.w >= 1 && s.w <= 8 && s.col.a > 0.03);
+      if (new Set(hard.map((s) => s.side)).size === 1) lines.push({ el, ...hard[0], as: "shadow" });
+    }
+    const r = rect(el);
+    for (const which of ["::before", "::after"]) {
+      const q = getComputedStyle(el, which);
+      const [w, h] = [px(q.width), px(q.height)];
+      if (["none", "normal"].includes(q.content) || q.position !== "absolute" || w < 1 || w > 8) continue;
+      if (h < 12 || h < r.height * 0.4 || px(q.opacity) < 0.1 || /matrix\(1, 0, 0, 0,/.test(q.transform)) continue;
+      const [left, right] = [Math.abs(px(q.left)), Math.abs(px(q.right))];
+      const col = rgba(q.backgroundColor);
+      if (Math.min(left, right) <= 8 && col.a > 0.03)
+        lines.push({ el, side: left <= right ? "left" : "right", w, col, as: "bar" });
+    }
+    return lines;
+  };
+  /** The same, with what stands for a line of the item: a cell or a wrapper that shares its edge, a thin piece beside it. */
+  const itemLines = (item) => {
+    const o = rect(item);
+    const same = (el) => {
+      const r = rect(el);
+      return r.height >= o.height * 0.6 && r.height <= o.height * 1.3 && r.top < o.bottom && r.bottom > o.top;
+    };
+    const wraps = [item.parentElement, item.parentElement?.parentElement].filter(
+      (p) => p && p !== document.body && same(p) && rect(p).width <= o.width * 1.3,
+    );
+    const inside = [...item.querySelectorAll("*")].slice(0, 60).filter((el) => visible.has(el));
+    const lines = [item, ...wraps, ...inside.filter(same)].flatMap((el) =>
+      sideLines(el).filter((l) => Math.abs(rect(el)[l.side] - o[l.side]) <= 8),
+    );
+    const thin = (r, col, el) => {
+      if (!(col?.a > 0.03) || r.width < 1 || r.width > 8 || r.height < o.height * 0.4 || r.height > o.height * 1.3)
+        return;
+      const mid = r.top + r.height / 2;
+      if (r.height < 12 || mid < o.top || mid > o.bottom) return;
+      // it may stand a little outside the item, at the edge of the menu
+      const side =
+        r.left > o.left - 20 && r.left < o.left + 8
+          ? "left"
+          : r.right < o.right + 20 && r.right > o.right - 8
+            ? "right"
+            : null;
+      if (side) lines.push({ el, side, w: r1(r.width), col, as: "bar" });
+    };
+    const pieces = [...inside];
+    for (let p = item.parentElement, i = 0; p && p !== document.body && i < 3; p = p.parentElement, i++) {
+      pieces.push(...kids(p).filter((k) => k !== item && !k.contains(item)));
+      if (cs(p).position === "static") continue;
+      for (const which of ["::before", "::after"]) {
+        const q = getComputedStyle(p, which);
+        if (["none", "normal"].includes(q.content) || q.position !== "absolute" || px(q.opacity) < 0.1) continue;
+        const m = new DOMMatrix(q.transform === "none" ? "" : q.transform);
+        const left = rect(p).left + p.clientLeft - p.scrollLeft + px(q.left) + m.e;
+        const top = rect(p).top + p.clientTop - p.scrollTop + px(q.top) + m.f;
+        const [width, height] = [px(q.width) * m.a, px(q.height) * m.d];
+        thin({ left, top, width, height, right: left + width, bottom: top + height }, rgba(q.backgroundColor), p);
+      }
+    }
+    for (const el of pieces)
+      if (!el.childElementCount && !el.textContent.trim() && !el.matches(TOOL) && !/resize/.test(cs(el).cursor))
+        thin(rect(el), rgba(cs(el).backgroundColor), el);
+    return lines;
+  };
+  const isItem = (el) => {
+    const r = rect(el);
+    return r.width >= 28 && r.height >= 20 && r.height <= innerHeight * 0.5;
+  };
+  const alike = (a, b) =>
+    a.side === b.side &&
+    Math.abs(a.w - b.w) < 0.6 &&
+    ((vivid(a.col) && vivid(b.col)) ||
+      Math.abs(a.col.r - b.col.r) +
+        Math.abs(a.col.g - b.col.g) +
+        Math.abs(a.col.b - b.col.b) +
+        255 * Math.abs(a.col.a - b.col.a) <
+        40);
+  /** The items beside it that aren't chosen: what they have too is how the list is drawn. */
+  const others = (item) => {
+    const w = rect(item).width;
+    for (let p = item.parentElement, i = 0; p && i < 4; p = p.parentElement, i++) {
+      const list = [...p.querySelectorAll(item.tagName)].filter(
+        (k) =>
+          visible.has(k) &&
+          !k.matches(STATE) &&
+          !k.contains(item) &&
+          !item.contains(k) &&
+          Math.abs(rect(k).width - w) <= w * 0.3 &&
+          isItem(k),
+      );
+      if (list.length) return list.slice(0, 6);
+    }
+    return [];
+  };
+  /** Something stands right there, on the line's side: the line is between the two. */
+  const beside = (el, side, gap) => {
+    const r = rect(el);
+    for (let e = el, i = 0; e.parentElement && e !== document.body && i < 4; e = e.parentElement, i++) {
+      if (Math.abs(rect(e)[side] - r[side]) > 4) return false;
+      const near = kids(e.parentElement).some((k) => {
+        const q = rect(k);
+        const d = side === "left" ? r.left - q.right : q.left - r.right;
+        return k !== e && d >= -2 && d <= gap && Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > r.height * 0.5;
+      });
+      if (near) return true;
+    }
+    return false;
+  };
+  const striped = new Set();
+  const INSTEAD = "say it with the ground, the weight or an icon";
+  for (const item of all) {
+    if (!item.matches(STATE) || !isItem(item) || item.matches(TOOL)) continue;
+    const lines = itemLines(item).filter((l) => !striped.has(l.el) && standsOut(l.el, l.col) >= 1.3);
+    if (!lines.length) continue;
+    const plain = others(item);
+    const theirs = plain.flatMap(itemLines);
+    const line = lines.find(
+      (l) => !theirs.some((t) => alike(l, t)) && (l.w >= 2 || (plain.length && !beside(item, l.side, 32))),
+    );
+    if (!line) continue;
+    striped.add(item).add(line.el);
+    add(
+      "side-stripe",
+      "error",
+      item,
+      `the chosen one is marked by a ${r1(line.w)}px line down its ${line.side}, which no colour makes right: ${INSTEAD}`,
+    );
+  }
+  const ITEM = "tr, a, button, [role=row], [role=menuitem], [role=option], [role=treeitem], [role=tab], [role=radio]";
+  const ALERT = "[role=alert], [class*=alert], [class*=callout], [class*=notice], [class*=toast], [class*=banner]";
+  const STRUCTURE = `td, th, aside, nav, main, blockquote, q, pre, [class*=quote], [class*=timeline], [class*=thread], [class*=tree], ${TOOL}`;
+  /** A neutral line is a stripe on a box, an item or an alert; between two things, or running on from one to the next, it isn't. */
+  const marksIt = (l) => {
+    const { el, side } = l;
+    const r = rect(el);
+    if (el.matches(STRUCTURE) || r.height > innerHeight * 0.6 || standsOut(el, l.col) < 1.5) return false;
+    const c = cs(el);
+    const box =
+      (filled(el) && px(c.borderTopLeftRadius) + px(c.borderTopRightRadius) > 0) ||
+      (edge(el, "Top") && edge(el, "Bottom"));
+    if (!box && !el.matches(ITEM) && !el.matches(ALERT)) return false;
+    const like = kids(el.parentElement).filter((k) => k !== el && sideLines(k).some((t) => alike(l, t)));
+    if (like.some((k) => Math.min(Math.abs(rect(k).top - r.bottom), Math.abs(rect(k).bottom - r.top)) <= 2))
+      return false;
+    return !beside(el, side, 64);
+  };
+  for (const el of all) {
+    const r = rect(el);
+    if (r.height < 20 || r.width < 40 || striped.has(el)) continue;
+    const line = sideLines(el).find((l) => l.w >= 2 && (vivid(l.col) || marksIt(l)));
+    if (line)
+      add(
+        "side-stripe",
+        "error",
+        el,
+        `a ${r1(line.w)}px ${vivid(line.col) ? "coloured " : ""}${line.as} down its ${line.side}: ${INSTEAD}`,
+      );
+  }
+
   // ---- a first screen that is only words in rows (craft/app.md, "Show it as what it is") --------------------------
   if (!phone && W >= 1280) {
     const first = (el) => {
       const r = el.getBoundingClientRect();
       return r.top + scrollY < innerHeight && r.bottom + scrollY > 0;
     };
-    const kind = (el) => `${el.tagName}.${el.classList[0] ?? ""}`;
-    const inRow = new Set();
-    for (const el of all) {
-      const kids = [...el.children].filter((k) => visible.has(k) && first(k));
-      const same = kids.filter((k) => {
-        const r = k.getBoundingClientRect();
-        return kind(k) === kind(kids[0]) && r.width >= 240 && r.height <= 110;
-      });
-      const stacked = same.length >= 4 && new Set(same.map((k) => Math.round(k.getBoundingClientRect().top))).size >= 4;
-      if (stacked) for (const k of same) inRow.add(k);
+    // a dashboard is read in passing (craft/app.md, "Dashboards and charts"): count what stands on it, without the shell
+    const place = [
+      ...document.querySelectorAll('h1, nav [aria-current]:not([aria-current="false"]), .pv-bar input:checked + label'),
+    ]
+      .filter((el) => el.offsetParent !== null)
+      .map((el) => el.textContent.trim());
+    const GLANCE =
+      /^(overview|dashboard|summary|at a glance|tổng quan|trang chủ|bảng điều khiển)(?![\p{L}\p{N}])|^home$|(?<![\p{L}\p{N}])(dashboard|overview)$/iu;
+    const named = place.find((t) => GLANCE.test(t.normalize("NFC")));
+    // the page a console opens on, whatever it is called: the first place of its navigation is the current one
+    const places = [...document.querySelectorAll("nav:not(.pv-bar), aside")]
+      .filter((n) => seen(n))
+      .map((n) => [...n.querySelectorAll("a, button")].filter((k) => k.offsetParent !== null && k.textContent.trim()))
+      .find((l) => l.some((k) => k.matches('[aria-current]:not([aria-current="false"])')));
+    const opens = !!places && places.length >= 3 && places[0].matches('[aria-current]:not([aria-current="false"])');
+    if (named || opens) {
+      let said = 0;
+      for (const el of all) {
+        if (
+          !first(el) ||
+          el.closest("nav, aside, .pv-bar, [data-mockup-note], [role=dialog], [role=menu], [role=listbox]")
+        )
+          continue;
+        const text = [...el.childNodes].map((n) => (n.nodeType === 3 ? n.data : "")).join(" ");
+        said += text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+      }
+      if (named && said > 140)
+        add(
+          "wordy-dashboard",
+          said > 200 ? "error" : "warning",
+          document.body,
+          `${said} words on the first screen of "${named.slice(0, 40)}", about 100 can be read in passing: keep a plain title and one answer to a block, and move the rest to the page behind it`,
+        );
+      else if (!named && said > 180)
+        add(
+          "wordy-dashboard",
+          "warning",
+          document.body,
+          `the console opens on ${said} words: if people come here to see how things stand, give them a page they can read in passing (about 100 words) and put this one behind it; if they work in it all day, leave it`,
+        );
     }
-    let [words, rows] = [0, 0];
-    for (const el of all) {
-      if (!first(el)) continue;
-      const text = [...el.childNodes].map((n) => (n.nodeType === 3 ? n.data : "")).join(" ");
-      const n = text.split(/\s+/).filter(Boolean).length;
-      words += n;
-      for (let e = el; n && e; e = e.parentElement)
-        if (inRow.has(e)) {
-          rows += n;
-          break;
+    // an app screen is neutral (craft/look.md, "Colour, counted"): what share of it is painted in a colour?
+    if (places && places.length >= 3) {
+      const chroma = (c) => {
+        const m = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/.exec(c);
+        if (!m || (m[4] !== undefined && +m[4] < 0.05)) return null;
+        const v = [+m[1], +m[2], +m[3]];
+        return (Math.max(...v) - Math.min(...v)) * (m[4] === undefined ? 1 : +m[4]);
+      };
+      const PICTURE = "img, picture, video, canvas, .pv-bar, [data-mockup-note]";
+      const [COLS, ROWS] = [90, 56];
+      const top = document.querySelector(".pv-bar")?.getBoundingClientRect().height ?? 0;
+      const owners = new Map();
+      let hit = 0;
+      for (let y = 0; y < ROWS; y++)
+        for (let x = 0; x < COLS; x++) {
+          const at = document.elementFromPoint(((x + 0.5) * W) / COLS, top + ((y + 0.5) * (innerHeight - top)) / ROWS);
+          if (!at || at.closest(PICTURE)) continue;
+          for (let e = at; e; e = e.parentElement) {
+            const st = getComputedStyle(e);
+            const c = chroma(e instanceof SVGElement && !(e instanceof SVGSVGElement) ? st.fill : st.backgroundColor);
+            if (c === null) continue;
+            if (c >= 28) {
+              hit++;
+              owners.set(e, (owners.get(e) ?? 0) + 1);
+            }
+            break;
+          }
         }
+      const share = (100 * hit) / (COLS * ROWS);
+      const most = [...owners].sort((a, b) => b[1] - a[1])[0]?.[0];
+      if (share > 5)
+        add(
+          "colourful",
+          share > 10 ? "error" : "warning",
+          most,
+          `${Math.round(share)}% of the screen is painted in a colour, this piece the most; an app screen stays under 3%: neutral grounds, and colour only for the main action, one mark and small state badges`,
+        );
     }
-    const drawn = [...document.querySelectorAll("svg, canvas, img, picture, video")].some((el) => {
-      const r = el.getBoundingClientRect();
-      return seen(el) && first(el) && !el.closest(".pv-bar, [data-mockup-note]") && r.width >= 120 && r.height >= 80;
-    });
-    if (words >= 150 && rows / words >= 0.5 && !drawn)
-      add(
-        "only-rows",
-        "warning",
-        document.body,
-        `${Math.round((100 * rows) / words)}% of the first screen's words sit in rows and nothing is drawn: is a table the best answer to each question here?`,
-      );
   }
   // a chart, map or calendar that could use the empty foot of the window, or a card stretched around nothing to fill it
   if (W >= 1200 && scrollY === 0) {

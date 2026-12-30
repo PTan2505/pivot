@@ -425,16 +425,16 @@ describe("D · interactive preview and approval (gate 2)", () => {
     const browser = await chromium.launch();
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     await page.goto(`${BASE}/design/${state.sessionId}?round=1`);
-    await page.getByRole("tab", { name: /Live tea shop/ }).click();
-    // the motion note sits behind the mockups' "More mockup actions" menu
-    await page.getByRole("button", { name: "More mockup actions" }).click();
+    await page.getByRole("button", { name: /Live tea shop/ }).click();
+    // the motion note sits behind the session's "More actions" menu
+    await page.getByRole("button", { name: "More actions" }).click();
     await page.getByRole("menuitem", { name: /About motion/ }).click();
     await page.getByText("Interactive version: its motion runs in the interactive preview.").waitFor();
     // the frame shows the version's static rendering (its scripts don't run here): wait until it has loaded
     await page.frameLocator("#mockup-panel iframe").locator("h1").waitFor();
     await page.screenshot({ path: shot("pivot-session-interactive.png") });
     // TEST-ONLY: this click stands in for the owner's.
-    await page.getByRole("button", { name: /Approve this version/ }).click();
+    await page.getByRole("button", { name: /Approve version \d/ }).click();
     await page.getByRole("button", { name: "Ask for a change" }).click();
     await page
       .getByLabel("What should be different")

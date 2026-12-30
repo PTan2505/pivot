@@ -1,9 +1,10 @@
 "use client";
 
-import { HardDriveUpload, Loader2 } from "lucide-react";
+import { HardDriveUpload } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Working } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -56,6 +57,7 @@ export function SkillWriteDialog({
       const hash = await sha256(content);
       return api<{
         ready: boolean;
+        setup?: string;
         challenge?: string;
         contentHash?: string;
         content?: string;
@@ -114,7 +116,7 @@ export function SkillWriteDialog({
               Writes <span className="font-mono [overflow-wrap:anywhere] text-ink">{ready.target}</span> (content{" "}
               <span className="font-mono">{ready.contentHash?.slice(0, 12)}</span>), exactly this:
             </p>
-            <pre className="max-h-56 overflow-auto rounded-[10px] bg-surface-raised p-3 font-mono text-xs whitespace-pre-wrap text-ink-secondary">
+            <pre className="max-h-56 overflow-auto rounded-md bg-surface-raised p-3 font-mono text-xs whitespace-pre-wrap text-ink-secondary">
               {ready.content}
             </pre>
           </div>
@@ -125,8 +127,9 @@ export function SkillWriteDialog({
           </p>
         ) : ready === false ? (
           <p role="alert" className="text-[13px] text-ink-muted">
-            Saving a skill to disk needs your owner passphrase. Set it once in a terminal in the PIVOT folder:{" "}
-            <span className="font-mono text-ink">pnpm owner:passphrase</span>, then open this dialog again.
+            Saving a skill to disk needs your owner passphrase. Set it once in your own terminal:{" "}
+            <span className="font-mono [overflow-wrap:anywhere] text-ink">{prepared.data?.setup}</span>, then open this
+            dialog again.
           </p>
         ) : (
           <div className="space-y-1.5">
@@ -146,7 +149,7 @@ export function SkillWriteDialog({
             Cancel
           </Button>
           <Button disabled={saving || !ready || !passphrase} onClick={write}>
-            {saving ? <Loader2 className="animate-spin" /> : <HardDriveUpload />} {force ? "Overwrite disk" : "Save"}
+            {saving ? <Working /> : <HardDriveUpload />} {force ? "Overwrite disk" : "Save"}
           </Button>
         </DialogFooter>
       </DialogContent>

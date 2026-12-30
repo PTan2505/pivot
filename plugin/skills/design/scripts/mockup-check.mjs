@@ -1,16 +1,22 @@
 #!/usr/bin/env node
 // Mockup check: measures a mockup before the owner sees it, in PIVOT's own Chromium (docs/pivot-skills-plan.md).
 //
-//   node mockup-check.mjs <mockup.html …> [--out <folder>] [--interactive [--minutes <1-10>] | --quick] [--accept "<rule>[ <selector>]: <reason>"] [--json]
+//   node mockup-check.mjs <mockup.html …> [--out <folder>] [--interactive [--page <n or name,…>] [--minutes <1-10>] | --quick] [--accept "<rule>[ <selector>]: <reason>"] [--json]
 //   node mockup-check.mjs <http://localhost:3000/page …> --out <folder> [--storage <state.json>] [--allow-origin <origin>]
 //
-// Each version is opened at five widths, from a wide desktop to a phone, on every page of a multi-page version, and read by
+// Each version is opened at six widths, from a wide desktop to a phone, on every page of a multi-page version, and read by
 // mockup-probe.mjs: alignment, gaps, fit, borders, radius, contrast. Hover and keyboard focus are then forced on one of
 // each kind of control to see whether anything changes; in an interactive version each kind is also clicked, to find
 // the ones that do nothing.
 //
 // --quick is for the fixing in between: an interactive version runs, and every page is measured as it opens, but nothing
 // is pressed. It takes seconds instead of minutes, and a round can't be saved on it.
+//
+// --page is for a change after the whole walk: only the named pages are pressed again, with every page that opens
+// differently from when it was walked and every page nobody walked yet. What the earlier walk found on the others is
+// kept, and the report names them. The earlier walk is read from the report beside the file, or from --since <mockup>
+// when the round moved to a new file. Without --page, --interactive does the same by itself when nothing but the
+// stylesheet changed since the walk; after any other change it presses every page, and --page all always does.
 //
 // Errors are fixed, or accepted with a reason the owner reads. Warnings are for the agent to look at. What a script
 // can't judge (whether it is good) stays with the agent and the owner: the screenshots in --out are for that.
@@ -43,6 +49,7 @@ export const WIDTHS = {
   wide: { width: 1800, height: 1000 }, // a large laptop or a monitor: where a layout stops filling the screen
   desktop: { width: 1440, height: 900 },
   laptop: { width: 1280, height: 800 }, // where a list with a panel beside it runs out of room: walked here
+  landscape: { width: 1024, height: 768 }, // a tablet on its side: a desktop layout with the least room it ever gets
   tablet: { width: 834, height: 1112 },
   phone: { width: 390, height: 844 },
 };
@@ -53,6 +60,8 @@ const KINDS = 60; // kinds of control looked at per version
 const WALK = { clicks: 360, ms: 60_000, alike: 6, dull: 2 };
 /** Pages that walk side by side, each in its own context: a third of the machine at most. */
 const WALKERS = Math.min(4, Math.max(1, Math.floor(os.cpus().length / 3)));
+/** Widths whose pages are also put on one picture, and how many stand side by side. */
+const SHEETS = { wide: 2, desktop: 2, phone: 4 };
 /** Findings that say the same thing about many controls: one line per version. */
 const ONE_LINE = new Set(["touch-target", "does-nothing", "tight-text", "hollow-card"]);
 const sha256 = (data) => crypto.createHash("sha256").update(data).digest("hex");
@@ -167,6 +176,8 @@ function look(id) {
  * returns what is drawn at each place instead. A place is an element's tag, id and classes under three ancestors'. In the page.
  */
 function scene({ ticking = [], places = false } = {}) {
+  const CHOSEN =
+    "[aria-current]:not([aria-current=false]), [aria-selected=true], [aria-pressed=true], [aria-checked=true], [data-state=active], [data-state=on], [data-state=checked], .on, .active, .selected, .sel, .cur, .current, .is-active, .is-selected, .is-current";
   const skip = new Set(ticking);
   const own = new Map();
   const step = (e) => {
@@ -201,6 +212,18 @@ function scene({ ticking = [], places = false } = {}) {
     if (places) by[at] = `${by[at] ?? ""}${drawn.join(",")};`;
     else parts.push(...drawn);
   }
+  // how the chosen ones are marked: a press may change nothing but a line down their side, which nothing above reads
+  if (!places)
+    for (const el of [...document.querySelectorAll(CHOSEN)].slice(0, 40)) {
+      if (!el.checkVisibility() || el.closest(".pv-bar") || (skip.size && skip.has(place(el)))) continue;
+      for (const e of [el, el.parentElement, ...[...el.querySelectorAll("*")].slice(0, 8)])
+        for (const which of [null, "::before", "::after"]) {
+          const c = getComputedStyle(e, which);
+          if (which && ["none", "normal"].includes(c.content)) continue;
+          parts.push(c.boxShadow, c.borderLeftWidth, c.borderLeftColor, c.borderRightWidth, c.borderRightColor);
+          if (which) parts.push(c.backgroundColor, c.left, c.top, c.width, c.height, c.opacity, c.transform);
+        }
+    }
   return places ? by : parts.join(",");
 }
 
@@ -600,6 +623,12 @@ function markTyping() {
         if (/close|cancel|clear|reset|remove|delete|discard|save|send|submit|back|undo|done/i.test(name) || !name)
           return false;
         if (
+          /(^|\s)(xóa|xoá|hủy|huỷ|làm lại|nhập lại|bỏ hết|effacer|vider|borrar|limpiar|löschen|leeren)|清|消/i.test(
+            name,
+          )
+        )
+          return false; // the same in other languages; a name in none of them is told by what it empties (readTyping)
+        if (
           b.matches("[aria-haspopup], [aria-expanded]") ||
           (b.tagName === "LABEL" && !b.control?.matches("[type=radio], [type=checkbox]"))
         )
@@ -637,6 +666,15 @@ async function readTyping(page, done, at) {
       const now = e.isConnected ? e : id && document.getElementById(id);
       return now && now.checkVisibility() ? now.value : null;
     }, f.id);
+  // the other fields somebody filled in: a button that empties them all is there to empty the form
+  const others = () =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll("textarea, input:not([type]), input[type=text]")].filter(
+          (e) => e.checkVisibility() && !e.hasAttribute("data-check-typing") && e.value.trim(),
+        ).length,
+    );
+  const filled = await others();
   await field.type("words", { timeout: 1500 });
   const got = await value();
   if (got !== null && got !== "words")
@@ -648,6 +686,7 @@ async function readTyping(page, done, at) {
     await page.waitForTimeout(80);
     const left = await value();
     if (left === null) break; // its form closed, or the choice took the field away
+    if (left === "" && filled > 1 && !(await others())) break;
     if (left === "")
       return [finding(f, "typed-lost", "error", `what was typed in it is gone after choosing "${name}" beside it`, at)];
   }
@@ -655,7 +694,7 @@ async function readTyping(page, done, at) {
 }
 
 /** What is on the screen once it stops changing: a page may leave before the next one is there. Half a second at most. */
-async function settled(page, ticking) {
+export async function settled(page, ticking = []) {
   let last = await page.evaluate(scene, { ticking });
   for (let same = 0, i = 0; same < 2 && i < 12; i++) {
     await page.waitForTimeout(40);
@@ -672,14 +711,14 @@ async function settled(page, ticking) {
  * `open` that brings it back to its first screen; they share one list of what is left to press. The kinds pressed least
  * come first, so when the time runs out it has seen some of everything.
  */
-async function walk(visitors, at, { clicks: most, ms }) {
+async function walk(visitors, at, { clicks: most, ms }, { ticking, homes, elsewhere }) {
   const findings = [];
   const shifts = new Map(); // presses that add or take away something big, one of each kind
   const known = new Set();
   const planned = new Map(); // kind → names already pressed or waiting
   const tried = new Map(); // kind → how many were pressed
   const dull = new Map(); // kind → how many of them opened nothing with a new control in it
-  const scenes = new Set();
+  const scenes = new Set(homes); // a press that lands on another page's first screen: that page has its own walk
   const typed = new Set(); // fields already typed in
   const focused = new Set(); // kinds of field already seen in use
   const until = Date.now() + ms;
@@ -687,7 +726,7 @@ async function walk(visitors, at, { clicks: most, ms }) {
   const label = (k) => k.name || k.kind.split("|")[1];
   const trailOf = (steps) => steps.map(label).join('" › "');
   const isNew = (k) => {
-    if (k.leaves || k.tag === "SELECT") return false;
+    if (k.leaves || k.tag === "SELECT" || elsewhere.has(`${k.kind}|${k.name}`)) return false;
     const names = planned.get(k.kind);
     return !names || (!names.has(k.name) && names.size < WALK.alike);
   };
@@ -701,7 +740,6 @@ async function walk(visitors, at, { clicks: most, ms }) {
     for (let i = 0; i < presses.length; i++) if (best < 0 || rank(presses[i]) < rank(presses[best])) best = i;
     return best < 0 ? null : presses.splice(best, 1)[0];
   };
-  const ticking = await tickingPlaces(visitors[0].page);
 
   const visit = async ({ page, open }) => {
     let here = null; // the steps this page has taken, when nothing was pressed since
@@ -771,11 +809,7 @@ async function walk(visitors, at, { clicks: most, ms }) {
       if (fresh) screens.push([...steps, { kind: k.kind, name: k.name }]);
       // measured while it is open: the time may run out before this screen's own turn comes
       const opened = `${at}, after "${[trail, label(k)].filter(Boolean).join('" › "')}"`;
-      findings.push(
-        ...(await page.evaluate(probe, {}).catch(() => []))
-          .filter((f) => f.rule !== "only-rows") // said of the first screen: a list may well be a page of its own
-          .map((f) => ({ ...f, at: opened })),
-      );
+      findings.push(...(await page.evaluate(probe, {}).catch(() => [])).map((f) => ({ ...f, at: opened })));
       // the same table under another filter or tab keeps its columns where they were
       for (const t of await page.evaluate(columns).catch(() => [])) {
         const was = tables.find((o) => o.length === t.length && o.every(([h], i) => h === t[i][0]));
@@ -848,6 +882,13 @@ export function group(findings) {
 }
 
 /** The sha256 of the page and of the files in its folder it loaded, by their path from it. */
+/** Everything a version is made of except its stylesheets, as one digest: the same twice, only its look can differ. */
+function markupOf(file, loaded) {
+  const html = fs.readFileSync(file, "utf8").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "<style></style>");
+  const rest = Object.entries(hashes(file, loaded)).filter(([name]) => name !== path.basename(file));
+  return sha256(html + JSON.stringify(rest.filter(([name]) => !/\.(css|woff2?|ttf|otf)$/i.test(name)).sort()));
+}
+
 function hashes(file, loaded) {
   const dir = path.dirname(file);
   const files = { [path.basename(file)]: sha256(fs.readFileSync(file)) };
@@ -876,16 +917,28 @@ export function localUrl(target) {
 export async function checkFile(
   browser,
   file,
-  { interactive = false, quick = false, minutes = 1, out = null, storage = null } = {},
+  {
+    interactive = false,
+    quick = false,
+    minutes = 1,
+    out = null,
+    storage = null,
+    only = null,
+    before = [],
+    excused = () => false,
+    lanes = WALKERS,
+  } = {},
 ) {
   const live = isUrl(file);
-  const findings = [];
-  const shots = [];
-  let walked = { clicks: 0, screens: 0, complete: true, left: [], similar: 0, ms: 0 };
+  let walks = before;
   const most = { clicks: WALK.clicks * minutes, ms: WALK.ms * minutes };
   const loaded = new Set();
   const name = live ? slug(file) : path.basename(file, path.extname(file));
-  for (const [width, viewport] of Object.entries(WIDTHS)) {
+  const atWidth = async (width) => {
+    const viewport = WIDTHS[width];
+    const findings = [];
+    const shots = [];
+    const sheets = [];
     const contexts = [];
     let moves = null;
     /** Another page showing the version by itself: what one page stores or presses never reaches the next. */
@@ -958,41 +1011,191 @@ export async function checkFile(
           }
           findings.push(...(await readFields(page, at)));
         }
-        if (width === "laptop") {
-          if (interactive) {
-            // each page gets an even share of what is left, so the last page is looked at as well as the first
-            const left = pages - n;
-            const share = { clicks: Math.ceil((most.clicks - walked.clicks) / left), ms: (most.ms - walked.ms) / left };
-            const began = Date.now();
-            const others = await Promise.all(Array.from({ length: WALKERS - 1 }, visitor));
-            const visitors = [{ page, open }, ...others].map((v) => ({ page: v.page, open: () => v.open(n) }));
-            const { findings: more, shifts, ...rest } = await walk(visitors, at, share);
-            await Promise.all(contexts.splice(1).map((c) => c.close()));
-            // side by side, whoever ends first reports first: put them back in the page's own order
-            more.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
-            findings.push(...more, ...(await watchShifts(browser, file, shifts, n)));
-            walked = {
-              clicks: walked.clicks + rest.clicks,
-              screens: walked.screens + rest.screens,
-              complete: walked.complete && !rest.left.length,
-              left: [...walked.left, ...rest.left],
-              similar: walked.similar + rest.similar,
-              ms: walked.ms + Date.now() - began,
-            };
-          }
-        }
         findings.push(...found.map((f) => ({ ...f, at })));
+      }
+      if (interactive && width === "laptop") {
+        const names = await page.evaluate(pageNames);
+        const others = await Promise.all(Array.from({ length: WALKERS - 1 }, visitor));
+        const visitors = [{ page, open }, ...others];
+        const { ticking, homes, controls } = await firstScreens(visitors, pages);
+        const looks = homes.map((h) => sha256(h));
+        const markup = live ? "" : markupOf(file, loaded);
+        const known = (n) =>
+          before.find((w) => w?.page === n + 1 && w.name === (names[n] ?? "") && w.look === looks[n] && w.findings);
+        // nothing but the stylesheet changed: a page that looks as it did does what it did. One that was left with an
+        // error or cut short is pressed again: that is what the change was for
+        const sound = (w) => !w.left?.length && !w.findings.some((f) => f.level === "error" && !excused(f));
+        const asked = (n) => (only ? named(only, n, names) : known(n)?.markup !== markup || !sound(known(n)));
+        const again = Array.from({ length: pages }, (_, n) => n).filter((n) => !known(n) || asked(n));
+        walks = [];
+        let spent = { clicks: 0, ms: 0 };
+        for (let n = 0; n < pages; n++) {
+          if (!again.includes(n)) {
+            walks.push({ ...known(n), earlier: true });
+            continue;
+          }
+          // each page gets an even share of what is left, so the last page is looked at as well as the first
+          const left = again.length - again.indexOf(n);
+          const share = { clicks: Math.ceil((most.clicks - spent.clicks) / left), ms: (most.ms - spent.ms) / left };
+          const began = Date.now();
+          const at = pages > 1 ? `${width}, page ${n + 1}` : width;
+          const {
+            findings: more,
+            shifts,
+            ...rest
+          } = await walk(
+            visitors.map((v) => ({ page: v.page, open: () => v.open(n) })),
+            at,
+            share,
+            { ticking, homes, elsewhere: walkedElsewhere(controls, n) },
+          );
+          // side by side, whoever ends first reports first: put them back in the page's own order
+          more.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+          more.push(...(await watchShifts(browser, file, shifts, n)));
+          spent = { clicks: spent.clicks + rest.clicks, ms: spent.ms + Date.now() - began };
+          walks.push({
+            page: n + 1,
+            name: names[n] ?? "",
+            look: looks[n],
+            ...(markup ? { markup } : {}),
+            at: new Date().toISOString(),
+            ...rest,
+            ms: Date.now() - began,
+            findings: more,
+          });
+        }
+        findings.push(...walks.flatMap((w) => w.findings));
+      }
+      if (out && pages > 1 && SHEETS[width]) {
+        const names = await page.evaluate(pageNames);
+        const sheet = path.join(out, `${name}-sheet-${width}.png`);
+        await contactSheet(
+          browser,
+          sheet,
+          Array.from({ length: pages }, (_, n) => ({
+            file: path.join(out, `${name}-${width}-p${n + 1}.png`),
+            label: `${n + 1}. ${names[n] ?? ""}`,
+          })),
+          { columns: SHEETS[width], tallest: 1.4 * (viewport.height / viewport.width) },
+        );
+        sheets.push(sheet);
       }
     } finally {
       await Promise.all(contexts.map((c) => c.close()));
     }
-  }
+    return { findings, shots, sheets };
+  };
+  // the widths side by side; the walk, which uses several pages itself, on its own at the end
+  const results = {};
+  const waiting = Object.keys(WIDTHS).filter((w) => !interactive || w !== "laptop");
+  await Promise.all(
+    Array.from({ length: lanes }, async () => {
+      for (let w = waiting.shift(); w; w = waiting.shift()) results[w] = await atWidth(w);
+    }),
+  );
+  if (interactive) results.laptop = await atWidth("laptop");
+  const all = (key) => Object.keys(WIDTHS).flatMap((w) => results[w][key]);
+  const sheets = all("sheets");
   return {
     ...(live ? {} : { files: hashes(file, loaded) }),
-    findings: group(findings),
-    shots,
-    ...(interactive ? { walked } : {}),
+    findings: group(all("findings")),
+    shots: all("shots"),
+    ...(sheets.length ? { sheets } : {}),
+    ...(interactive ? { walked: totals(walks) } : {}),
+    ...(walks.length ? { walks } : {}), // a quick check keeps them for the next --page
   };
+}
+
+/** What all the pages' walks come to; `earlier` names the pages pressed on an earlier draft only. */
+function totals(walks) {
+  const sum = (key) => walks.reduce((n, w) => n + (w[key] ?? 0), 0);
+  const left = walks.flatMap((w) => w.left ?? []);
+  const earlier = walks.filter((w) => w.earlier).map((w) => `${w.page}${w.name ? ` ${w.name}` : ""}`);
+  const short = walks.filter((w) => w.left?.length).map((w) => w.page);
+  return {
+    clicks: sum("clicks"),
+    screens: sum("screens"),
+    complete: !left.length,
+    left,
+    similar: sum("similar"),
+    ms: sum("ms"),
+    ...(short.length && walks.length > 1 ? { unfinished: short } : {}),
+    ...(earlier.length ? { earlier } : {}),
+  };
+}
+
+/** Whether a page was asked for with --page, by its number or its name in the page bar. */
+const named = (only, n, names) =>
+  only.some(
+    (o) => o.toLowerCase() === "all" || o === String(n + 1) || o.toLowerCase() === (names[n] ?? "").toLowerCase(),
+  );
+
+/** The names in the page bar, in order. In the page. */
+function pageNames() {
+  return [...document.querySelectorAll(".pv-bar input[type=radio]")].map((i) =>
+    (i.labels?.[0]?.textContent ?? "").replace(/\s+/g, " ").trim(),
+  );
+}
+
+/** Every page as it opens: what moves by itself, what is drawn, and its controls. */
+async function firstScreens(visitors, pages) {
+  const each = (run) => {
+    let next = 0;
+    return Promise.all(
+      visitors.map(async (v) => {
+        while (next < pages) await run(v, next++);
+      }),
+    );
+  };
+  const moving = new Set();
+  const homes = new Array(pages);
+  const controls = new Array(pages);
+  await each(async ({ page, open }, n) => {
+    await open(n);
+    for (const place of await tickingPlaces(page)) moving.add(place);
+  });
+  const ticking = [...moving];
+  await each(async ({ page, open }, n) => {
+    await open(n);
+    homes[n] = await settled(page, ticking);
+    controls[n] = new Set((await page.evaluate(markControls, 400)).map((k) => `${k.kind}|${k.name}`));
+  });
+  return { ticking, homes, controls };
+}
+
+/**
+ * Controls page `n` leaves to another page's walk: what only stands on another page's first screen, and what most pages
+ * share (the navigation), which the first page that has it presses. Without this each page walks the whole product.
+ */
+function walkedElsewhere(controls, n) {
+  const skip = new Set();
+  const many = Math.max(3, controls.length / 2);
+  for (const key of new Set(controls.flatMap((c) => [...c]))) {
+    const on = controls.flatMap((c, i) => (c.has(key) ? [i] : []));
+    if (!on.includes(n) || (on.length >= many && on[0] !== n)) skip.add(key);
+  }
+  return skip;
+}
+
+/** Several pictures on one, each with its name, so one look covers them all. A long one shows its top. */
+export async function contactSheet(browser, file, pictures, { columns = 2, tallest = 1 } = {}) {
+  const cell = Math.floor((1800 - 8 * (columns - 1)) / columns);
+  const text = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const page = await browser.newPage({ viewport: { width: 1800, height: 400 } });
+  try {
+    await page.setContent(
+      `<body style="margin:0;background:#888;display:grid;grid-template-columns:repeat(${columns},1fr);gap:8px;align-items:start;font:600 15px/24px system-ui">${pictures
+        .map(
+          (p) =>
+            `<figure style="margin:0"><figcaption>${text(p.label)}</figcaption><div style="max-height:${Math.round(cell * tallest)}px;overflow:hidden"><img style="width:100%;display:block" src="data:image/png;base64,${fs.readFileSync(p.file).toString("base64")}"></div></figure>`,
+        )
+        .join("")}`,
+      { waitUntil: "load" },
+    );
+    await page.screenshot({ path: file, fullPage: true });
+  } finally {
+    await page.close();
+  }
 }
 
 /** Starts the browser behind a gate that lets only `origins` through (none for a mockup), and hands it to `run`. */
@@ -1027,14 +1230,24 @@ const slug = (url) => {
 export const reportFile = (file, out = null) =>
   isUrl(file) ? path.join(out, `${slug(file)}.check.json`) : `${file}.check.json`;
 
+/** What the last report beside a mockup says about each page's walk. */
+export function earlierWalks(file) {
+  try {
+    const { walks } = JSON.parse(fs.readFileSync(reportFile(file), "utf8"));
+    return Array.isArray(walks) ? walks : [];
+  } catch {
+    return [];
+  }
+}
+
 /** An unfinished walk isn't a pass: it says what nobody has looked at. */
-const unfinished = ({ clicks, screens, left }) =>
+const unfinished = ({ clicks, screens, left, unfinished: pages }) =>
   `  NOT FINISHED  time ran out after ${clicks} presses and ${screens} screens; ${left.length} more were never tried: ${left
     .slice(0, 8)
     .map((n) => `"${n}"`)
     .join(
       ", ",
-    )}${left.length > 8 ? "…" : ""}. Run it again with --minutes 3 (10 at most), or try these by hand and say so`;
+    )}${left.length > 8 ? "…" : ""}. Run it again with ${pages ? `--page ${pages.join(",")} ` : ""}--minutes 3 (10 at most), or try these by hand and say so`;
 /** What the time didn't reach but was tried on its like: said once, and no reason to run again. */
 const skipped = ({ similar }) =>
   similar ? [`  ${similar} more controls of kinds that had opened nothing new were left when the time ran out`] : [];
@@ -1048,6 +1261,12 @@ export function describe(report) {
     ...(report.quick ? ["  QUICK  nothing was pressed: run the whole check before saving the round"] : []),
     ...(report.walked && !report.walked.complete ? [unfinished(report.walked)] : []),
     ...(report.walked ? skipped(report.walked) : []),
+    ...(report.walked?.earlier
+      ? [
+          `  EARLIER  not pressed again, they open as they did when they were: page ${report.walked.earlier.join(", page ")}. If your change reaches one of them, name it with --page (--page all presses every page)`,
+        ]
+      : []),
+    ...(report.sheets ? [`  sheets  ${report.sheets.join(" · ")}`] : []),
     ...report.findings.map(line),
   ].join("\n");
 }
@@ -1061,12 +1280,20 @@ async function main(argv) {
   let minutes = 1;
   let json = false;
   let storage = null;
+  let only = null;
+  let since = null;
   const origins = [];
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--out") out = path.resolve(argv[++i] ?? "");
     else if (argv[i] === "--accept") accept.push(argv[++i] ?? "");
     else if (argv[i] === "--interactive") interactive = true;
     else if (argv[i] === "--quick") quick = true;
+    else if (argv[i] === "--page")
+      only = (argv[++i] ?? "")
+        .split(",")
+        .map((n) => n.trim())
+        .filter(Boolean);
+    else if (argv[i] === "--since") since = path.resolve(argv[++i] ?? "");
     else if (argv[i] === "--minutes") {
       minutes = Number(argv[++i]);
       if (!(minutes >= 1 && minutes <= 10)) throw new Error("--minutes takes 1 to 10");
@@ -1078,7 +1305,7 @@ async function main(argv) {
   }
   if (!files.length)
     throw new Error(
-      'Usage: mockup-check.mjs <mockup.html …> [--out <folder>] [--interactive | --quick] [--accept "<rule>: <reason>"]',
+      'Usage: mockup-check.mjs <mockup.html …> [--out <folder>] [--interactive [--page <n,…>] | --quick] [--accept "<rule>: <reason>"]',
     );
   const reasons = accept.map((a) => {
     const m = /^([a-z-]+)(?:\s+([^:]+))?:\s*(\S.{4,})$/.exec(a);
@@ -1089,6 +1316,9 @@ async function main(argv) {
   if (live && !files.every(isUrl)) throw new Error("Check files and running pages in separate runs");
   if (live && !out) throw new Error("A running page needs --out, a folder for its report and screenshots");
   if (quick && interactive) throw new Error("--quick presses nothing: leave out --interactive, or run the whole check");
+  if (only && (!interactive || files.length !== 1 || !only.length))
+    throw new Error("--page takes the pages to press again, with --interactive and one mockup");
+  if (since && files.length !== 1) throw new Error("--since is for one mockup");
   if (live && interactive)
     throw new Error("A running page is only looked at: no control is pressed there (leave out --interactive)");
   if (!live) for (const f of files) fs.accessSync(f, fs.constants.R_OK);
@@ -1112,13 +1342,25 @@ async function main(argv) {
     async (browser) => {
       started = true;
       const done = new Array(files.length);
+      const atOnce = Math.min(3, files.length, os.availableParallelism());
       let next = 0;
-      // a few at a time: each version opens five widths
+      // a few at a time: each version opens six widths, side by side when it is the only one
       await Promise.all(
-        Array.from({ length: Math.min(3, files.length, os.availableParallelism()) }, async () => {
+        Array.from({ length: atOnce }, async () => {
           while (next < files.length) {
             const i = next++;
-            const r = await checkFile(browser, files[i], { interactive, quick, minutes, out, storage });
+            const r = await checkFile(browser, files[i], {
+              interactive,
+              quick,
+              minutes,
+              out,
+              storage,
+              only,
+              lanes: Math.max(1, Math.floor(WALKERS / atOnce)),
+              before: live ? [] : earlierWalks(since ?? files[i]),
+              excused: (f) =>
+                reasons.some((a) => a.rule === f.rule && (!a.selector || f.selector.includes(a.selector))),
+            });
             for (const f of r.findings) {
               const why = reasons.find((a) => a.rule === f.rule && (!a.selector || f.selector.includes(a.selector)));
               if (f.level === "error" && why) f.accepted = why.reason;

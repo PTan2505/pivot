@@ -2,14 +2,15 @@
 
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon } from "lucide-react"
+import { Working } from "@/components/brand"
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { resolvedTheme } = useTheme()
   return (
     <Sonner
-      // PIVOT's own mode (dark or light Slate & Mint), never the OS theme on its own: a mismatch turned
-      // toast descriptions dark grey on dark glass.
+      // PIVOT's own mode (dark or light), never the OS theme on its own: a mismatch turned
+      // toast descriptions dark grey on a dark toast.
       theme={resolvedTheme === "light" ? "light" : "dark"}
       className="toaster group"
       icons={{
@@ -26,21 +27,21 @@ const Toaster = ({ ...props }: ToasterProps) => {
           <OctagonXIcon className="size-4" />
         ),
         loading: (
-          <Loader2Icon className="size-4 animate-spin" />
+          <Working className="size-4" />
         ),
       }}
       style={
         {
-          "--normal-bg": "var(--glass-strong)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--glass-edge)",
+          "--normal-bg": "var(--inverse)",
+          "--normal-text": "var(--on-inverse)",
+          "--normal-border": "transparent",
           "--border-radius": "var(--radius)",
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
-          toast: "cn-toast glass-strong",
-          description: "!text-ink-muted",
+          toast: "cn-toast",
+          description: "!text-on-inverse opacity-80",
         },
       }}
       {...props}

@@ -63,13 +63,13 @@ function ResultCard({ result }: { result: ExternalResult }) {
       onError: (err) => toast.error(err instanceof Error ? err.message : "Could not save it"),
     });
   return (
-    <article className="flex min-w-0 flex-col gap-2 rounded-[14px] bg-surface p-4">
+    <article className="edge-light flex min-w-0 flex-col gap-2 rounded-2xl plate p-4">
       <div className="flex min-w-0 items-baseline gap-2">
         <h3 className="min-w-0 flex-1 truncate text-[15px] font-medium text-ink" title={result.title}>
           {result.title}
         </h3>
         {result.categories.map((c) => (
-          <span key={c} className="shrink-0 rounded-full bg-surface-raised px-2 py-0.5 text-[11px] text-ink-secondary">
+          <span key={c} className="shrink-0 rounded-full bg-surface-raised px-2 py-0.5 text-[12px] text-ink-secondary">
             {c}
           </span>
         ))}
@@ -77,7 +77,7 @@ function ResultCard({ result }: { result: ExternalResult }) {
       <p className="line-clamp-2 min-h-[2.6em] text-[13px] leading-[1.3] text-ink-muted">
         {result.description || "No description in the catalog."}
       </p>
-      <p className="text-[11px] text-ink-subtle">
+      <p className="text-[12px] text-ink-subtle">
         {result.attribution}
         {!result.linkVerified && ` · opens the ${result.providerName} catalog`}
       </p>
@@ -111,8 +111,13 @@ function ProviderSection({ provider, compact }: { provider: ProviderResults; com
     <section aria-label={`${provider.name} results`} className="space-y-3">
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 className="text-[15px] font-medium text-ink">{provider.name}</h2>
-        <span className="rounded-full bg-surface-raised px-2 py-0.5 text-[11px] font-medium text-ink">Direct</span>
-        <a href={provider.licence.url} target="_blank" rel="noreferrer" className="text-xs text-accent-text">
+        <span className="rounded-full bg-surface-raised px-2 py-0.5 text-[12px] font-medium text-ink">Direct</span>
+        <a
+          href={provider.licence.url}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-6 items-center text-xs text-link"
+        >
           {provider.licence.name}
         </a>
         {provider.syncedAt && <span className="text-xs text-ink-subtle">Catalog from {day(provider.syncedAt)}</span>}
@@ -168,7 +173,7 @@ function LinkOuts({ links }: { links: LinkOutResult[] }) {
             >
               <ExternalLink className="size-3" aria-hidden />
               {l.name}
-              {l.saved && <span className="text-[11px] text-ink-subtle">saved source</span>}
+              {l.saved && <span className="text-[12px] text-ink-subtle">saved source</span>}
             </a>
           </li>
         ))}
@@ -191,7 +196,7 @@ export function ExternalResults({ query, compact = false }: { query: string; com
   return (
     <div className="space-y-8" aria-busy={isLoading || updating}>
       <div className="space-y-1">
-        <h2 className="text-[22px] leading-tight font-medium tracking-[-0.02em] text-ink">
+        <h2 className="text-[20px] leading-7 font-medium tracking-[-0.02em] text-ink">
           Outside your library for “{shown?.query ?? query.trim()}”
         </h2>
         {updating && (
@@ -211,7 +216,7 @@ export function ExternalResults({ query, compact = false }: { query: string; com
       {isLoading && (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-36 rounded-[14px] bg-surface" />
+            <Skeleton key={i} className="h-36 rounded-2xl bg-surface" />
           ))}
         </div>
       )}

@@ -1,13 +1,13 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import S3rver from "s3rver";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { BlobStore } from "../src/storage";
+import { startFakeR2, type FakeR2 } from "./fake-r2";
 
-// Catalogs persist in R2; here R2 is s3rver, a local S3-compatible server, so no Cloudflare account is needed.
+// Catalogs persist in R2; here R2 is a pretend one (fake-r2.ts), so no Cloudflare account is needed.
 let tmp: string;
-let server: S3rver;
+let r2: FakeR2;
 let realStore: () => BlobStore;
 let r2Gets = 0;
 let r2Puts = 0;
@@ -40,21 +40,9 @@ beforeAll(async () => {
     PIVOT_MIGRATIONS_DIR: path.resolve(__dirname, "../src/db/migrations"),
   });
   delete process.env.DATABASE_URL;
-  server = new S3rver({
-    port: 0,
-    address: "127.0.0.1",
-    silent: true,
-    directory: path.join(tmp, "s3"),
-    configureBuckets: [{ name: "pivot-hybrid", configs: [] }],
-  });
-  const { port } = (await server.run()) as { port: number };
+  r2 = await startFakeR2(path.join(tmp, "s3"), "pivot-hybrid");
   delete process.env.R2_ACCOUNT_ID;
-  Object.assign(process.env, {
-    R2_ACCESS_KEY_ID: "S3RVER",
-    R2_SECRET_ACCESS_KEY: "S3RVER",
-    R2_BUCKET: "pivot-hybrid",
-    R2_ENDPOINT: `http://127.0.0.1:${port}`,
-  });
+  Object.assign(process.env, r2.env);
   ext = await import("../src/external-search");
   // count R2 requests, and break them on demand
   realStore = ext.externalSearchDeps.store;
@@ -90,7 +78,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await db.closeDb();
-  await server.close();
+  await r2.close();
   await fs.rm(tmp, { recursive: true, force: true });
 });
 

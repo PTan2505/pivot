@@ -108,7 +108,7 @@ Use the cheapest way that answers the question. Each has a **run label**, and a 
 
 - **Never invoke a specialist with the Skill tool in your own session.** It runs the specialist's whole workflow there (draws, setup, gates) and takes over the turn. Its full advice comes only through `pivot:specialist`.
 - **Skills that can't be model-invoked** (`review-animations`, `prototype`) are only ever consulted.
-- **When `pivot:specialist` isn't available** ("Agent type not found": `pnpm skill:install` wasn't run in the PIVOT repo, or it was linked after the session started, since agents load when a session starts):
+- **When `pivot:specialist` isn't available** ("Agent type not found": the pivot plugin was installed or updated after the session started, since agents load when a session starts):
   - consult or run a script instead, and label it so;
   - never use a general-purpose or other agent in its place;
   - never start another Claude process (`claude -p`).

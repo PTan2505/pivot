@@ -1,4 +1,8 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
+import markBlack from "../../../docs/brand/pivot-mark-black.svg";
+import mark from "../../../docs/brand/pivot-mark.svg";
+import blackBlades from "../../../docs/brand/pivot-mark-black.svg?raw";
+import whiteBlades from "../../../docs/brand/pivot-mark.svg?raw";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -15,7 +19,7 @@ export function Button({
       {...props}
       className={cx(
         "inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-3.5",
-        variant === "primary" && "bg-primary text-primary-foreground hover:bg-primary/90",
+        variant === "primary" && "bg-key text-primary-foreground",
         variant === "ghost" && "text-ink-secondary hover:bg-surface hover:text-ink",
         variant === "outline" && "bg-surface text-ink-secondary hover:bg-surface-raised hover:text-ink",
         className,
@@ -59,15 +63,27 @@ export function Field({ label, htmlFor, children }: { label: string; htmlFor?: s
   );
 }
 
-/** The PT monogram (mint P, ink T), the same paths as apps/web/src/components/brand.tsx. */
+/** The PIVOT mark (docs/brand), white on dark and black on light, with the system setting. */
 export function Logo() {
   return (
-    <svg viewBox="0 0 232 170" fill="currentColor" className="h-5 w-auto shrink-0 text-ink" aria-hidden>
-      <path
-        d="M0 0H94A40 34 0 0 1 134 34H22A22 34 0 0 1 0 0ZM22 68H134A40 34 0 0 1 94 102H34V116A20 20 0 0 1 14 136H0V90A22 22 0 0 1 22 68Z"
-        fill="var(--accent-fill)"
-      />
-      <path d="M0 0H98V34H50V110A26 26 0 0 1 24 136H16V34H0Z" transform="translate(134 34)" />
-    </svg>
+    <picture className="shrink-0">
+      <source media="(prefers-color-scheme: light)" srcSet={markBlack} />
+      <img src={mark} alt="" className="size-6" />
+    </picture>
+  );
+}
+
+// Both drawings are in the page at once: the black one's gradients get names of their own, and neither shows a tooltip.
+const drawing = (svg: string) => ({ __html: svg.replace(/<title>.*?<\/title>/, "") });
+const WHITE = drawing(whiteBlades);
+const BLACK = drawing(blackBlades.replace(/(id="|url\(#)(top|left|right)/g, "$1black-$2"));
+
+/** The loading icon, the same as the web app's: light goes round the mark's blades (styles.css, `.working`). */
+export function Working({ className, label }: { className?: string; label?: string }) {
+  return (
+    <span role={label ? "img" : undefined} aria-label={label} aria-hidden={!label} className={cx("working", className)}>
+      <span dangerouslySetInnerHTML={WHITE} />
+      <span dangerouslySetInnerHTML={BLACK} />
+    </span>
   );
 }

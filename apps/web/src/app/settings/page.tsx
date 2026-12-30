@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Eye, EyeOff, Loader2, Pencil, RefreshCw, Trash2, TriangleAlert } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, Pencil, RefreshCw, Trash2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,6 +14,7 @@ import {
   type DirectProviderInfo,
   type TagDTO,
 } from "@pivot/core/types";
+import { Working } from "@/components/brand";
 import { BackupSection } from "@/components/backup-section";
 import { ConfirmButton } from "@/components/confirm-button";
 import {
@@ -43,6 +44,7 @@ import {
   useUiSettings,
 } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
+import { cn } from "@/lib/utils";
 
 function Row({
   label,
@@ -57,13 +59,13 @@ function Row({
 }) {
   return (
     <div className="grid items-start gap-1.5 border-b border-divider py-3.5 last:border-0 sm:grid-cols-[160px_1fr] sm:gap-4">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dt className="text-[14px] text-ink-muted">{label}</dt>
       <dd className="min-w-0 text-[14px]">
         {value && (
           <button
             type="button"
             onClick={() => copyText(value, "Copied")}
-            className={mono ? "font-mono text-xs break-all hover:underline" : "hover:underline"}
+            className={cn("min-h-6 text-left hover:underline", mono && "font-mono text-[13px] break-all")}
           >
             {value}
           </button>
@@ -254,7 +256,7 @@ function StorageRow() {
         )}
         <div className="flex flex-wrap gap-2 pt-1">
           <Button variant="secondary" size="sm" className="bg-surface-raised" onClick={check} disabled={!!busy}>
-            {busy === "check" && <Loader2 className="animate-spin" />} Test storage
+            {busy === "check" && <Working />} Test storage
           </Button>
           {mode === "r2" && !!local?.count && (
             <ConfirmButton
@@ -264,7 +266,7 @@ function StorageRow() {
               onConfirm={migrate}
             >
               <Button size="sm" disabled={!!busy}>
-                {busy === "migrate" && <Loader2 className="animate-spin" />} Move local files to R2
+                {busy === "migrate" && <Working />} Move local files to R2
               </Button>
             </ConfirmButton>
           )}
@@ -300,12 +302,14 @@ function LibrarySection() {
       onError: (err) => toast.error(err instanceof Error ? err.message : "Could not save the setting"),
     });
   return (
-    <section id="other-types" className="scroll-mt-28 space-y-3">
+    <section id="library" className="scroll-mt-28 space-y-3">
+      {/* the link other pages use for the "Other resource types" setting */}
+      <span id="other-types" className="scroll-mt-28" />
       <div>
-        <h2 className="text-[22px] leading-[1.2] font-medium tracking-[-0.02em]">Library</h2>
+        <h2 className="text-[18px] leading-7 font-medium tracking-[-0.01em]">Library</h2>
         <p className="text-sm text-muted-foreground">What PIVOT shows. Nothing here deletes anything.</p>
       </div>
-      <dl className="rounded-[14px] bg-surface px-5">
+      <dl className="edge-light rounded-2xl plate px-5">
         <Row label="Other resource types">
           {data && (
             <label className="flex items-start gap-2">
@@ -351,17 +355,17 @@ function CaptureSection() {
     }
   };
   return (
-    <section className="space-y-3">
+    <section id="capture" className="scroll-mt-28 space-y-3">
       <div>
-        <h2 className="text-[22px] leading-[1.2] font-medium tracking-[-0.02em]">Capture</h2>
+        <h2 className="text-[18px] leading-7 font-medium tracking-[-0.01em]">Capture</h2>
         <p className="text-sm text-muted-foreground">
           Defaults for the screenshots PIVOT takes. The Retake menu and the extension can change them for one capture.{" "}
-          <Link href="/captures" className="text-accent-text hover:underline">
+          <Link href="/captures" className="text-link">
             Open the capture queue
           </Link>
         </p>
       </div>
-      <dl className="rounded-[14px] bg-surface px-5">
+      <dl className="edge-light rounded-2xl plate px-5">
         <Row label="Colour scheme">
           {data && (
             <Select value={data.theme} onValueChange={(v) => save({ theme: v as CaptureTheme })}>
@@ -445,9 +449,9 @@ function SearchSection() {
     }
   };
   return (
-    <section className="space-y-3">
+    <section id="search" className="scroll-mt-28 space-y-3">
       <div>
-        <h2 className="text-[22px] leading-[1.2] font-medium tracking-[-0.02em]">Search</h2>
+        <h2 className="text-[18px] leading-7 font-medium tracking-[-0.01em]">Search</h2>
         <p className="text-sm text-muted-foreground">
           Free public catalogs searched directly from the External scope. Searching happens on this computer, from
           memory; nothing you type is sent anywhere. The catalogs are kept in your Cloudflare R2 bucket (under{" "}
@@ -456,7 +460,7 @@ function SearchSection() {
           as links to their own search.
         </p>
       </div>
-      <dl className="rounded-[14px] bg-surface px-5">
+      <dl className="edge-light rounded-2xl plate px-5">
         {providers?.map((p) => (
           <Row key={p.id} label={p.name}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -471,8 +475,7 @@ function SearchSection() {
                 disabled={!p.enabled || busy === p.id}
                 aria-label={`Refresh the ${p.name} catalog`}
               >
-                {busy === p.id ? <Loader2 className="animate-spin" aria-hidden /> : <RefreshCw aria-hidden />} Refresh
-                catalog
+                {busy === p.id ? <Working /> : <RefreshCw aria-hidden />} Refresh catalog
               </Button>
             </div>
             <p className="mt-1.5 text-xs text-muted-foreground">
@@ -480,7 +483,7 @@ function SearchSection() {
                 ? `${p.items} components, catalog from ${new Date(p.syncedAt).toLocaleString()}.`
                 : "Not downloaded yet; it is fetched the first time you search."}{" "}
               Licence:{" "}
-              <a href={p.licence.url} target="_blank" rel="noreferrer" className="text-accent-text hover:underline">
+              <a href={p.licence.url} target="_blank" rel="noreferrer" className="text-link">
                 {p.licence.name}
               </a>
               {p.licenceMode === "metadataAndLink" && " (titles, descriptions and links only; no code)"}.
@@ -499,19 +502,21 @@ function SearchSection() {
 }
 
 function ExtensionSection({ serverUrl }: { serverUrl?: string }) {
+  const { data: settings } = useSettings();
+  const commands = settings?.commands;
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ["api-token"], queryFn: () => api<{ token: string }>("/api/settings/token") });
   const [shown, setShown] = useState(false);
   const token = data?.token ?? "";
   return (
-    <section className="space-y-3">
+    <section id="extension" className="scroll-mt-28 space-y-3">
       <div>
-        <h2 className="text-[22px] leading-[1.2] font-medium tracking-[-0.02em]">Browser extension</h2>
+        <h2 className="text-[18px] leading-7 font-medium tracking-[-0.01em]">Browser extension</h2>
         <p className="text-sm text-muted-foreground">
           Save the current tab, images and selected text from Chrome. The extension needs this server address and token.
         </p>
       </div>
-      <dl className="rounded-[14px] bg-surface px-5">
+      <dl className="edge-light rounded-2xl plate px-5">
         <Row label="Server URL" value={serverUrl} />
         <Row label="API token">
           <div className="flex items-center gap-1">
@@ -551,11 +556,16 @@ function ExtensionSection({ serverUrl }: { serverUrl?: string }) {
         <Row label="Install" mono={false}>
           <ol className="list-decimal space-y-1 pl-4 text-xs text-muted-foreground">
             <li>
-              Run <code className="font-mono">pnpm ext:build</code> in the repo.
+              Run <code className="font-mono [overflow-wrap:anywhere]">{commands?.extension}</code>
+              {commands?.packaged ? " in a terminal." : " in the repo."}
             </li>
             <li>
               Open <code className="font-mono">chrome://extensions</code>, enable Developer mode, click “Load unpacked”
-              and pick <code className="font-mono">apps/extension/dist</code>.
+              and pick{" "}
+              <code className="font-mono [overflow-wrap:anywhere]">
+                {commands?.packaged ? `${settings?.dataDir}/extension` : "apps/extension/dist"}
+              </code>
+              .
             </li>
             <li>Open the extension’s options and paste the server URL and token.</li>
           </ol>
@@ -565,107 +575,161 @@ function ExtensionSection({ serverUrl }: { serverUrl?: string }) {
   );
 }
 
+const SECTIONS = [
+  ["storage", "Storage"],
+  ["library", "Library"],
+  ["capture", "Capture"],
+  ["search", "Search"],
+  ["extension", "Browser extension"],
+  ["backup", "Backup & restore"],
+  ["tags", "Tags & facets"],
+  ["shortcuts", "Shortcuts"],
+] as const;
+
+/** The page's sections, beside them on a wide screen and in a row above them otherwise; the one in view is marked. */
+function Contents() {
+  const [current, setCurrent] = useState<string>("storage");
+  useEffect(() => {
+    // the section in view is the last one whose top has passed under the header; at the end of the page, the last
+    const read = () => {
+      const end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      const passed = SECTIONS.filter(([id]) => (document.getElementById(id)?.getBoundingClientRect().top ?? 1e9) < 160);
+      setCurrent((end && window.scrollY > 0 ? SECTIONS.at(-1)! : (passed.at(-1) ?? SECTIONS[0]))[0]);
+    };
+    window.addEventListener("scroll", read, { passive: true });
+    return () => window.removeEventListener("scroll", read);
+  }, []);
+  return (
+    <nav
+      aria-label="Settings sections"
+      className="flex [scrollbar-width:none] gap-0.5 self-start max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 lg:sticky lg:top-[calc(var(--topbar-h)+16px)] lg:flex-col"
+    >
+      {SECTIONS.map(([id, label]) => (
+        <a
+          key={id}
+          href={`#${id}`}
+          aria-current={current === id ? "true" : undefined}
+          className="flex h-11 shrink-0 items-center rounded-md px-3 text-[14px] whitespace-nowrap text-ink-secondary transition-colors duration-(--t-fast) outline-none hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-text focus-visible:outline-solid aria-[current]:bg-selected aria-[current]:text-ink lg:h-9"
+        >
+          {label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
 export default function SettingsPage() {
   const { data: s } = useSettings();
   const { data: tags = [] } = useTags();
   const showOther = useShowOther();
   return (
-    <div className="mx-auto max-w-4xl space-y-12 px-4 pt-10 pb-16 md:px-10">
-      <section className="space-y-3">
-        <h1 className="text-[clamp(44px,6vw,72px)] leading-[0.96] font-medium tracking-[-0.045em]">Settings</h1>
-        <p className="text-sm text-muted-foreground">
-          Configure these with environment variables in <code className="font-mono text-xs">.env</code> at the repo
-          root, then restart with <code className="font-mono text-xs">npm start</code>.
-        </p>
-        <dl className="rounded-[14px] bg-surface px-5">
-          <Row label="Data folder" value={s?.dataDir} />
-          <Row label="Database">
-            {s && (
-              <div className="space-y-0.5">
-                <div>{s.dbMode === "neon" ? "Neon (cloud Postgres)" : "Local Postgres (PGlite, offline)"}</div>
-                <div className="font-mono text-xs break-all text-muted-foreground">{s.dbTarget}</div>
-              </div>
-            )}
-          </Row>
-          <StorageRow />
-          {/* reads ~/.claude/skills: part of Skills, outside design */}
-          {showOther && <Row label="Global skills" value={s?.skillsDir} />}
-          <Row label="Default export folder" value={s?.exportsDir} />
-          <Row label="Screenshots">
-            {s &&
-              (s.playwright.installed ? (
-                <span className="flex items-center gap-1.5">
-                  <Check className="size-3.5 text-success" aria-hidden /> Chromium ready
-                </span>
-              ) : (
-                <span className="flex items-center gap-1.5">
-                  <TriangleAlert className="size-3.5 text-warning" aria-hidden /> Chromium is not installed. Run{" "}
-                  <code className="font-mono text-xs">pnpm setup:browser</code>
-                </span>
-              ))}
-          </Row>
-        </dl>
-      </section>
-
-      <LibrarySection />
-      <CaptureSection />
-      <SearchSection />
-
-      <ExtensionSection serverUrl={s?.serverUrl} />
-
-      <BackupSection />
-
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-[22px] leading-[1.2] font-medium tracking-[-0.02em]">Tags & facets</h2>
-          <p className="text-sm text-muted-foreground">Renaming to an existing name merges the two.</p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {TAG_KINDS.map((kind) => {
-            const list = tags.filter((t) => t.kind === kind);
-            return (
-              <div key={kind} className="rounded-[14px] bg-surface p-2">
-                <h3 className="px-2 pt-1 pb-2 text-xs font-medium text-muted-foreground">
-                  {TAG_KIND_LABELS[kind]} <span className="font-mono">{list.length}</span>
-                </h3>
-                {list.length ? (
-                  <ul className="max-h-64 overflow-y-auto">
-                    {list.map((t) => (
-                      <TagRow key={t.id} tag={t} siblings={list} />
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="px-2 pb-2 text-xs text-muted-foreground">None yet.</p>
+    <div className="mx-auto max-w-[976px] px-4 pt-3 pb-20 md:px-5">
+      <h1 className="text-[24px] leading-8 font-medium tracking-[-0.02em]">Settings</h1>
+      <div className="mt-6 grid grid-cols-1 gap-x-14 gap-y-6 lg:grid-cols-[200px_minmax(0,1fr)]">
+        <Contents />
+        <div className="min-w-0 space-y-12">
+          <section id="storage" className="scroll-mt-28 space-y-3">
+            <h2 className="text-[18px] leading-7 font-medium tracking-[-0.01em]">Storage</h2>
+            <p className="text-sm text-muted-foreground">
+              Configure these with environment variables in{" "}
+              <code className="font-mono text-xs [overflow-wrap:anywhere]">
+                {s?.commands.packaged ? `${s.dataDir}/.env` : ".env"}
+              </code>
+              {s?.commands.packaged ? "" : " at the repo root"}, then restart with{" "}
+              <code className="font-mono text-xs [overflow-wrap:anywhere]">{s?.commands.start ?? "npm start"}</code>.
+            </p>
+            <dl className="edge-light rounded-2xl plate px-5">
+              <Row label="Data folder" value={s?.dataDir} />
+              <Row label="Database">
+                {s && (
+                  <div className="space-y-0.5">
+                    <div>{s.dbMode === "neon" ? "Neon (cloud Postgres)" : "Local Postgres (PGlite, offline)"}</div>
+                    <div className="font-mono text-xs break-all text-muted-foreground">{s.dbTarget}</div>
+                  </div>
                 )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
+              </Row>
+              <StorageRow />
+              {/* reads ~/.claude/skills: part of Skills, outside design */}
+              {showOther && <Row label="Global skills" value={s?.skillsDir} />}
+              <Row label="Default export folder" value={s?.exportsDir} />
+              <Row label="Screenshots">
+                {s &&
+                  (s.playwright.installed ? (
+                    <span className="flex items-center gap-1.5">
+                      <Check className="size-3.5 text-success" aria-hidden /> Chromium ready
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-1.5">
+                      <TriangleAlert className="size-3.5 text-warning" aria-hidden /> Chromium is not installed.{" "}
+                      {s.commands.packaged ? "Restart PIVOT with" : "Run"}{" "}
+                      <code className="font-mono text-xs">{s.commands.browser}</code>
+                    </span>
+                  ))}
+              </Row>
+            </dl>
+          </section>
 
-      <section className="space-y-2 text-sm text-muted-foreground">
-        <h2 className="text-[22px] leading-[1.2] font-medium tracking-[-0.02em] text-ink">Shortcuts</h2>
-        <ul className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
-          <li>
-            <kbd className="font-mono">⌘K</kbd> search & commands
-          </li>
-          <li>
-            <kbd className="font-mono">/</kbd> focus library search
-          </li>
-          <li>
-            <kbd className="font-mono">⌘V</kbd> paste URL or image anywhere
-          </li>
-          <li>
-            <kbd className="font-mono">⌘S</kbd> save now
-          </li>
-          <li>
-            <kbd className="font-mono">⇧ click</kbd> select a range
-          </li>
-          <li>
-            <kbd className="font-mono">⌘A</kbd> select all · <kbd className="font-mono">esc</kbd> clear
-          </li>
-        </ul>
-      </section>
+          <LibrarySection />
+          <CaptureSection />
+          <SearchSection />
+
+          <ExtensionSection serverUrl={s?.serverUrl} />
+
+          <BackupSection />
+
+          <section id="tags" className="scroll-mt-28 space-y-3">
+            <div>
+              <h2 className="text-[18px] leading-7 font-medium tracking-[-0.01em]">Tags & facets</h2>
+              <p className="text-sm text-muted-foreground">Renaming to an existing name merges the two.</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {TAG_KINDS.map((kind) => {
+                const list = tags.filter((t) => t.kind === kind);
+                return (
+                  <div key={kind} className="edge-light rounded-2xl plate p-2">
+                    <h3 className="px-2 pt-1 pb-2 text-xs font-medium text-muted-foreground">
+                      {TAG_KIND_LABELS[kind]} <span className="font-mono">{list.length}</span>
+                    </h3>
+                    {list.length ? (
+                      <ul className="max-h-64 overflow-y-auto">
+                        {list.map((t) => (
+                          <TagRow key={t.id} tag={t} siblings={list} />
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="px-2 pb-2 text-xs text-muted-foreground">None yet.</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section id="shortcuts" className="scroll-mt-28 space-y-2 text-sm text-muted-foreground">
+            <h2 className="text-[18px] leading-7 font-medium tracking-[-0.01em] text-ink">Shortcuts</h2>
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
+              <li>
+                <kbd className="font-mono">⌘K</kbd> search & commands
+              </li>
+              <li>
+                <kbd className="font-mono">/</kbd> focus library search
+              </li>
+              <li>
+                <kbd className="font-mono">⌘V</kbd> paste URL or image anywhere
+              </li>
+              <li>
+                <kbd className="font-mono">⌘S</kbd> save now
+              </li>
+              <li>
+                <kbd className="font-mono">⇧ click</kbd> select a range
+              </li>
+              <li>
+                <kbd className="font-mono">⌘A</kbd> select all · <kbd className="font-mono">esc</kbd> clear
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
     </div>
   );
 }

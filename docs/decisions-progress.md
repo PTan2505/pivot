@@ -2,6 +2,84 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## The app in Titanium (2026-12-29)
+
+- Status: Built on `feat/titanium-app`. npm 0.15.0, no plugin release.
+- **Asked for by the owner:** the new logo and palette from their Titanium kit, and the app redesigned to fit. Black and silver only; the app first, the landing page later.
+- **Chosen over seven rounds** (design session `1b793901`): five layouts, then two drawn from how 21st.dev lays out its own pages. The owner approved "Two modes" in PIVOT, with three equal cards per row and their names.
+- **Built:** tokens for dark and light, the new mark and icons, a header with Library and Sessions, the Tags panel in place of the filter column, picture cards without a tile, the item page with its picture at three quarters, a session's versions side by side, settings with a contents list, and the extension in the same colours. The glass, the folder shelf, the filter column and the breadcrumbs are gone.
+- **After the owner tried it:** the header is one step lighter than the page with a soft shadow, and changing between light and dark spreads from the switch and closes back into it.
+- **Metal** (2026-12-30, asked for by the owner): buttons, chips, panels, the header, the page and the picture frames have a metal finish, and a light follows the cursor over them. The light/dark switch is a key after "Dark Mode Toggle" by Voicu Apostol: up with light leaking from under it, or sunk with its moon lit. The first reflection split a button in two; it now runs round the face as in the reference. Checked in both modes: 60 frames a second while the mouse moves, nothing runs at rest, 4.5:1 with the light at its brightest, still for touch and reduced motion. The owner then compared six button finishes on the running app and picked **Backlit**: a plainer face with light leaking from behind it. Out of six headers they picked **Islands**: the wordmark with the modes, search, and the actions float as three parts, with no bar behind them. Checked at nine widths from 320 to 1920px. Last, the Library's pictures were too large to scan, so the card from before Titanium is back as a metal tile, and a wide window gets more columns instead of larger pictures (eight whole cards at 1440 × 900). They compared it with five other cards and kept it. The light under the cursor went from 560 to 240px in radius. The loading icon is now the mark everywhere: its blades open, go once round and lock while a page is captured, and in small places light goes round them; it replaces the plain spinning arc in the app and the extension.
+- **Server:** `GET /api/counts` has `sessions`; the session list has `latest` and `waiting`; a listed resource has `collectionIds`. No route, field or address was removed. No migration.
+- **Checked** in the running app at 1440, 834 and 390, dark and light: before and after compared page by page, 25 interactions, contrast, headings and sideways scroll at 320. An independent review found eight things; six are fixed.
+- **Left as they were:** the library still opens on Recently edited (the mockup said Newest first), and Desktop in full screen is still the window's own width, so on a phone it shows the phone layout.
+- SPEC #19, #31, #33, #51, §7, §7a, §8, §9 and §15 updated; DESIGN.md rewritten. The landing page still wears Slate & Mint.
+
+## A saved design's cover follows its new code (2026-12-30)
+
+- Status: Built on `fix/design-cover-after-replace`. npm: publishes 0.14.2 (fixes the cover). Plugin 0.24.2.
+- **Why:** `save_my_design` with `replaceCode` and new screenshots kept the first screenshot ever saved as the cover, and `which: "shots"` returned pictures of code that was gone.
+- **Built:** replacing the code marks the screenshots it had (`earlierShots`), and the next desktop screenshot takes the cover when the cover was PIVOT's own choice (`autoCover`, or its screenshot of a preview build). A cover the owner picked stays. SPEC §22, "Screenshots of replaced code".
+- **Earlier screenshots are kept, not deleted:** under **Earlier** on the design's page and in the zip's `earlier/` folder. Share, Export, `get_my_design` and `which: "shots"` leave them out while there are newer ones, and the MCP tools say so. They no longer count towards the 12 a design holds, which would have refused new ones after a few replacements.
+- **No migration:** both are optional fields inside `meta.myDesign`. A design replaced before this fix keeps its old cover until its code is replaced again.
+- **Not covered:** videos of replaced code are still shown with the current ones, and code replaced without new screenshots keeps the old cover even after its preview is built again.
+
+## No line down one side, whatever its colour (2026-12-29)
+
+- Status: Built on `fix/side-line-any-colour`. Plugin 0.24.1, no npm release.
+- **Why:** the owner had asked for no lines down the left of selected items, and found a white 2px one on the selected collection in a mockup. `core.md` and `side-stripe` only spoke of coloured stripes, so a white one passed.
+- **Built:** `side-stripe` compares a selected item with the ones beside it that aren't: a line only the selected one has is an error in any colour, drawn as a border, a shadow, a `::before`, an element of its own or a mark that slides. On cards, rows, menu items and alerts a neutral line counts from 2px when it stands out from its ground. Dividers, cell borders, quotes, timelines, carets and resize handles pass.
+- **A second hole:** in an interactive version, a press that changed only a shadow or a `::before` looked like no change, so that state was never measured and the button was reported as dead. The walk now reads how chosen items are marked. Because of that, a walk saved by an earlier version is done once more on pages with a chosen item.
+- `core.md`, `app.md` and the reviewer say any colour. The console skill reads those two and needed no change.
+- **Tried on 683 pages of 243 older mockups:** every earlier finding is kept; new are one neutral line on a selected settings item, one grey bar on a row, and two coloured ones whose colour format the old rule couldn't read. No false alarm was found among them.
+- SPEC #52 updated. No migration.
+
+## A dashboard is understood at first sight (2026-12-29)
+
+- Status: Built on `feat/dashboards-at-a-glance`. Plugin 0.24.0, no npm release.
+- **The owner's words** on four trial consoles: the dashboards hold far too much text; people should understand them at a skim, and detail belongs on a page of its own.
+- **Measured:** those four opened on 211 to 269 words. The owner's earlier dashboard that nobody complained about has 79. Most older trial consoles open on 160 to 400, so this was the skill's fault, not one agent's.
+- **Built:** the rule in `craft/app.md`, the map in `pivot:console` (a console opens on an overview; the pages people work in stand behind it), a five-second test for the reviewer, as someone who started today, and `wordy-dashboard` in the check.
+- **Tried by hand** on one of the four, in three steps, each judged by the owner. 28 words, the old picture drawn larger: ugly. Three versions of 41 to 47 words with rings, hatched units and a curve: few words, but too hard to understand. So a word limit alone was the wrong rule. The fourth has 138: a plain title to each block, numbers with their units, bars with the numbers on, and the two decisions by name.
+- **The rule after that:** understood at first sight by someone new, familiar pictures, no meaning in colour alone, about 100 words.
+- **One look for everything** (the owner, on those versions): all four stood on the same frame, a grid of rounded cards. Compared with eight screens side by side, seven were that grid, two of them made by agents with the skill. The likely causes: the versions differed in colour and picture, never in frame; the house styles had been turned into parts only; and "one question to a block" reads as one card each. Now each version of a look round stands on another frame, at most one of them a card grid, and the reviewer looks for it. Three more versions of the same content were drawn by hand to show it: one open sheet, a ruled page, one reading column.
+- **Off course, and rewritten** (the owner, on a trial with a fresh agent: a made-up service company's CRM, three versions with yellow cards, a green shell and a blue picture that filled the page): far too colourful; a console doesn't need it. Traced to the rules written after the first blind test, where one remark on one pair became "colour is present", "a whole strong field", "another colour in each version" and pictures drawn from the trade, while the styles the owner had approved were turned into parts only.
+- **Now:** `craft/look.md` and `craft/house.md` are rewritten. The look is settled and calm: neutral grounds, a black primary action, one mark in the accent, small state badges. The versions of a look round differ in layout, on four frames (set-in sheet, open sheet, ruled page, dark sidebar). Big figures and Warm are only for users who ask. `craft/app.md` asks for the most familiar form and forbids invented pictures.
+- **Tried again** on the same request with another fresh agent: 0.4 to 0.7% of the screen in colour (22 to 60% before), three layouts, about 14 minutes. The owner: this is their taste, and they picked the open sheet that leads with what to do. What still bothered them was the typeface: the agent had swapped Geist for a face "drawn for" the language. The type is now part of the look in every language.
+- **The whole console** followed from the picked layout, with the look's own typeface: eight areas and a second role, 0 to 0.7% in colour, no open error, 35 minutes. Used by hand: a call, a quote, a customer and a visit each show up on the other pages, and the call-back dates are right. Still weak: two pages leave much of the window empty, and a choice made in advance in one form is easy to save by mistake.
+- **Measured by the check** (`colourful`): over 5% of an app screen painted in a colour is a warning, over 10% an error. On 17 screens the owner has judged: none of the neutral ones is flagged, every rejected one is, and so are the two in the Warm style. `only-rows`, which asked for something drawn, is gone.
+- SPEC #52 updated. No migration.
+
+## The check looks at a tablet held sideways, and a late fix costs less (2026-12-29)
+
+- Status: Built on `fix/check-tablet-and-rounds`. Plugin 0.23.1, no npm release.
+- **Trial of 0.23.0** on a made-up print shop (empty library, the trade only, one round of four notes): the feedback round took 13.7 minutes, against 49 for the trial before it; the whole trial 68 minutes in three rounds. One run each, on different briefs.
+- **What it showed:** the board's title broke onto three lines at 1024px, which the check never opened; the agent walked everything three times in the round, once before the reviewer's findings were in; and a button that empties the form was reported as an error.
+- **Built:** 1024 × 768 as a sixth width; `title-squeezed` and `name-breaks`; `--interactive` presses only what a change of the stylesheet reaches; `feedback.md` puts the walk after the reviewer; "clear the form" is recognised by its name in more languages and by what it empties.
+- **Measured** on that console: a late fix in the stylesheet 24 s instead of 66. The new width also found a real fault that both the agent and the trial's judge had missed (a page that scrolls sideways at 1024). Tried on 54 older mockups.
+- SPEC #52 updated. No migration.
+
+## Feedback rounds check only what changed (2026-12-29)
+
+- Status: Built on `feat/faster-rounds`. Plugin 0.23.0, no npm release.
+- **Asked for by the owner** after a trial console took its agent about two and a half hours, 49 minutes of them for one round with four notes.
+- **Where the time went,** from the trial's transcript: about 40 minutes writing, 54 waiting for scripts. In the last round the whole walk ran four times, because any edit made the report worthless; the walk also went through the whole product again from every page; and the agent wrote 14 browser scripts of its own.
+- **Built:** `--page` and `--since`, walks kept per page, shared navigation pressed once, widths side by side, one picture per width, and `mockup-try.mjs` for the task scripts. `feedback.md` says what a round's check is, that the reviewer sees the changed pages only, and that nothing unasked is added.
+- **Measured** on that console (8 pages): quick check 14.6 s → 6 s; a change on one page 29 s instead of about 3 minutes; the whole walk leaves 23 controls untried instead of 581 in the same 3 minutes; five task scripts 3 s. The same rules were found.
+- Two finish rules from the same trial, in `craft/app.md`: the last button of a form stays in sight, and a toast never covers a control.
+- **Not proven yet:** how long a whole round takes now. No agent has worked with these rules.
+- SPEC #52 updated. No migration.
+
+## A new user's first hour, from npm and the marketplace (2026-12-27)
+
+- Status: Built on `fix/new-user-instructions`.
+- **Why:** the skills are for the community, so they have to work on a machine that isn't the author's. Everything before this was tried where a checkout, a library and other skills already existed.
+- **Tried:** `pivot-studio` 0.12.3 and plugin 0.16.0, installed as the README says, in an empty home folder with an empty library: `start`, `doctor`, `passphrase`, `extension`, saving a page, the agent's search and pictures, a brief, the mockup check's refusals, a round, the watcher, feedback from the page.
+- **Fault:** the app told people who run `npx pivot-studio` to use a checkout's commands. The worst was in the approval dialog, `pnpm owner:passphrase`: without it nobody can approve in PIVOT. Settings, the skill dialog, capture errors and the extension had others.
+- **Fix:** `packages/core/src/install-commands.ts` gives the commands of the install PIVOT runs from, with `--data-dir` when the folder isn't the default. The plugin's and marketplace's descriptions name every skill.
+- Not covered: a whole design session run by Claude in that empty home, and Linux or Windows by hand (GitHub runs the tests on Linux).
+- `pivot-studio` 0.14.1, plugin 0.22.1 (brought up to date with `dev` on 2026-12-29). SPEC §20 updated. No migration.
+
 ## A saved design is a project that runs, and shared parts are stored once (2026-12-29)
 
 - Status: Built on `feat/standalone-designs`. pivot-studio 0.14.0, plugin 0.22.0.

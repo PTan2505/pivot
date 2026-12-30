@@ -1,26 +1,15 @@
 "use client";
 
-import Link from "next/link";
-import {
-  AppWindow,
-  Check,
-  Ellipsis,
-  ExternalLink,
-  Info,
-  Loader2,
-  Maximize2,
-  MessageSquarePlus,
-  SlidersHorizontal,
-  RotateCcw,
-  X,
-} from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Check, X } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { PreviewState } from "@pivot/core/preview-launcher";
 import type { DesignMockupDTO, DesignRoundDTO, DesignSessionDetailDTO } from "@pivot/core/types";
+import { Working } from "@/components/brand";
 import { DesignSystemBox, DesignSystemDialog } from "@/components/mockup-feedback";
-import { Pill, WIDTH_LABEL, WIDTHS, type Width } from "@/components/preview-widths";
+import { MockupFrame } from "@/components/mockup-frame";
+import { WIDTHS, type Width } from "@/components/preview-widths";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -30,17 +19,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/lib/api";
+import { api, keys } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 /** The direction an approval of this version records (the same words as the app's owner approvals). */
 export const directionOf = (m: DesignMockupDTO) => `Version ${m.n}: ${m.title} (round ${m.round})`;
@@ -72,60 +55,6 @@ function screenViewport() {
   const { width, height, availTop } = window.screen as Screen & { availTop?: number };
   if (width < 1024) return { w: WIDTHS.desktop, h: 900 };
   return { w: width, h: height - barHeight(availTop, 50) - barHeight(window.outerHeight - window.innerHeight, 200) };
-}
-
-/**
- * A mockup in the page's column, scaled down to fit it (never up) and scrolling inside. Desktop is a small copy of the
- * owner's screen: the page is laid out at the full-screen viewport, so its breakpoints, `vh` sizes, padding and
- * elements are what the browser would draw there, then everything shrinks by one factor. Tablet and Phone keep their
- * device width, about 80% of the window tall. It is served sandboxed: no scripts, no other hosts, no access to the app.
- */
-function Frame({ mockup, width, run }: { mockup: DesignMockupDTO; width: Width; run: number }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ avail: 0, screen: { w: 0, h: 0 } });
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const read = () => setSize({ avail: el.clientWidth, screen: screenViewport() });
-    read();
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    // the window moved to another screen, or its browser bars changed
-    window.addEventListener("resize", read);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", read);
-    };
-  }, []);
-  const { avail, screen } = size;
-  const desktop = width === "desktop";
-  const device = desktop ? screen.w : WIDTHS[width];
-  const scale = avail && device ? Math.min(1, avail / device) : 1;
-  return (
-    <div
-      ref={box}
-      className="h-[80vh] overflow-hidden rounded-[14px] bg-surface"
-      style={desktop && avail ? { height: screen.h * scale } : undefined}
-    >
-      {avail > 0 && (
-        <iframe
-          // a new key loads a fresh document: Replay restarts its motion with nothing left from the last run
-          key={`${mockup.id}:${run}`}
-          src={`/api/design/mockups/${mockup.id}`}
-          title={`Version ${mockup.n}: ${mockup.title}`}
-          sandbox=""
-          referrerPolicy="no-referrer"
-          className="mx-auto block origin-top-left border-0 bg-white"
-          style={{
-            width: device,
-            height: desktop ? screen.h : `calc(80vh / ${scale})`,
-            transform: `scale(${scale})`,
-            marginLeft: scale < 1 ? 0 : undefined,
-          }}
-        />
-      )}
-    </div>
-  );
 }
 
 /**
@@ -169,7 +98,7 @@ export function ApproveDialog({
   const prepared = useQuery({
     queryKey: ["approval-challenge", mockup.id, mockup.digest, attempt],
     queryFn: () =>
-      api<{ ready: boolean; challenge?: string }>(
+      api<{ ready: boolean; challenge?: string; setup?: string }>(
         `/api/design/mockups/${mockup.id}/approval-challenge?session=${sessionId}&digest=${mockup.digest}`,
       ),
     enabled: open,
@@ -190,6 +119,7 @@ export function ApproveDialog({
       });
       qc.setQueryData(["design-session", sessionId], s);
       await qc.invalidateQueries({ queryKey: ["design-sessions"] });
+      void qc.invalidateQueries({ queryKey: keys.counts });
       await api(`/api/design/sessions/${sessionId}/preview`, { method: "DELETE" }).catch(() => {});
       onOpenChange(false);
       setNote("");
@@ -224,7 +154,7 @@ export function ApproveDialog({
           e.preventDefault();
           (
             document.querySelector<HTMLElement>("[data-approve-trigger]") ??
-            document.querySelector<HTMLElement>("[role=tab][aria-selected=true]")
+            document.querySelector<HTMLElement>("[role=tab][aria-selected=true], [data-version][aria-pressed=true]")
           )?.focus();
         }}
       >
@@ -238,13 +168,13 @@ export function ApproveDialog({
           </DialogDescription>
         </DialogHeader>
         {round?.designSystemChange && (
-          <p className="rounded-xl bg-surface-raised px-3 py-2.5 text-[13px] text-ink-secondary">
+          <p className="rounded-lg bg-surface-raised px-3 py-2.5 text-[13px] text-ink-secondary">
             Approving also writes this round&rsquo;s DESIGN.md change into {project || "the project"}:{" "}
             <span className="text-ink">{round.designSystemChange.summary}</span>.{" "}
             <button
               type="button"
               onClick={() => setViewChange(true)}
-              className="font-medium text-accent-text outline-none hover:underline focus-visible:outline-2 focus-visible:outline-accent-text focus-visible:outline-solid"
+              className="rounded-sm text-link outline-none focus-visible:outline-2 focus-visible:outline-accent-text focus-visible:outline-solid"
             >
               View change
             </button>
@@ -278,9 +208,9 @@ export function ApproveDialog({
           </p>
         ) : challenge === false ? (
           <p role="alert" className="text-[13px] text-ink-muted">
-            Approving needs your owner passphrase, so that only you can approve, never an agent. Set it once in a
-            terminal in the PIVOT folder: <span className="font-mono text-ink">pnpm owner:passphrase</span>, then open
-            this dialog again.
+            Approving needs your owner passphrase, so that only you can approve, never an agent. Set it once in your own
+            terminal: <span className="font-mono [overflow-wrap:anywhere] text-ink">{prepared.data?.setup}</span>, then
+            open this dialog again.
           </p>
         ) : (
           <div className="space-y-1.5">
@@ -300,7 +230,7 @@ export function ApproveDialog({
             Cancel
           </Button>
           <Button disabled={saving || !challenge || !passphrase} onClick={approve}>
-            {saving ? <Loader2 className="animate-spin" /> : <Check />} Approve
+            {saving ? <Working /> : <Check />} Approve
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -310,7 +240,7 @@ export function ApproveDialog({
 
 /**
  * Which round and version are shown, the approval state, the interactive preview window and its pending pick, and the
- * version keys (1–9, ←/→): shared by the session page's Mockups section and the full-screen view.
+ * version keys (1–9, ←/→): shared by the session page and the full-screen view.
  */
 export function useMockupNav(s: DesignSessionDetailDTO, asked: { round?: number; n?: number } = {}) {
   const rounds = [...new Set(s.mockups.map((m) => m.round))].sort((a, b) => a - b);
@@ -388,7 +318,7 @@ export function useMockupNav(s: DesignSessionDetailDTO, asked: { round?: number;
       // other controls keep their own keys: fields, dialogs, menus, the round and width radios, history rows, links
       if (
         t?.closest(
-          "input, textarea, select, [contenteditable], [role=dialog], [role=menu], [role=radiogroup], summary, a, button:not([role=tab])",
+          "input, textarea, select, [contenteditable], [role=dialog], [role=menu], [role=radiogroup], summary, a, button:not([role=tab], [data-version])",
         )
       )
         return;
@@ -400,8 +330,8 @@ export function useMockupNav(s: DesignSessionDetailDTO, asked: { round?: number;
       if (next === null) return;
       e.preventDefault();
       setN(next);
-      // focus follows the selection when it was on a version tab (roving tabindex)
-      if (t?.getAttribute("role") === "tab")
+      // focus follows the selection when it was on a version's name (a tab in the full-screen drawer)
+      if (t?.matches("[role=tab], [data-version]"))
         requestAnimationFrame(() => document.getElementById(`version-tab-${next}`)?.focus());
     };
     window.addEventListener("keydown", onKey);
@@ -439,180 +369,163 @@ export function useMockupNav(s: DesignSessionDetailDTO, asked: { round?: number;
   };
 }
 
+/** The size of the page a version is drawn at: the owner's own screen for Desktop, the device for the others. */
+function usePageSize(width: Width) {
+  const [screen, setScreen] = useState({ w: WIDTHS.desktop as number, h: 900 });
+  useEffect(() => {
+    const read = () => setScreen(screenViewport());
+    read();
+    // the window moved to another screen, or its browser bars changed
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, []);
+  if (width === "desktop") return screen;
+  return width === "tablet" ? { w: WIDTHS.tablet, h: 1112 } : { w: WIDTHS.phone, h: 844 };
+}
+
 /**
- * The session's mockup rounds: version tabs (1–9, ←/→), a width switch, Full screen as the one visible tool (Replay, Open
- * alone, the interactive preview and the motion note sit under "More mockup actions"), the sandboxed mockup, and while
- * the session is exploring, the way into comments. The status bar above holds "Approve this version" (same `nav`). The
- * latest round shows first; `?round=` picks another.
+ * The versions of a round side by side (design session 1b793901, "Two modes", approved 2026-12-29): each with its
+ * number and title above it, the one picked larger and ringed. Pressing another picks it; the picked one scrolls.
+ * From four versions on, the picked one takes two columns and two rows of a three-column grid. A phone stacks them.
  */
-export function DesignMockups({
+export function VersionBoards({
+  nav,
+  width,
+  run,
+}: {
+  nav: ReturnType<typeof useMockupNav>;
+  width: Width;
+  /** A new number loads the picked version again (Replay). */
+  run: number;
+}) {
+  const { versions, current, setN, isApproved, mixed } = nav;
+  const page = usePageSize(width);
+  // M5: the frames travel to a new width; not on arrival, when the owner's real screen size replaces the first guess
+  const [shown, setShown] = useState(width);
+  const [travels, setTravels] = useState(false);
+  if (width !== shown) {
+    setShown(width);
+    setTravels(true);
+  }
+  if (!current) return null;
+  const many = versions.length > 3;
+  return (
+    <div
+      role="group"
+      aria-label={`Versions of round ${current.round}`}
+      data-width={width}
+      className={cn(
+        "flex flex-col gap-x-5 gap-y-8",
+        many ? "sm:grid sm:grid-flow-dense sm:grid-cols-3" : "sm:flex-row sm:items-start",
+      )}
+    >
+      {versions.map((m) => {
+        const on = m.id === current.id;
+        return (
+          <section
+            key={m.id}
+            aria-labelledby={`version-tab-${m.n}`}
+            style={many || width === "phone" ? undefined : { flexGrow: on ? 2.2 : 1 }}
+            className={cn(
+              "min-w-0 basis-0 transition-[flex-grow] duration-(--t-travel) ease-(--ease-move) motion-reduce:transition-none",
+              width === "phone" && "sm:grow",
+              many && on && "sm:col-span-2 sm:row-span-2",
+            )}
+          >
+            <div className="mb-2 flex min-h-8 items-center gap-2">
+              <button
+                type="button"
+                id={`version-tab-${m.n}`}
+                data-version={m.n}
+                aria-pressed={on}
+                aria-keyshortcuts={m.n <= 9 ? String(m.n) : undefined}
+                onClick={() => setN(m.n)}
+                className="-ml-2 h-8 min-w-0 truncate rounded-md px-2 text-left text-[14px] text-ink-secondary transition-colors duration-(--t-fast) outline-none hover:bg-surface-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-text focus-visible:outline-solid aria-pressed:font-medium aria-pressed:text-ink [@media(pointer:coarse)]:h-11"
+              >
+                {m.n}. {m.title}
+              </button>
+              {mixed && m.interactive && (
+                <span className="shrink-0 rounded-full bg-surface-raised px-2 text-[12px] leading-5 text-ink-secondary">
+                  Interactive
+                </span>
+              )}
+              {isApproved(m) && (
+                <span className="flex shrink-0 items-center gap-1 text-[13px] text-ink-secondary">
+                  <Check className="size-3.5 text-success" aria-hidden /> Approved
+                </span>
+              )}
+            </div>
+            <div
+              id={on ? "mockup-panel" : undefined}
+              style={{ maxWidth: width === "desktop" ? "100%" : page.w }}
+              className={cn(
+                "pic-edge relative rounded-2xl ease-(--ease-move) motion-reduce:transition-none",
+                travels
+                  ? "transition-[max-width,box-shadow,filter] duration-(--t-travel)"
+                  : "transition-[box-shadow,filter] duration-(--t-base)",
+                on ? "shadow-[0_0_0_3px_var(--canvas),0_0_0_5px_var(--ink)]" : "cursor-pointer hover:brightness-108",
+              )}
+              // the name above is the button; pressing the picture picks it too
+              onClick={on ? undefined : () => setN(m.n)}
+            >
+              <div
+                style={{ aspectRatio: `${page.w} / ${page.h}` }}
+                className={cn(
+                  "max-h-[80vh] w-full",
+                  travels &&
+                    "transition-[aspect-ratio] duration-(--t-travel) ease-(--ease-move) motion-reduce:transition-none",
+                )}
+              >
+                <MockupFrame
+                  id={m.id}
+                  title={`Version ${m.n}: ${m.title}`}
+                  width={page.w}
+                  run={on ? run : 0}
+                  still={!on}
+                  className="size-full"
+                />
+              </div>
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** What sits between the header and the versions: a DESIGN.md change to read, a broken approval, a choice to confirm. */
+export function RoundNotices({
   session: s,
   nav,
 }: {
   session: DesignSessionDetailDTO;
   nav: ReturnType<typeof useMockupNav>;
 }) {
-  const {
-    rounds,
-    latest,
-    round,
-    setRound,
-    setN,
-    versions,
-    current,
-    isApproved,
-    canApprove,
-    approving,
-    setApproving,
-    preview,
-    pick,
-    opening,
-    openPreview,
-    dismissPick,
-    interactiveCount,
-    mixed,
-    brokenBinding,
-  } = nav;
-  const [aboutMotion, setAboutMotion] = useState(false);
-  const [width, setWidth] = useState<Width>("desktop");
-  const [run, setRun] = useState(0);
-  const reduce = useReducedMotion();
-
-  if (!current) return null;
-  const fullScreen = `/design/${s.id}/mockups?round=${round}&v=${current.n}`;
-
+  const { round, setRound, setN, canApprove, brokenBinding, pick, setApproving, dismissPick } = nav;
   return (
-    <section aria-labelledby="mockups-title" className="space-y-3">
-      <h2 id="mockups-title" className="sr-only">
-        Mockups
-      </h2>
-
-      {rounds.length > 1 && (
-        <div role="radiogroup" aria-label="Round" className="flex flex-wrap gap-1.5">
-          {rounds.map((r) => (
-            <Pill
-              key={r}
-              role="radio"
-              aria-checked={r === round}
-              active={r === round}
-              onClick={() => {
-                setRound(r);
-                setN(1);
-              }}
-            >
-              Round {r}
-              {r === latest && <span className="opacity-70">latest</span>}
-            </Pill>
-          ))}
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div role="tablist" aria-label="Versions" className="-my-1 flex min-w-0 gap-1.5 overflow-x-auto py-1">
-          {versions.map((m) => {
-            const approved = isApproved(m);
-            return (
-              <Pill
-                key={m.id}
-                role="tab"
-                id={`version-tab-${m.n}`}
-                aria-selected={m.id === current.id}
-                aria-controls="mockup-panel"
-                aria-keyshortcuts={m.n <= 9 ? String(m.n) : undefined}
-                tabIndex={m.id === current.id ? 0 : -1}
-                active={m.id === current.id}
-                onClick={() => setN(m.n)}
-              >
-                <span className="font-mono tabular-nums opacity-70">{m.n}</span>
-                {m.title}
-                {mixed && m.interactive && (
-                  <span className="rounded-full bg-surface-raised px-1.5 text-[12px] text-ink-secondary">
-                    Interactive
-                  </span>
-                )}
-                {approved && (
-                  <span className="flex items-center gap-1 rounded-full bg-success px-1.5 text-[12px] text-on-inverse">
-                    <Check className="size-3" aria-hidden /> Approved
-                  </span>
-                )}
-              </Pill>
-            );
-          })}
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-1 sm:gap-1.5">
-          <div role="radiogroup" aria-label="Width" className="flex gap-1 sm:gap-1.5">
-            {(Object.keys(WIDTHS) as Width[]).map((w) => (
-              <Pill
-                key={w}
-                role="radio"
-                aria-checked={w === width}
-                active={w === width}
-                onClick={() => setWidth(w)}
-                className="max-sm:px-2.5"
-              >
-                {WIDTH_LABEL[w]}
-              </Pill>
-            ))}
-          </div>
-          <Button size="sm" variant="secondary" asChild className="[@media(pointer:coarse)]:h-11">
-            <Link href={fullScreen}>
-              <Maximize2 /> Full screen
-            </Link>
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label="More mockup actions"
-                className="[@media(pointer:coarse)]:size-11"
-              >
-                {opening ? <Loader2 className="animate-spin" /> : <Ellipsis />}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={6} className="w-60">
-              <DropdownMenuItem onSelect={() => setRun((r) => r + 1)}>
-                <RotateCcw /> Replay
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <a href={`/api/design/mockups/${current.id}`} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink /> Open alone
-                  <span className="sr-only">(opens in a new tab)</span>
-                </a>
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled={opening} onSelect={() => void openPreview()}>
-                <AppWindow />
-                {preview.data?.open && preview.data.round === round ? "Preview open" : "Open interactive preview"}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setAboutMotion((o) => !o)}>
-                <Info /> {aboutMotion ? "Hide the motion note" : "About motion"}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-
+    <div className="space-y-3 empty:hidden">
       {canApprove && (
         <DesignSystemBox round={s.rounds?.find((r) => r.round === round)} id="design-system-change-page" />
       )}
       {brokenBinding && (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="text-[14px] text-danger">
           The approved version{" "}
           {brokenBinding.status === "missing" ? "is no longer stored" : "changed since it was approved"}: it can’t be
           built until a version is approved again.
         </p>
       )}
-
       {pick && (
-        <div role="status" className="flex flex-wrap items-center gap-2 rounded-[14px] bg-surface px-4 py-3 text-sm">
+        <div
+          role="status"
+          className="edge-light flex flex-wrap items-center gap-2 rounded-2xl plate py-2 pr-2 pl-4 text-sm"
+        >
           <span className="text-ink">
             You chose version {pick.n}, “{pick.title}”, in the preview.
           </span>
           <span className="ml-auto flex gap-1.5">
             <Button
-              size="sm"
-              className="rounded-full bg-inverse text-on-inverse hover:bg-inverse/90"
+              variant="secondary"
+              className="[@media(pointer:coarse)]:h-11"
               onClick={() => {
                 setRound(pick.round);
                 setN(pick.n);
@@ -621,66 +534,41 @@ export function DesignMockups({
             >
               <Check /> Approve it…
             </Button>
-            <Button size="sm" variant="ghost" onClick={dismissPick} aria-label="Dismiss the choice">
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={dismissPick}
+              aria-label="Dismiss the choice"
+              className="[@media(pointer:coarse)]:size-11"
+            >
               <X />
             </Button>
           </span>
         </div>
       )}
-      <p
-        id="about-motion"
-        hidden={!aboutMotion}
-        className="max-w-xl rounded-xl bg-surface px-3.5 py-2.5 text-[13px] text-ink-muted"
-      >
-        {interactiveCount === versions.length
-          ? `${versions.length === 1 ? "This version is" : "All versions are"} interactive: ${versions.length === 1 ? "its" : "their"} motion runs in the interactive preview. `
-          : current.interactive
-            ? "Interactive version: its motion runs in the interactive preview. "
-            : ""}
-        Motion follows your browser
-        {reduce !== null && (
-          <>
-            , which has reduced motion <b className="font-medium text-ink">{reduce ? "on" : "off"}</b>
-          </>
-        )}
-        . To preview the other setting, switch Reduce motion in your system settings, or use Motion: reduced in the
-        interactive preview, then press Replay.
-      </p>
-      <div id="mockup-panel" role="tabpanel" aria-label={`Version ${current.n}: ${current.title}`}>
-        <Frame mockup={current} width={width} run={run} />
-      </div>
-      {(canApprove || (current.tweaks?.length ?? 0) > 0) && (
-        <div className="-ml-3 flex flex-wrap items-center gap-x-1">
-          {canApprove && (
-            <Button size="sm" variant="ghost" asChild className="[@media(pointer:coarse)]:h-11">
-              <Link href={fullScreen}>
-                <MessageSquarePlus /> Comment in full screen
-              </Link>
-            </Button>
-          )}
-          {/* this frame is fully sandboxed: its values can only be adjusted in the full-screen view */}
-          {(current.tweaks?.length ?? 0) > 0 && (
-            <Button size="sm" variant="ghost" asChild className="[@media(pointer:coarse)]:h-11">
-              <Link href={fullScreen}>
-                <SlidersHorizontal /> Tweak in full screen
-                <span className="font-normal text-ink-muted">
-                  · {current.tweaks.length} value{current.tweaks.length === 1 ? "" : "s"}
-                </span>
-              </Link>
-            </Button>
-          )}
-        </div>
-      )}
+    </div>
+  );
+}
 
-      <ApproveDialog
-        mockup={current}
-        sessionId={s.id}
-        open={approving}
-        onOpenChange={setApproving}
-        initialNote={pick && pick.mockupId === current.id ? pick.note : ""}
-        round={s.rounds?.find((r) => r.round === round)}
-        project={s.targetProject}
-      />
-    </section>
+/** What a mockup's motion does here and where to see it run ("About motion" in the session's menu). */
+export function MotionNote({ nav }: { nav: ReturnType<typeof useMockupNav> }) {
+  const { versions, current, interactiveCount } = nav;
+  const reduce = useReducedMotion();
+  return (
+    <p className="max-w-[68ch] rounded-lg bg-surface px-3.5 py-2.5 text-[13px] text-ink-muted">
+      {interactiveCount === versions.length
+        ? `${versions.length === 1 ? "This version is" : "All versions are"} interactive: ${versions.length === 1 ? "its" : "their"} motion runs in the interactive preview. `
+        : current?.interactive
+          ? "Interactive version: its motion runs in the interactive preview. "
+          : ""}
+      Motion follows your browser
+      {reduce !== null && (
+        <>
+          , which has reduced motion <b className="font-medium text-ink">{reduce ? "on" : "off"}</b>
+        </>
+      )}
+      . To preview the other setting, switch Reduce motion in your system settings, or use Motion: reduced in the
+      interactive preview, then press Replay.
+    </p>
   );
 }

@@ -43,6 +43,8 @@ export function useCreateOfType() {
   };
 }
 
+const article = (noun: string) => `${/^[aeiou]/.test(noun) ? "an" : "a"} ${noun}`;
+
 function starterContent(type: ResourceType) {
   if (type === "skill")
     return "---\nname: my-skill\ndescription: What this skill does and when Claude should use it.\n---\n\n# My skill\n\n";
@@ -51,19 +53,8 @@ function starterContent(type: ResourceType) {
   return "";
 }
 
-/**
- * Add, the one mint action. In the top bar: a split button (the main action, then a menu of every way to add). In the
- * phone dock (`fab`): a round button that opens the same menu upward.
- */
-export function AddMenu({
-  preferType,
-  fab,
-  onNewCollection,
-}: {
-  preferType?: ResourceType;
-  fab?: boolean;
-  onNewCollection?: () => void;
-}) {
+/** Add, the primary action of a list page: a split button (the main action, then a menu of every way to add). */
+export function AddMenu({ preferType, onNewCollection }: { preferType?: ResourceType; onNewCollection?: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const forcedType = useRef<ResourceType | null>(null);
   const router = useRouter();
@@ -94,7 +85,7 @@ export function AddMenu({
   };
 
   const menu = (
-    <DropdownMenuContent side={fab ? "top" : "bottom"} align="end" sideOffset={8} className="w-56">
+    <DropdownMenuContent align="end" sideOffset={8} className="w-56">
       <DropdownMenuItem onSelect={() => openAddUrl()}>
         <Link2 /> Add from URL…
         <DropdownMenuShortcut>⌘V</DropdownMenuShortcut>
@@ -127,39 +118,21 @@ export function AddMenu({
     />
   );
 
-  if (fab)
-    return (
-      <DropdownMenu>
-        {input}
-        <DropdownMenuTrigger asChild>
-          <Button aria-label="Add" className="size-[52px] rounded-full p-0 shadow-overlay [&_svg]:size-[22px]">
-            <Plus />
-          </Button>
-        </DropdownMenuTrigger>
-        {menu}
-      </DropdownMenu>
-    );
-
   return (
-    <div className="flex">
+    <div className="flex split-button">
       {input}
       <Button
-        className="rounded-r-none pr-3.5 pl-3"
-        aria-label={preferType ? `New ${TYPE_DEFS[preferType].label.toLowerCase()}` : undefined}
+        className="rounded-r-none pr-3 pl-3 max-lg:h-11"
+        aria-label={preferType ? `Add ${article(TYPE_DEFS[preferType].label.toLowerCase())}` : undefined}
         onClick={() => (preferType ? createOfType(preferType, pickFile) : openAddUrl())}
       >
         <Plus />
-        {preferType ? (
-          <span>
-            New<span className="max-xl:hidden"> {TYPE_DEFS[preferType].label.toLowerCase()}</span>
-          </span>
-        ) : (
-          <span>Add</span>
-        )}
+        {/* the smallest phones have no room for the word */}
+        <span className="max-[379px]:sr-only">Add</span>
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button className="border-on-accent/25 w-8 rounded-l-none border-l p-0" aria-label="More ways to add">
+          <Button className="ml-px w-8 rounded-l-none p-0 max-lg:h-11 max-lg:w-9" aria-label="More ways to add">
             <ChevronDown />
           </Button>
         </DropdownMenuTrigger>
