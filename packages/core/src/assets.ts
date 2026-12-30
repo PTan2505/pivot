@@ -193,25 +193,25 @@ export async function assetSize(row: AssetRow) {
   return storeOf(row).size(row.storagePath);
 }
 
-export async function streamAsset(row: AssetRow, range?: { start: number; end: number }) {
-  return storeOf(row).stream(row.storagePath, range);
+export async function streamAsset(row: AssetRow, range?: { start: number; end: number }, signal?: AbortSignal) {
+  return storeOf(row).stream(row.storagePath, range, signal);
 }
 
-export async function streamThumbnail(row: AssetRow) {
-  return storeOf(row).stream(thumbnailKey(row.id));
+export async function streamThumbnail(row: AssetRow, signal?: AbortSignal) {
+  return storeOf(row).stream(thumbnailKey(row.id), undefined, signal);
 }
 
 /** Streams a tall image's scroll preview, making it on first use for images saved before previews existed. */
-export async function streamScrollPreview(row: AssetRow) {
+export async function streamScrollPreview(row: AssetRow, signal?: AbortSignal) {
   if (row.kind !== "image" || !isTall(row.width, row.height)) return null;
   const store = storeOf(row);
-  const existing = await store.stream(previewKey(row.id));
+  const existing = await store.stream(previewKey(row.id), undefined, signal);
   if (existing) return existing;
   const bytes = await readAssetBytes(row);
   if (!bytes) return null;
   const img = sharp(bytes, { animated: false, limitInputPixels: 268_402_689 });
   await store.put(previewKey(row.id), await makeScrollPreview(img, row.width!), "image/webp");
-  return store.stream(previewKey(row.id));
+  return store.stream(previewKey(row.id), undefined, signal);
 }
 
 const cachePath = (row: Pick<AssetRow, "id" | "storagePath">) =>

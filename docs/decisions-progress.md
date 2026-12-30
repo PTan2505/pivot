@@ -2,6 +2,23 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Pictures no longer get stuck when a visitor leaves early (2026-12-30)
+
+- Status: Built on `fix/stuck-pictures`. pivot-studio 0.15.1, no plugin release. No migration.
+- **The fault,** with R2 on: when a visitor left before R2 answered, nobody read or closed that answer, and each one kept one of the client's 50 connections. With all of them taken, no picture loaded until PIVOT was restarted. It is older than Titanium.
+- **The fix:** `GET /api/assets/[id]` passes the request's signal to the store, which stops asking or drops the answer. The data folder's store does the same with its open file.
+- **Checked:** the new test in `r2.test.ts` times out on the old code. On the built app with a pretend bucket that answers after 400ms, 80 pictures left early: the next one never came before, and takes 0.4s now.
+- SPEC #8 updated.
+
+## Library cards: four to a row, silver in light (2026-12-30)
+
+- Status: Built on `fix/library-four-columns`. pivot-studio 0.15.1, no plugin release.
+- **Asked for by the owner** after a first look at the Titanium app on their own library:
+  - five cards a row looked too small. The wall stops at four, where it had five from 1680px and six from 2160px.
+  - in the light theme a card had the colour of the page: the white sheen lay over a nearly white face. Cards are now silver (`plate-silver`); the text on them keeps at least 5.4:1. The dark theme is unchanged.
+- **Checked** at six widths from 390 to 2560px: at most four columns and no sideways scroll.
+- SPEC §7 and DESIGN.md (The cards, Metal) updated.
+
 ## An overview is one page, not a stack of blocks (2026-12-30)
 
 - Status: Built on `feat/dashboard-relates`. Plugin 0.25.0, no npm release.
