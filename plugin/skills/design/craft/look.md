@@ -18,7 +18,7 @@ It looks finished through space, type, alignment, good icons and careful states.
 
 ## The look round
 
-Round 1 is the look, not the screens. Two or three versions (one when the user said so), each a static file of two pages:
+Round 1 is the look, not the screens. Two or three versions (one when the user said so), each a **static file of two pages**, whatever the brief says about roles, states and flows: those are drawn once, in the picked look. No scripts, no walk: `mockup-check.mjs` without `--interactive`. A line on the page or in the chat says what choosing something will do.
 
 1. **The screen the user asked to see first,** or the busiest one, in its real shell with a believable day's data. The same facts in every version.
 2. **The sheet:** colours with their roles, the type in real words, and the parts this screen uses in all their states, with a menu, a dialog and a calendar open. Drawn hover and focus carry `data-mockup-note`.
@@ -38,4 +38,4 @@ Put the versions side by side, next to any reference the user picked. Ask of eac
 - Is anything coloured that isn't the one action, the one mark or a state? Take the colour out.
 - Could it sit among the best work tools people already use, without looking loud or home-made?
 - Would someone who isn't good with computers know where to look and what to press?
-- Is there a drawing, a pattern or a clever shape that needs explaining? Use a number, a bar or a list.
+- Is there a drawing, a pattern or a clever shape that needs explaining? Use a number, a list or a chart from [charts.md](charts.md).

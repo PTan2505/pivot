@@ -1276,7 +1276,7 @@ export function probe({ phone = false } = {}) {
       for (const el of all) {
         if (
           !first(el) ||
-          el.closest("nav, aside, .pv-bar, [data-mockup-note], [role=dialog], [role=menu], [role=listbox]")
+          el.closest("nav, aside, .pv-bar, .ch-table, [data-mockup-note], [role=dialog], [role=menu], [role=listbox]")
         )
           continue;
         const text = [...el.childNodes].map((n) => (n.nodeType === 3 ? n.data : "")).join(" ");
@@ -1285,7 +1285,7 @@ export function probe({ phone = false } = {}) {
       if (named && said > 140)
         add(
           "wordy-dashboard",
-          said > 200 ? "error" : "warning",
+          said > 160 ? "error" : "warning",
           document.body,
           `${said} words on the first screen of "${named.slice(0, 40)}", about 100 can be read in passing: keep a plain title and one answer to a block, and move the rest to the page behind it`,
         );
@@ -1295,6 +1295,59 @@ export function probe({ phone = false } = {}) {
           "warning",
           document.body,
           `the console opens on ${said} words: if people come here to see how things stand, give them a page they can read in passing (about 100 words) and put this one behind it; if they work in it all day, leave it`,
+        );
+    }
+    // three charts everybody knows (craft/charts.md): not a row of equal little pieces, and none too small to read
+    const NOT_A_CHART =
+      ".ch, nav, aside, header, .pv-bar, [data-mockup-note], [role=dialog], [role=menu], [role=listbox], table";
+    const painted = (el) =>
+      filled(el) || px(cs(el).borderTopWidth) > 0 || (el instanceof SVGElement && cs(el).fill !== "none");
+    const piece = (el) => {
+      const r = rect(el);
+      const small = r.width >= 3 && r.height >= 3 && r.width <= 40 && r.height <= 40;
+      return small && first(el) && !el.closest(NOT_A_CHART) && !el.textContent.trim() && painted(el);
+    };
+    const rowsOf = new Map();
+    for (const el of document.querySelectorAll("main *, body > :not(nav):not(aside) *")) {
+      if (el.matches("svg, input, path, i:has(svg), :has(svg, img)") || !piece(el)) continue;
+      // up to the last box that holds nothing but pieces, or pieces and their axis
+      let box = el.parentElement;
+      while (box?.parentElement && !box.parentElement.textContent.trim() && box.parentElement !== document.body)
+        box = box.parentElement;
+      if (!rowsOf.has(box)) rowsOf.set(box, new Set());
+      rowsOf.get(box).add(el);
+    }
+    for (const [box, pieces] of rowsOf) {
+      const list = [...pieces].filter((a) => ![...pieces].some((b) => b !== a && b.contains(a)));
+      const size = (el) => `${Math.round(rect(el).width / 2)} ${Math.round(rect(el).height / 2)}`;
+      const same = Math.max(...list.map((a) => list.filter((b) => size(a) === size(b)).length));
+      if (list.length < 6 || same < 6 || same < list.length * 0.6) continue;
+      add(
+        "odd-chart",
+        named || opens ? "error" : "warning",
+        box,
+        `${list.length} little pieces of one size stand for a number: nobody reads that at a glance. Use a line, columns or a pie (craft/charts.md), or the number alone`,
+      );
+    }
+    for (const svg of document.querySelectorAll("svg")) {
+      const r = rect(svg);
+      if (
+        r.width < 60 ||
+        r.height < 12 ||
+        r.height >= 64 ||
+        !first(svg) ||
+        svg.closest(`${NOT_A_CHART}, a, button, h1`)
+      )
+        continue;
+      const drawn = [...svg.querySelectorAll("path, polyline")].some(
+        (d) => cs(d).fill === "none" && (d.getAttribute("d") ?? d.getAttribute("points") ?? "").length > 60,
+      );
+      if (drawn || svg.querySelectorAll("rect, circle").length >= 5)
+        add(
+          "tiny-chart",
+          "warning",
+          svg,
+          `a chart ${Math.round(r.width)}×${Math.round(r.height)}px is too small to read: make it at least 160px high with its numbers, or leave the number alone`,
         );
     }
     // an app screen is neutral (craft/look.md, "Colour, counted"): what share of it is painted in a colour?
