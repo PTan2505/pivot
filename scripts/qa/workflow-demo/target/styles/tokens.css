@@ -3,9 +3,13 @@
   --ink: #231d19;
   --muted: #5e534b;
   --leaf: #2f4a3a;
+  --leaf-hover: #22372b;
   --leaf-ink: #f5efe6;
   --card: #ece3d6;
+  --link-hover: #8a4a12;
+  --link-hover-on-leaf: #e9c79a;
   --line: #cdbfae;
+  --line-hover: #b3a28d;
   --focus: #b5651d;
   --radius: 18px;
   --serif: Georgia, "Times New Roman", serif;
