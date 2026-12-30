@@ -11,7 +11,7 @@ PIVOT runs the workflow. A specialist is another installed skill that can give a
 - it never stores design documents;
 - it never changes code on its own.
 
-Which **roles** run is set by the work's risk (§2, "By risk"): a new design or a Major redesign always gets the `ux` skill on the brief and the `qa` skill's audit at QA, plus the `visual` skill for a public page and the `motion` skill for motion; a Minor redesign gets the role that owns its problem; a small fix gets none. Being installed is never the reason to run one, and a project's design system or tokens are never the reason to skip one.
+Which **roles** run is set by the work's risk (§2, "By risk"): a new design or a Major redesign always gets the `ux` skill on the brief and the `qa` audit of the build, plus the `visual` skill for a public page and the `motion` skill for motion; a Minor redesign gets the role that owns its problem; a small fix gets none. Being installed is never the reason to run one, and a project's design system or tokens are never the reason to skip one.
 
 **Which skill fills a role** is chosen for each design session (§0), from the kind of interface and the skills installed where you run. No skill is a default: where this file names `ui-ux-pro-max`, Taste, `animate`, `impeccable` or `copywriting`, it says what that skill suits when it is the one chosen, never that it is the one to use.
 
@@ -31,7 +31,9 @@ There is no default and no project stack: you choose the skills for each design 
 6. **Offer it at the options checkpoint** (`pivot:design` §1), except on an app screen, where it is decided: your recommended stack, by what each choice adds to the page, one line per role (and extra) with the reason tied to the surface, plus one or two alternatives that really differ (another `visual` skill, a lighter set), and Other. When nothing installed fits a role, offer that role as none, with the reason.
 7. **Record the answer** with `set_design_stack` (the roles that run, any extras with their job, your one-line reason, and the user's words verbatim) right after the session opens. A resumed session reads it in `get_design_session` and uses the same skills without asking again, unless the user wants a change.
 
-**App screens don't need an installed skill.** For a console, dashboard, admin panel, settings page, internal tool or a component inside one, `pivot:console` fills `ux`, `motion` and `qa`, and the user isn't asked: PIVOT's own rules ([craft/core.md](craft/core.md), [craft/app.md](craft/app.md), [craft/motion.md](craft/motion.md)), read by you, and the `pivot:reviewer` agent on every round and on the build (`pivot:design` §7, §10). It is always there, so nothing can be `unavailable` but the agent. Write it in the session's Options list as decided; `set_design_stack` records the user's own choice, so call it only when they named a skill. Only advanced motion, which few apps need, still takes a motion skill. An installed skill for app screens replaces it for a role when the user asks for that skill, never in addition to it. A project or user instruction that names a skill still wins.
+**App screens don't need an installed skill.** For a console, dashboard, admin panel, settings page, internal tool or a component inside one, `pivot:console` fills `ux` and `motion`, and the user isn't asked: PIVOT's own rules ([craft/core.md](craft/core.md), [craft/app.md](craft/app.md), [craft/motion.md](craft/motion.md)), read by you, and the `pivot:reviewer` agent on every round and on the build (`pivot:design` §7, §10). It is always there, so nothing can be `unavailable` but the agent. Write it in the session's Options list as decided; `set_design_stack` records the user's own choice, so call it only when they named a skill. Only advanced motion, which few apps need, still takes a motion skill. An installed skill for app screens replaces it for a role when the user asks for that skill, never in addition to it. A project or user instruction that names a skill still wins.
+
+**The `qa` role is `pivot:audit`, on every surface.** It comes with PIVOT ([its skill](../audit/SKILL.md)): you run its script on the build and read what it can't press (`pivot:design` §10), so nobody is asked for it and it needs nothing installed. A `qa` skill the user or the project names runs as well, through `pivot:specialist`.
 
 Rules that hold whatever was chosen:
 
@@ -184,9 +186,9 @@ If a contract is long, you may summarise it, but keep every recommendation, cons
 - **QA:** every new design and Minor or Major redesign gets the **slop check** (`pivot:design` §10). It runs whatever was chosen above:
   - `impeccable detect` when installed;
   - a checklist against `DESIGN.md`;
-  - for new designs and Major work, a text critique against `impeccable`'s `reference/critique.md`.
+  - for new designs and Major work, a text critique against PIVOT's craft rules, and `impeccable`'s `reference/critique.md` when installed.
 
-  New designs and Major redesigns also get the **`qa` skill's audit through `pivot:specialist`** (with `impeccable`, its `reference/audit.md` criteria; another `qa` skill uses its own), on the changed files, the after screenshots and the detector's output. A further audit (Taste's `lint.mjs`/`inspect.mjs` on a public page) may be added at the Minor and Major levels. QA audits don't count toward the design-stage defaults.
+  New designs and Major redesigns also get the **`pivot:audit` audit of the build** (§0). A `qa` skill the user chose adds its own through `pivot:specialist` (`impeccable`: its `reference/audit.md` criteria), on the changed files, the after screenshots and the detector's output. A further audit (Taste's `lint.mjs`/`inspect.mjs` on a public page) may be added at the Minor and Major levels. QA audits don't count toward the design-stage defaults.
 
   When the `copy` skill ran on the brief, it also **reviews the built page's text** through `pivot:specialist` (the after screenshots and the changed files' strings) against the brief's **Copy** line and the slop checklist's copy check. Its findings are copy findings: a fix within the approved copy rules is a refinement; new copy the approval didn't cover is proposed, not built.
 

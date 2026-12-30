@@ -79,8 +79,8 @@ function Blades({ id }: { id: string }) {
 const useGradientId = () => `pivot${useId().replace(/\W/g, "")}`;
 
 /**
- * The mark on its own: the O of the wordmark. `busy` moves it while PIVOT works (globals.css, "The mark at work"): "turn"
- * for a job with room for it, like a capture; "light" for small places, usually through `Working`.
+ * The mark on its own: the O of the wordmark. `busy` moves it while PIVOT works (globals.css, "The mark at work"),
+ * the same way at every size.
  */
 export function PivotMark({
   className,
@@ -88,7 +88,7 @@ export function PivotMark({
   label,
 }: {
   className?: string;
-  busy?: "turn" | "light";
+  busy?: boolean;
   /** Its name for a screen reader, when no words next to it say what is going on. */
   label?: string;
 }) {
@@ -100,7 +100,7 @@ export function PivotMark({
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      data-busy={busy}
+      data-busy={busy || undefined}
       className={cn("shrink-0 overflow-visible", className)}
     >
       <g transform="translate(-241 5)">
@@ -112,7 +112,7 @@ export function PivotMark({
 
 /** The app's one small loading icon, in buttons, toasts and lines of text. Inside a button it takes the icon's size. */
 export function Working({ className, label }: { className?: string; label?: string }) {
-  return <PivotMark busy="light" className={className} label={label} />;
+  return <PivotMark busy className={className} label={label} />;
 }
 
 /** The PIVOT wordmark, in currentColor with the metal O. */

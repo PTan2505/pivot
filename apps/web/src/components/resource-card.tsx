@@ -165,7 +165,7 @@ function Capturing({ resource }: { resource: ResourceDTO }) {
   };
   return (
     <div className="flex size-full flex-col items-center justify-center gap-3">
-      <PivotMark busy="turn" className="size-14" />
+      <PivotMark busy className="size-14" />
       <p className="text-[14px] text-ink-secondary">Taking pictures of the page</p>
       <button
         type="button"

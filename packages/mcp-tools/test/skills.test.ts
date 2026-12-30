@@ -110,8 +110,8 @@ describe("mockups in PIVOT and the decision watcher", () => {
   });
   it("QA compares the build with the approved version's stored HTML, checks sideways scroll and accessibility", () => {
     expect(d).toContain("**Against the approved version itself, layout and accessibility:**");
-    expect(d).toContain("No sideways scroll at 390, 768 and 1440 px.");
-    expect(d).toContain("run axe-core when it's available");
+    expect(d).toContain("No sideways scroll at 320, 390, 768 and 1440 px.");
+    expect(d).toContain("Go through every control with the keyboard, dialogs and menus too, where a press is safe.");
   });
 
   it("interactive versions open in the gated preview, whose script exists; the viewer is its fallback", () => {
@@ -315,13 +315,16 @@ describe("specialists run by risk", () => {
       expect(t).toContain("Don't preload every specialist's instructions");
     });
   }
-  it("new designs and Major redesigns always get the ux skill on the brief and the qa skill's audit at QA", () => {
+  it("new designs and Major redesigns always get the ux skill on the brief and pivot:audit on the build", () => {
     expect(d).toContain("**New design** (this skill's full flow), or a Major redesign");
-    expect(d).toContain("plus the `qa` skill's audit through `pivot:specialist`");
-    expect(d).toContain("run the session's `qa` skill's audit through `pivot:specialist` after the slop check");
+    expect(d).toContain("the slop check, plus [`pivot:audit`](../audit/SKILL.md) on the build");
+    expect(d).toContain("audit the build with [the audit skill](../audit/SKILL.md)");
+    expect(d).toContain("never `unavailable` for want of one");
+    expect(r).toContain("[`pivot:audit`](../audit/SKILL.md) on the build after the slop check");
     expect(r).toContain("**Major:** the `ux` skill on the brief, always");
     expect(specialists).toContain("the `ux` skill on the brief, always");
-    expect(specialists).toContain("**`qa` skill's audit through `pivot:specialist`** (with `impeccable`");
+    expect(specialists).toContain("**The `qa` role is `pivot:audit`, on every surface.**");
+    expect(specialists).toContain("the **`pivot:audit` audit of the build** (§0)");
     expect(specialists).toContain("required roles");
     expect(specialists).not.toContain("Most tasks need none");
   });
@@ -330,10 +333,10 @@ describe("specialists run by risk", () => {
       expect(d, role).toContain(`| ${role}`);
       expect(types, role).toContain(`"${role.slice(1, -1)}"`);
     }
-    expect(d).toContain("**No skill is a default.**");
+    expect(d).toContain("**No installed skill is a default.**");
     expect(d).toContain("`get_design_session` shows the skills already chosen");
     expect(d).toContain("recorded with `set_design_stack`");
-    expect(r).toContain("no skill is a default");
+    expect(r).toContain("no installed skill is a default");
     expect(r).toContain("`set_design_stack`");
     expect(specialists).toContain("## 0. Choosing the session's skills");
     expect(
@@ -1221,7 +1224,7 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
 });
 
 describe("the skills by job and by kind (docs/pivot-skills-plan.md, Phase 2b)", () => {
-  const JOBS = ["review", "animate", "polish", "flow"];
+  const JOBS = ["review", "animate", "polish", "flow", "audit"];
   const skill = (n: string) => read(`plugin/skills/${n}/SKILL.md`);
   const description = (n: string) => /^description: (.+)$/m.exec(skill(n))?.[1] ?? "";
   const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
@@ -1248,6 +1251,16 @@ describe("the skills by job and by kind (docs/pivot-skills-plan.md, Phase 2b)", 
     expect(jobs).toContain("At most **ten findings, worst first**");
     expect(jobs).toContain("**Fix all (Recommended)** · **Only the musts** · **Let me choose** · **Nothing for now**");
     expect(jobs).toContain("A finding is never a way around that.");
+  });
+
+  it("the audit measures a build, says who is stopped and never claims more than it checked", () => {
+    const audit = skill("audit");
+    expect(audit).toContain("scripts/page-audit.mjs");
+    expect(fs.existsSync(P("plugin/skills/design/scripts/page-audit.mjs"))).toBe(true);
+    expect(audit).toContain("**A production build,**");
+    expect(audit).toContain("No score");
+    expect(audit).toContain("**what wasn't checked,**");
+    expect(audit).toContain('Never write "accessible" or "WCAG compliant"');
   });
 
   it("one part is one component: every skill that builds says so, and there is a skill for the system itself", () => {
