@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import { AssetError } from "@pivot/core/assets";
 import { ComponentConflictError, ComponentError } from "@pivot/core/components";
 import { PreviewError } from "@pivot/core/component-preview";
+import { LibraryError } from "@pivot/core/library-fields";
 import { MyDesignConflictError, MyDesignError } from "@pivot/core/my-designs";
 import { retryOnConnectionError } from "@pivot/core/db/connection";
 import { UnsafeUrlError } from "@pivot/core/net-guard";
@@ -53,6 +54,7 @@ export function route<Args extends unknown[]>(fn: (...args: Args) => Promise<Res
         err instanceof AssetError ||
         err instanceof ComponentError ||
         err instanceof MyDesignError ||
+        err instanceof LibraryError ||
         err instanceof PreviewError ||
         err instanceof ResourceRuleError ||
         err instanceof SkillStackError
