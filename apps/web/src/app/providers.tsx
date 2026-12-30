@@ -14,7 +14,7 @@ export function Providers({ children }: { children: ReactNode }) {
         defaultOptions: { queries: { staleTime: 10_000, refetchOnWindowFocus: true, retry: 1 } },
       }),
   );
-  // Slate & Mint, dark or light: the system setting until the owner picks one in the top bar (ModeSwitch);
+  // Titanium, dark or light: the system setting until the owner picks one in the top bar (ModeSwitch);
   // next-themes puts `dark` or `light` on <html>, which the tokens in globals.css and shadcn components key off.
   return (
     <ThemeProvider

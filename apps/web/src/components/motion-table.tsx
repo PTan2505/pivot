@@ -110,7 +110,7 @@ function MotionRow({ item: it, strip, note }: { item: MotionItem; strip?: AssetD
   return (
     <>
       {note && <li className="px-2 pt-2 pb-1 text-ink-subtle">{note}</li>}
-      <li className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-[10px] bg-surface px-3 py-2">
+      <li className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-md bg-surface px-3 py-2">
         <span className="font-mono text-ink-subtle tabular-nums">{it.id}</span>
         <span className="font-mono text-ink-muted tabular-nums">{triggerText(it.trigger)}</span>
         <span className="max-w-full min-w-0 truncate text-ink">
@@ -118,7 +118,7 @@ function MotionRow({ item: it, strip, note }: { item: MotionItem; strip?: AssetD
           {it.target.name}
         </span>
         <span className="max-w-full min-w-0 truncate font-mono text-ink-subtle">{it.target.selector}</span>
-        <span className="ml-auto rounded-full bg-surface-raised px-2 py-0.5 text-[11px] text-ink-secondary">
+        <span className="ml-auto rounded-full bg-surface-raised px-2 py-0.5 text-[12px] text-ink-secondary">
           {SOURCE[it.source]}
           {it.source !== "measured" ? ` · ${it.via}` : ""}
         </span>

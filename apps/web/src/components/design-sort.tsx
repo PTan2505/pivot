@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { DesignProjectDTO, DesignRepo, DesignSessionDTO } from "@pivot/core/types";
-import { INK_CHECK, INVERSE, projectsKey } from "@/components/design-project-bits";
+import { Working } from "@/components/brand";
+import { projectsKey } from "@/components/design-project-bits";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -96,15 +97,15 @@ export function SortReview({ projects, unsorted }: { projects: DesignProjectDTO[
   });
   return (
     <div className="space-y-4">
-      <div className="space-y-3">
-        <h1 className="text-[clamp(36px,5vw,56px)] leading-[0.96] font-medium tracking-[-0.045em]">Unsorted</h1>
+      <div className="space-y-1.5">
+        <h2 className="text-[20px] leading-7 font-medium tracking-[-0.015em]">Sort old sessions</h2>
         <p className="max-w-[68ch] text-sm text-ink-muted">
           These sessions were made before projects. PIVOT guessed each one’s project and repo from the name it was saved
           under. Check them, change what’s wrong, then place each group. Nothing moves until you press Place.
         </p>
       </div>
       {isLoading || !data ? (
-        <Loader2 className="size-4 animate-spin text-ink-muted" aria-label="Loading" />
+        <Working className="size-4" label="Loading" />
       ) : (
         // the review works on the suggestions as they were when it opened, so a placed group stays as its line
         <Review initial={groupsFrom(data.suggestions)} projects={projects} unsorted={unsorted} />
@@ -242,6 +243,7 @@ function Review({ initial, projects, unsorted }: { initial: Group[]; projects: D
         <GroupBlock
           key={g.key}
           group={g}
+          first={g.key === groups.find((x) => x.state === "open" || x.state === "saving")?.key}
           projects={projects}
           headingRef={(el) => {
             if (el) headings.current.set(g.key, el);
@@ -259,6 +261,7 @@ function Review({ initial, projects, unsorted }: { initial: Group[]; projects: D
 
 function GroupBlock({
   group: g,
+  first,
   projects,
   headingRef,
   onChange,
@@ -267,6 +270,8 @@ function GroupBlock({
   onFolded,
 }: {
   group: Group;
+  /** The first group left to place: its button is the page's one primary. */
+  first: boolean;
   projects: DesignProjectDTO[];
   headingRef: (el: HTMLElement | null) => void;
   onChange: (f: (g: Group) => Group) => void;
@@ -293,7 +298,7 @@ function GroupBlock({
 
   if (g.state === "placed" && g.placed)
     return (
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[14px] bg-surface py-3 pr-3 pl-4 text-sm text-ink-secondary">
+      <div className="edge-light flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-2xl plate py-3 pr-3 pl-4 text-sm text-ink-secondary">
         <Check className="size-4 text-success" aria-hidden />
         <span className="min-w-0 flex-1">
           {g.placed.sessions.length} placed in {g.placed.projectName}
@@ -321,13 +326,13 @@ function GroupBlock({
           g.state === "placing" && "opacity-0",
         )}
       >
-        <fieldset aria-labelledby={id} disabled={busy} className="min-w-0 rounded-[14px] bg-surface p-4">
+        <fieldset aria-labelledby={id} disabled={busy} className="edge-light min-w-0 rounded-2xl plate p-4">
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
             <h2
               id={id}
               ref={headingRef}
               tabIndex={-1}
-              className="rounded-md text-[17px] font-medium tracking-[-0.01em] text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text focus-visible:outline-solid"
+              className="rounded-md text-[18px] font-medium tracking-[-0.01em] text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text focus-visible:outline-solid"
             >
               {g.label}
               <span className="ml-1.5 text-[13px] font-normal text-ink-muted">
@@ -386,7 +391,6 @@ function GroupBlock({
                       rows: x.rows.map((y) => (y.sessionId === r.sessionId ? { ...y, checked: v === true } : y)),
                     }))
                   }
-                  className={INK_CHECK}
                 />
                 <label
                   htmlFor={`row-${r.sessionId}`}
@@ -455,11 +459,12 @@ function GroupBlock({
             </span>
             <Button
               size="sm"
+              variant={first ? "default" : "secondary"}
               disabled={!checked || !name || busy}
               onClick={onPlace}
-              className={cn(INVERSE, "ml-auto max-sm:h-11 max-sm:w-full")}
+              className="ml-auto max-sm:h-11 max-sm:w-full"
             >
-              {busy && <Loader2 className="animate-spin" />}
+              {busy && <Working />}
               {name ? `Place ${checked} in ${name}` : "Name the project to place"}
             </Button>
           </div>

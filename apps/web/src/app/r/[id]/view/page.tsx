@@ -1,11 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import type { ComponentMeta, MyDesignMeta, ResourceDetailDTO } from "@pivot/core/types";
+import { Working } from "@/components/brand";
 import { LiveFrame, ReloadButton } from "@/components/code-stage";
 import { CopyMenu, copySourceOf } from "@/components/copy-menu";
 import { inFrame } from "@/components/my-design-detail";
@@ -40,7 +41,7 @@ function FullView() {
   if (isLoading)
     return (
       <div className="fixed inset-0 z-50 grid place-items-center bg-canvas text-ink-muted" role="status">
-        <Loader2 className="size-5 animate-spin" aria-label="Loading the preview" />
+        <Working className="size-5" label="Loading the preview" />
       </div>
     );
   const design = r?.meta.myDesign as MyDesignMeta | undefined;

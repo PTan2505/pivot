@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { CaptureAttemptDTO } from "@pivot/core/types";
+import { Working } from "@/components/brand";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { api, useInvalidate } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -76,16 +77,20 @@ export default function CapturesPage() {
 
   const attempts = data?.attempts ?? [];
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 pt-10 pb-16 md:px-10">
-      <div className="space-y-3">
-        <h1 className="text-[clamp(44px,6vw,72px)] leading-[0.96] font-medium tracking-[-0.045em]">Capture queue</h1>
-        <p className="text-sm text-ink-muted">
+    <div className="mx-auto max-w-[976px] space-y-6 px-4 pt-3 pb-20 md:px-5">
+      <div className="space-y-1">
+        <h1 className="text-[24px] leading-8 font-medium tracking-[-0.02em]">Capture queue</h1>
+        <p className="max-w-[68ch] text-sm text-ink-muted">
           Screenshots PIVOT takes in the background. They keep going when the extension popup closes; progress is shown
           as a status, not a percentage.
         </p>
       </div>
       {health && (health.failingSites.length > 0 || health.regressions.length > 0) && (
-        <section role="status" aria-label="Worth a look" className="space-y-1.5 rounded-[14px] bg-surface p-4 text-sm">
+        <section
+          role="status"
+          aria-label="Worth a look"
+          className="edge-light space-y-1.5 rounded-2xl plate p-4 text-sm"
+        >
           <h2 className="text-ink">Worth a look</h2>
           {health.failingSites.map((h) => (
             <p key={h.host} className="text-ink-muted">
@@ -104,25 +109,30 @@ export default function CapturesPage() {
           ))}
         </section>
       )}
-      <div role="radiogroup" aria-label="Show" className="flex flex-wrap gap-2">
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        spacing={0.5}
+        value={filter}
+        onValueChange={(v) => v && setFilter(v as typeof filter)}
+        aria-label="Show"
+        className="max-w-full [scrollbar-width:none] overflow-x-auto"
+      >
         {FILTERS.map((f) => (
-          <Button
-            key={f.id}
-            role="radio"
-            aria-checked={filter === f.id}
-            variant={filter === f.id ? "default" : "secondary"}
-            size="sm"
-            className={cn(filter === f.id && "bg-inverse text-on-inverse hover:bg-inverse")}
-            onClick={() => setFilter(f.id)}
-          >
+          <ToggleGroupItem key={f.id} value={f.id} className="shrink-0">
             {f.label}
-          </Button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
       {isLoading ? (
-        <Loader2 className="size-4 animate-spin text-ink-muted" aria-label="Loading" />
+        <Working className="size-4" label="Loading" />
       ) : attempts.length === 0 ? (
-        <p className="text-sm text-ink-muted">Nothing here.</p>
+        <div className="edge-light grid min-h-[220px] place-content-center gap-1 rounded-2xl plate p-8 text-center">
+          <p className="text-[15px] font-medium text-ink">
+            {filter === "all" ? "No captures yet" : "Nothing here right now"}
+          </p>
+          <p className="text-sm text-ink-muted">Save an address from Add and its screenshots show up here.</p>
+        </div>
       ) : (
         <ol className="space-y-2">
           {attempts.map((a) => {
@@ -136,11 +146,11 @@ export default function CapturesPage() {
             return (
               <li
                 key={a.id}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] bg-surface px-4 py-3"
+                className="edge-light flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl plate px-4 py-3"
               >
                 <span
                   className={cn(
-                    "rounded-full bg-surface-raised px-2.5 py-0.5 text-xs",
+                    "inline-flex items-center gap-1.5 rounded-full bg-surface-raised px-2.5 py-0.5 text-xs",
                     a.status === "failed"
                       ? "text-danger"
                       : a.status === "partial"
@@ -148,7 +158,7 @@ export default function CapturesPage() {
                         : "text-ink-secondary",
                   )}
                 >
-                  {running && <Loader2 className="mr-1 inline size-3 animate-spin" aria-hidden />}
+                  {running && <Working className="size-3.5" />}
                   {STATUS[a.status]}
                 </span>
                 <Link href={`/r/${a.resourceId}`} className="min-w-0 flex-1 truncate text-sm hover:underline">
@@ -159,12 +169,7 @@ export default function CapturesPage() {
                 </time>
                 {a.status === "deferred" ? (
                   <span className="flex gap-1.5">
-                    <Button
-                      size="xs"
-                      variant="secondary"
-                      className="bg-surface-raised"
-                      onClick={() => runLater(a, "run")}
-                    >
+                    <Button size="xs" variant="secondary" onClick={() => runLater(a, "run")}>
                       Capture now
                     </Button>
                     <Button size="xs" variant="ghost" onClick={() => runLater(a, "drop")}>
@@ -172,12 +177,12 @@ export default function CapturesPage() {
                     </Button>
                   </span>
                 ) : running ? (
-                  <Button size="xs" variant="secondary" className="bg-surface-raised" onClick={() => act(a, "DELETE")}>
+                  <Button size="xs" variant="secondary" onClick={() => act(a, "DELETE")}>
                     Cancel
                   </Button>
                 ) : (
                   (a.status === "failed" || a.status === "partial" || a.status === "cancelled") && (
-                    <Button size="xs" variant="secondary" className="bg-surface-raised" onClick={() => act(a, "POST")}>
+                    <Button size="xs" variant="secondary" onClick={() => act(a, "POST")}>
                       Retry
                     </Button>
                   )

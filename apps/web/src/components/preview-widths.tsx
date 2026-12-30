@@ -14,7 +14,7 @@ export function Pill({ active, className, ...props }: React.ComponentProps<"butt
       type="button"
       className={cn(
         "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text focus-visible:outline-solid",
-        active ? "bg-inverse text-on-inverse" : "bg-surface text-ink-secondary hover:bg-surface-raised",
+        active ? "bg-selected satin text-ink" : "text-ink-muted hover:text-ink",
         className,
       )}
       {...props}
@@ -26,18 +26,21 @@ export function Pill({ active, className, ...props }: React.ComponentProps<"butt
 export function WidthSwitch({
   value,
   onChange,
+  options,
   className,
 }: {
   value: Width;
   onChange: (w: Width) => void;
+  /** Only these widths; all three when left out. */
+  options?: Width[];
   className?: string;
 }) {
-  const all = Object.keys(WIDTHS) as Width[];
+  const all = options ?? (Object.keys(WIDTHS) as Width[]);
   return (
     <div
       role="radiogroup"
       aria-label="Width"
-      className={cn("flex gap-1", className)}
+      className={cn("flex w-fit gap-0.5 rounded-full bg-surface p-0.5", className)}
       onKeyDown={(e) => {
         const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
         if (!by) return;

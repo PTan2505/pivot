@@ -55,17 +55,17 @@ function HiddenSection({
   const setShowOther = useSetShowOther();
   useEffect(() => titleRef.current?.focus({ preventScroll: true }), []);
   return (
-    <section className="flex flex-col gap-8 px-4 pt-8 pb-16 md:px-10 md:pt-10">
+    <section className="flex flex-col gap-6 px-4 pt-2 pb-16 md:px-5 lg:px-7">
       <h1
         ref={titleRef}
         tabIndex={-1}
-        className="text-[clamp(44px,6vw,72px)] leading-[0.96] font-medium tracking-[-0.045em] text-balance text-ink outline-none"
+        className="text-[24px] leading-8 font-medium tracking-[-0.025em] text-balance text-ink outline-none"
       >
         {heading}
       </h1>
       {!loading && (
-        <div className="max-w-xl rounded-[14px] bg-surface p-6">
-          <h2 className="text-[22px] leading-7 font-medium tracking-[-0.01em] text-ink">These types are hidden</h2>
+        <div className="edge-light max-w-xl rounded-2xl plate p-6">
+          <h2 className="text-[18px] leading-6 font-medium text-ink">These types are hidden</h2>
           <p className="mt-1.5 text-[15px] text-ink-muted">
             {skills
               ? "Skills are hidden in this PIVOT. Your items are still here."
@@ -73,8 +73,7 @@ function HiddenSection({
           </p>
           <Button
             variant="secondary"
-            // on a surface card a secondary pill needs the raised surface to read as a button
-            className="mt-5 bg-surface-raised text-ink"
+            className="mt-5"
             aria-disabled={setShowOther.isPending || undefined}
             onClick={() => {
               if (setShowOther.isPending) return;

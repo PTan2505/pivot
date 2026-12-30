@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* PIVOT design system (DESIGN.md): Slate & Mint. A cool slate canvas, surface steps instead of borders, pill
-   controls, one mint primary action. Dark or light with the system setting, like the web app. */
+/* PIVOT design system (DESIGN.md): Titanium. Black, steel and silver, surface steps instead of borders, pill
+   controls, one silver primary action (black in light mode). Dark or light with the system setting, like the web app. */
 @theme {
   --font-sans: Geist, "DM Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -10,6 +10,7 @@
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
+  --color-selected: var(--selected);
   --color-divider: var(--divider);
   --color-ink: var(--ink);
   --color-ink-secondary: var(--ink-secondary);
@@ -17,8 +18,8 @@
   --color-ink-subtle: var(--ink-subtle);
   --color-inverse: var(--inverse);
   --color-on-inverse: var(--on-inverse);
-  --color-primary: var(--accent-fill);
-  --color-primary-foreground: var(--on-accent);
+  --color-primary: var(--key);
+  --color-primary-foreground: var(--on-key);
   --color-accent-text: var(--accent-text);
   --color-danger: var(--danger);
   --color-success: var(--success);
@@ -28,51 +29,97 @@
   --color-muted-foreground: var(--ink-muted);
   --color-border: var(--divider);
   --color-input: var(--surface-raised);
-  --color-accent: var(--surface-raised);
+  --color-accent: var(--selected);
   --color-card: var(--surface);
   --color-sunken: var(--surface);
 }
 
 :root {
   color-scheme: dark;
-  --canvas: #101416;
-  --surface: #171c1f;
-  --surface-raised: #1f2629;
-  --divider: #2b3337;
-  --ink: #e2e8ea;
-  --ink-secondary: #c2cbce;
-  --ink-muted: #95a2a7;
-  --ink-subtle: #86939a;
-  --inverse: #e2e8ea;
-  --on-inverse: #101416;
-  --accent-fill: #63d0b5;
-  --on-accent: #0d1614;
-  --accent-text: #82dbc5;
-  --danger: #f07a86;
-  --success: #7bd39a;
-  --warning: #ffc24a;
+  --canvas: #080809;
+  --surface: #141415;
+  --surface-raised: #1f1f20;
+  --selected: #2f2f2f;
+  --divider: #2f2f2f;
+  --ink: #fafafa;
+  --ink-secondary: #dfdfe1;
+  --ink-muted: #adaeb0;
+  --ink-subtle: #97989b;
+  --inverse: #fafafa;
+  --on-inverse: #080809;
+  --key: #d2d3d6;
+  --key-hi: #dcdddf;
+  --key-lo: #c4c5c8;
+  --key-sheen: conic-gradient(
+    from 42deg,
+    rgb(255 255 255 / 0.28),
+    rgb(8 8 9 / 0.05) 3deg,
+    rgb(8 8 9 / 0.025) 65deg,
+    transparent 150deg,
+    rgb(255 255 255 / 0.084) 235deg,
+    rgb(255 255 255 / 0.174) 300deg,
+    rgb(255 255 255 / 0.28)
+  );
+  --key-rim: rgb(255 255 255 / 0.35);
+  --leak: -4px -4px 11px -3px rgb(255 255 255 / 0.95), 5px 4px 11px -3px rgb(255 255 255 / 0.8);
+  --on-key: #080809;
+  --key-hover: 1.02;
+  --accent-text: #fafafa;
+  --danger: #ff8a8f;
+  --success: #7fd6a0;
+  --warning: #f3c25b;
+  --lit: rgb(255 255 255 / 0.14);
 }
 
-/* Light Slate & Mint ("clean white"), with the system setting, like the web app. */
+/* Light, with the system setting, like the web app. */
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
     --canvas: #ffffff;
-    --surface: #f3f6f7;
-    --surface-raised: #e8edef;
-    --divider: #dbe2e5;
-    --ink: #172024;
-    --ink-secondary: #344247;
-    --ink-muted: #53636a;
-    --ink-subtle: #5b6b71;
-    --inverse: #172024;
-    --on-inverse: #ffffff;
-    --accent-fill: #187b66;
-    --on-accent: #ffffff;
-    --accent-text: #167361;
-    --danger: #b3313e;
-    --success: #1d754d;
-    --warning: #8a5a00;
+    --surface: #f4f4f5;
+    --surface-raised: #e9e9eb;
+    --selected: #dfdfe1;
+    --divider: #dfdfe1;
+    --ink: #080809;
+    --ink-secondary: #2f2f2f;
+    --ink-muted: #545454;
+    --ink-subtle: #5c5c5e;
+    --inverse: #080809;
+    --on-inverse: #fafafa;
+    --key: #303033;
+    --key-hi: #3a3a3d;
+    --key-lo: #252527;
+    --key-sheen: conic-gradient(
+      from 42deg,
+      rgb(255 255 255 / 0.08),
+      rgb(8 8 9 / 0.2) 3deg,
+      rgb(8 8 9 / 0.1) 65deg,
+      transparent 150deg,
+      rgb(255 255 255 / 0.024) 235deg,
+      rgb(255 255 255 / 0.05) 300deg,
+      rgb(255 255 255 / 0.08)
+    );
+    --key-rim: rgb(255 255 255 / 0.16);
+    --leak: 0 4px 14px -3px rgb(8 8 9 / 0.5);
+    --on-key: #fafafa;
+    --key-hover: 1.12;
+    --accent-text: #080809;
+    --danger: #a82a35;
+    --success: #17663f;
+    --warning: #775000;
+    --lit: rgb(255 255 255 / 0.9);
+  }
+}
+
+/* The primary button: a metal face with light leaking from behind it (the same as the web app's `bg-key`). */
+@utility bg-key {
+  background-color: var(--key);
+  background-image: var(--key-sheen), linear-gradient(180deg, var(--key-hi), var(--key-lo));
+  box-shadow:
+    inset 0 0 0 1px var(--key-rim),
+    var(--leak);
+  &:hover:not(:disabled) {
+    filter: brightness(var(--key-hover));
   }
 }
 
@@ -87,6 +134,54 @@ body {
 :focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 3px;
+}
+
+/* The loading icon (ui.tsx, `Working`): the mark in white or in black, whichever stands out, with light going round its
+   three blades. A blade is two paths of the drawing. Nothing moves, so reduced motion keeps it. */
+.working {
+  display: inline-block;
+  flex: none;
+  & svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  & > :last-child,
+  .bg-key & > :first-child {
+    display: none;
+  }
+  .bg-key & > :last-child {
+    display: block;
+  }
+  & path {
+    animation: blade-light 1.8s linear infinite !important;
+  }
+  & path:nth-of-type(n + 3) {
+    animation-delay: -0.6s !important;
+  }
+  & path:nth-of-type(n + 5) {
+    animation-delay: -1.2s !important;
+  }
+}
+@media (prefers-color-scheme: light) {
+  .working > :first-child,
+  .bg-key .working > :last-child {
+    display: none;
+  }
+  .working > :last-child,
+  .bg-key .working > :first-child {
+    display: block;
+  }
+}
+@keyframes blade-light {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  55%,
+  80% {
+    opacity: 0.28;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

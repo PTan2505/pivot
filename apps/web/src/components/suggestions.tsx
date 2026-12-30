@@ -52,7 +52,7 @@ export function Suggestions({ resourceId }: { resourceId?: string }) {
   };
 
   return (
-    <section aria-label="Suggestions" className="space-y-2 rounded-[14px] bg-surface p-4">
+    <section aria-label="Suggestions" className="edge-light space-y-2 rounded-2xl plate p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Sparkles className="size-4 text-ink-subtle" aria-hidden />
         <h2 className="text-sm text-ink">
@@ -72,7 +72,7 @@ export function Suggestions({ resourceId }: { resourceId?: string }) {
       </div>
       <ul className="space-y-1">
         {items.map((s) => (
-          <li key={s.id} className="flex items-center gap-2 rounded-[10px] bg-surface-raised px-3 py-2 text-xs">
+          <li key={s.id} className="flex items-center gap-2 rounded-md bg-surface-raised px-3 py-2 text-xs">
             <Checkbox
               checked={picked.includes(s.id)}
               onCheckedChange={(v) => setPicked((p) => (v ? [...p, s.id] : p.filter((x) => x !== s.id)))}

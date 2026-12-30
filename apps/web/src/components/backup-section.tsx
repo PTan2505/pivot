@@ -1,8 +1,8 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Working } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -57,15 +57,15 @@ export function BackupSection() {
   };
 
   return (
-    <section className="space-y-3">
+    <section id="backup" className="scroll-mt-28 space-y-3">
       <div>
-        <h2 className="text-[22px] leading-[1.2] font-medium tracking-[-0.02em]">Backup & restore</h2>
+        <h2 className="text-[18px] leading-7 font-medium tracking-[-0.01em]">Backup & restore</h2>
         <p className="text-sm text-muted-foreground">
           A backup is a folder with every reference, collection, link, note, design session and file. It never holds the
           API token. Restoring shows what it would do before it writes anything.
         </p>
       </div>
-      <div className="space-y-4 rounded-[14px] bg-surface p-5 text-sm">
+      <div className="edge-light space-y-4 rounded-2xl plate p-5 text-sm">
         <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="secondary"
@@ -77,7 +77,7 @@ export function BackupSection() {
               if (res) setMade(res);
             }}
           >
-            {busy === "backup" && <Loader2 className="animate-spin" />} Back up the library
+            {busy === "backup" && <Working />} Back up the library
           </Button>
           {made && (
             <span className="text-xs text-muted-foreground">
@@ -115,7 +115,7 @@ export function BackupSection() {
                 if (res) setPreview(res);
               }}
             >
-              {busy === "preview" && <Loader2 className="animate-spin" />} Preview
+              {busy === "preview" && <Working />} Preview
             </Button>
           </div>
           {preview && (
@@ -174,7 +174,7 @@ export function BackupSection() {
                   }
                 }}
               >
-                {busy === "restore" && <Loader2 className="animate-spin" />} Restore
+                {busy === "restore" && <Working />} Restore
               </Button>
               {restored && (
                 <p role="status" className="text-xs text-muted-foreground">

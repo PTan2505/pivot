@@ -939,7 +939,6 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
     expect(app).toContain("**The frame runs to the foot of the window; the content ends where it ends.**");
     expect(app).toMatch(/Height goes only to what reads better taller:\*\* a calendar, a map/);
     expect(app).toContain("**Nothing is there to fill a hole:**");
-    expect(app).toMatch(/Every chart can be read:\*\*.*its value/);
     expect(app).not.toMatch(/fixed pieces fills the window/);
     expect(read("plugin/agents/reviewer.md")).toMatch(/only there to reach the foot of the window/);
   });
@@ -947,10 +946,28 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
   it("a dashboard is understood at first sight, and its detail has a page of its own (the owner's rule, 2026-12-29)", () => {
     expect(app).toContain("**A dashboard is understood at first sight, by someone new.**");
     expect(app).toContain("**Familiar pictures:**");
-    expect(app).toMatch(/About 100 words\.\*\*.*far fewer and people guess/);
+    expect(app).toMatch(/About 100 words,\*\* 140 at most\..*far fewer and people guess/);
     expect(app).toMatch(/worked in all day\*\*.*is not a dashboard/);
     expect(read("plugin/skills/console/SKILL.md")).toContain("It opens on an overview read in passing");
     expect(reviewer).toContain("look for five seconds as someone who started today");
+  });
+
+  it("an overview is one page whose blocks answer each other, not a stack anyone would draw (2026-12-30)", () => {
+    const overview = read("plugin/skills/design/craft/overview.md");
+    expect(words(overview)).toBeLessThanOrEqual(700);
+    expect(overview).toContain("**The page anyone would draw:**");
+    expect(overview).toContain("**The blocks answer each other.**");
+    expect(overview).toContain("At least one block must change another.");
+    expect(overview).toContain("Never invent a target.");
+    expect(overview).toContain("**Take a block away.**");
+    // it adds to "understood at first sight", and never becomes the one layout every console gets
+    expect(overview).toContain("the check refuses 160");
+    expect(overview).toContain("## It is not one layout");
+    for (const f of ["console", "review", "redesign"])
+      expect(read(`plugin/skills/${f}/SKILL.md`)).toContain("(../design/craft/overview.md)");
+    expect(app).toContain("[overview.md](overview.md)");
+    expect(d).toContain("`craft/overview.md` and `craft/charts.md` for a dashboard");
+    expect(reviewer).toContain("does choosing something in one block change another?");
   });
 
   it("are what app screens use, in both skills, with no third-party skill needed", () => {
@@ -989,6 +1006,51 @@ describe("PIVOT's own craft rules (docs/pivot-skills-plan.md, Phase 2)", () => {
     expect(d).toContain("**Request, line by line:**");
     expect(read("plugin/skills/console/SKILL.md")).toContain("or was named to the user as left out");
     expect(reviewer).toContain("**Take the request line by line:**");
+  });
+
+  it("a console draws three charts, with the script that draws them (the owner's rule, 2026-12-30)", async () => {
+    const rules = read("plugin/skills/design/craft/charts.md");
+    expect(words(rules)).toBeLessThanOrEqual(620);
+    expect(rules).toContain("**Three charts, the ones everybody can read: a line, columns, a pie.**");
+    for (const f of ["app", "house", "look", "overview"])
+      expect(read(`plugin/skills/design/craft/${f}.md`), f).toContain("[charts.md](charts.md)");
+    expect(read("plugin/skills/console/SKILL.md")).toContain("(../design/craft/charts.md)");
+    expect(reviewer).toContain("a line, columns, bars or a pie, nothing else");
+    // a round that only picks the look is drawn once, still, and not walked
+    expect(look).toContain("each a **static file of two pages**");
+    expect(read("plugin/skills/console/SKILL.md")).toContain("**The look round is static**");
+
+    const { charts, browserScript, chartCss } = await import(path.join(root, "plugin/skills/design/scripts/chart.mjs"));
+    const { houseStyle } = await import(path.join(root, "plugin/skills/design/scripts/house-style.mjs"));
+    expect(houseStyle("quiet")).toContain(chartCss());
+    const labels = ["Jan", "Feb", "Mar"];
+    const one = { title: "Rent <paid>", labels, series: [{ name: "Rent", values: [10, 40, 25] }], format: "₫#M" };
+    const cols: string = charts.columns({ ...one, mark: 1 });
+    // true to the numbers: the axis starts at nought and ends at a round step
+    expect([...cols.matchAll(/height:([\d.]+)%/g)].map((m) => +m[1])).toEqual([25, 100, 62.5]);
+    expect(cols).toContain("Rent &lt;paid&gt;");
+    expect(cols).toContain("<b>₫40M</b>");
+    expect(cols.match(/is-on"? style/g)).toHaveLength(1);
+    const line: string = charts.line(one);
+    expect(line).toContain("<th>Feb</th><td>₫40M</td>");
+    expect(line).toContain('class="ch-dot" style="left:100%;top:37.5%"');
+    const pie: string = charts.pie({ title: "Kinds", slices: [1, 1, 1].map((value, i) => ({ name: `k${i}`, value })) });
+    const share = [...pie.matchAll(/<small>(\d+)%<\/small>/g)].map((m) => +m[1]);
+    expect(share.reduce((a, b) => a + b)).toBe(100);
+    // what can't be read is refused, with what to do instead
+    const many = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `s${i}`, value: 1, values: [1, 2, 3] }));
+    expect(() => charts.pie({ title: "x", slices: many(6) })).toThrow(/two to five slices/);
+    expect(() => charts.line({ ...one, series: many(3) })).toThrow(/one to 2 series/);
+    expect(() => charts.columns({ ...one, series: [{ name: "a", values: [1, -2, 3] }] })).toThrow(/from 0 up/);
+    // the kind stays, the look follows the design: every value the rules name is one the stylesheet reads
+    expect(rules).toContain("## The kind stays, the look follows the design");
+    const css: string = chartCss();
+    for (const [, look] of rules.matchAll(/`(?:data-charts=)?"(\w+)"`/g))
+      expect(css, look).toContain(`[data-charts="${look}"]`);
+    for (const [, name] of rules.matchAll(/`(--charts-[\w-]+)`/g)) expect(css, name).toContain(`var(${name}`);
+    // the same functions in the page
+    const inPage = new Function(`${browserScript()}; return charts;`)();
+    expect(inPage.columns({ ...one, mark: 1 })).toBe(cols);
   });
 
   it("each house style comes with its typeface inside, under the font's own licence", async () => {

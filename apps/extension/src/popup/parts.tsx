@@ -1,4 +1,4 @@
-import { ExternalLink, Loader2, Search } from "lucide-react";
+import { ExternalLink, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { CollectionDTO, ResourceDTO, TagKind } from "@pivot/core/types";
 import { TYPE_DEFS } from "@pivot/core/types";
@@ -6,7 +6,7 @@ import { api, openInApp, serverUrlFor, type Duplicate } from "../lib/api";
 import type { Discovered } from "../lib/discover";
 import { externalSearchLinks } from "@pivot/core/known-sources";
 import type { PendingItem } from "../lib/queue";
-import { Button, cx, Field, Input, Textarea } from "../ui";
+import { Button, cx, Field, Input, Textarea, Working } from "../ui";
 
 /** Resolves a server path (thumbnail, cover) to a full URL once the server address is known. */
 function useServerUrl(path: string | null | undefined) {
@@ -59,12 +59,12 @@ export function Duplicates({
               <Thumb path={d.thumbnail} className="h-9 w-14" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-medium text-ink">{d.title}</span>
-                <span className="block text-[11px] text-ink-muted">
+                <span className="block text-[12px] text-ink-muted">
                   {TYPE_DEFS[d.type]?.label ?? d.type}
                   {d.createdAt ? ` · ${new Date(d.createdAt).toLocaleDateString()}` : ""}
                 </span>
               </span>
-              <span className="text-[11px] text-ink-secondary">Open existing</span>
+              <span className="text-[12px] text-ink-secondary">Open existing</span>
             </button>
           </li>
         ))}
@@ -196,7 +196,7 @@ export function QuickEdit({
           Cancel
         </Button>
         <Button onClick={save} disabled={busy}>
-          {busy && <Loader2 className="animate-spin" />} Save changes
+          {busy && <Working className="size-4" />} Save changes
         </Button>
       </div>
     </div>
@@ -204,7 +204,7 @@ export function QuickEdit({
 }
 
 function ResultList({ items, empty }: { items: ResourceDTO[] | null; empty: string }) {
-  if (!items) return <Loader2 className="size-3.5 animate-spin text-ink-muted" aria-label="Loading" />;
+  if (!items) return <Working className="size-3.5" label="Loading" />;
   if (!items.length) return <p className="text-xs text-ink-muted">{empty}</p>;
   return (
     <ul className="space-y-1">
@@ -218,7 +218,7 @@ function ResultList({ items, empty }: { items: ResourceDTO[] | null; empty: stri
             <Thumb path={r.coverAssetId ? `/api/assets/${r.coverAssetId}?thumb=1` : null} className="h-9 w-14" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-xs font-medium text-ink">{r.title}</span>
-              <span className="block text-[11px] text-ink-muted">
+              <span className="block text-[12px] text-ink-muted">
                 {TYPE_DEFS[r.type]?.label ?? r.type}
                 {r.reviewStatus === "needs_review" ? " · in the Inbox" : ""}
               </span>
@@ -302,7 +302,7 @@ export function LibraryTab({
               onClick={() => setWhere(w)}
               className={cx(
                 "h-7 cursor-pointer rounded-full px-3 font-medium",
-                where === w ? "bg-inverse text-on-inverse" : "bg-surface text-ink-secondary hover:text-ink",
+                where === w ? "bg-selected text-ink" : "bg-surface text-ink-secondary hover:text-ink",
               )}
             >
               {w === "library" ? "Library" : "Elsewhere"}
@@ -322,12 +322,12 @@ export function LibraryTab({
                 >
                   <ExternalLink className="size-3 shrink-0 text-ink-muted" aria-hidden />
                   <span className="flex-1 text-ink">{l.name}</span>
-                  {l.saved && <span className="text-[11px] text-ink-subtle">saved source</span>}
+                  {l.saved && <span className="text-[12px] text-ink-subtle">saved source</span>}
                 </button>
               </li>
             ))}
           </ul>
-          <p className="text-[11px] text-ink-subtle">Opens their search. Nothing is saved until you save a page.</p>
+          <p className="text-[12px] text-ink-subtle">Opens their search. Nothing is saved until you save a page.</p>
         </section>
       ) : q.trim() ? (
         <section aria-label="Search results" className="space-y-1.5">
@@ -415,7 +415,7 @@ export function AddState({ target, onSave }: { target: Duplicate; onSave: (state
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="cursor-pointer text-[11px] text-ink-secondary underline"
+        className="cursor-pointer text-[12px] text-ink-secondary underline"
       >
         Add this view as a state of “{target.title}”
       </button>
@@ -424,7 +424,7 @@ export function AddState({ target, onSave }: { target: Duplicate; onSave: (state
   const name = state === "Other…" ? custom.trim() : state;
   return (
     <div className="space-y-1.5 rounded-[10px] bg-surface-raised p-2">
-      <label className="block text-[11px] text-ink-muted" htmlFor="state-name">
+      <label className="block text-[12px] text-ink-muted" htmlFor="state-name">
         Which state is on screen?
       </label>
       <div className="flex flex-wrap gap-1">
@@ -513,13 +513,7 @@ export function AssetPicker({ found, target }: { found: Discovered; target: Dupl
   );
   const row = (checked: boolean, onChange: () => void, label: React.ReactNode, key: string, disabled = false) => (
     <label key={key} className={cx("flex items-center gap-2 text-xs", disabled && "opacity-40")}>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={onChange}
-        disabled={disabled}
-        className="accent-[var(--accent-fill)]"
-      />
+      <input type="checkbox" checked={checked} onChange={onChange} disabled={disabled} className="accent-ink" />
       {label}
     </label>
   );
@@ -587,7 +581,7 @@ export function AssetPicker({ found, target }: { found: Discovered; target: Dupl
               () => toggle(gradients, setGradients, i),
               <span className="flex min-w-0 items-center gap-2">
                 <span className="h-5 w-12 shrink-0 rounded-[4px]" style={{ backgroundImage: g }} />
-                <span className="truncate font-mono text-[10px] text-ink-muted">{g}</span>
+                <span className="truncate font-mono text-[12px] text-ink-muted">{g}</span>
               </span>,
               `gradient${i}`,
             ),
@@ -599,7 +593,7 @@ export function AssetPicker({ found, target }: { found: Discovered; target: Dupl
           onClick={save}
           className="h-8 px-3 text-xs"
         >
-          {busy && <Loader2 className="animate-spin" />} Save to “{target.title}”{files ? ` (${files}/20 files)` : ""}
+          {busy && <Working className="size-4" />} Save to “{target.title}”{files ? ` (${files}/20 files)` : ""}
         </Button>
       ) : (
         <p className="text-xs text-ink-muted">Save the page first; then its assets can be kept with it.</p>

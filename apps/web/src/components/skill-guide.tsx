@@ -39,9 +39,9 @@ export function SkillGuide({
   const set = (patch: Partial<GuideMeta>) => onChange({ meta: { ...meta, ...patch } });
 
   return (
-    <section aria-labelledby="how-to-use" className="space-y-4 rounded-[14px] bg-surface p-6">
+    <section aria-labelledby="how-to-use" className="edge-light space-y-4 rounded-2xl plate p-6">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 id="how-to-use" className="text-[22px] leading-[1.2] font-medium tracking-[-0.02em]">
+        <h2 id="how-to-use" className="text-[18px] leading-7 font-medium tracking-[-0.02em]">
           How to use
         </h2>
         {g.invocation && !editing && (
@@ -139,7 +139,7 @@ export function SkillGuide({
                     <button
                       type="button"
                       onClick={() => copyText(ex, "Example copied")}
-                      className="group flex w-full items-start gap-3 rounded-[10px] bg-surface-raised px-4 py-2.5 text-left font-mono text-xs leading-relaxed text-ink transition-colors hover:bg-canvas"
+                      className="group flex w-full items-start gap-3 rounded-md bg-surface-raised px-4 py-2.5 text-left font-mono text-xs leading-relaxed text-ink transition-colors hover:bg-canvas"
                     >
                       <span className="min-w-0 flex-1 whitespace-pre-wrap">{ex}</span>
                       <Copy

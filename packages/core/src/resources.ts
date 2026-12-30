@@ -138,6 +138,18 @@ async function fullShotsFor(resourceIds: string[]): Promise<Map<string, NonNulla
   return map;
 }
 
+async function collectionsFor(resourceIds: string[]): Promise<Map<string, string[]>> {
+  const map = new Map<string, string[]>();
+  if (resourceIds.length === 0) return map;
+  const db = await getDb();
+  const rows = await db
+    .select({ resourceId: collectionItems.resourceId, collectionId: collectionItems.collectionId })
+    .from(collectionItems)
+    .where(inArray(collectionItems.resourceId, resourceIds));
+  for (const r of rows) map.set(r.resourceId, [...(map.get(r.resourceId) ?? []), r.collectionId]);
+  return map;
+}
+
 async function tagsFor(resourceIds: string[]): Promise<Map<string, TagDTO[]>> {
   const map = new Map<string, TagDTO[]>();
   if (resourceIds.length === 0) return map;
@@ -293,8 +305,11 @@ export async function listResources(filters: ListFilters = {}): Promise<Resource
     .limit(filters.limit ?? 1000)
     .offset(filters.offset ?? 0);
   const ids = rows.map((r) => r.id);
-  const [tagMap, shots] = await Promise.all([tagsFor(ids), fullShotsFor(ids)]);
-  return rows.map((r) => toDTO(r, tagMap.get(r.id) ?? [], shots.get(r.id)));
+  const [tagMap, shots, collectionMap] = await Promise.all([tagsFor(ids), fullShotsFor(ids), collectionsFor(ids)]);
+  return rows.map((r) => ({
+    ...toDTO(r, tagMap.get(r.id) ?? [], shots.get(r.id)),
+    collectionIds: collectionMap.get(r.id) ?? [],
+  }));
 }
 
 export async function getResource(id: string): Promise<ResourceDetailDTO | null> {

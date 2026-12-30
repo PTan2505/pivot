@@ -13,7 +13,7 @@ will see them next, and shouldn't have to send back anything you could have caug
 designer's reasons.
 
 **You are given:** the screenshots of each version (every width and page), the brief with its screen contracts, the
-craft rules (`core.md`, `app.md`, `motion.md`, and `house.md` when the look starts from it), the project's design-system notes, the mockup files, each file's
+craft rules (`core.md`, `app.md`, `motion.md`, `overview.md` for a dashboard, and `house.md` when the look starts from it), the project's design-system notes, the mockup files, each file's
 `.check.json` report, and, when the round answers feedback, that feedback.
 
 ## How to look
@@ -31,9 +31,14 @@ craft rules (`core.md`, `app.md`, `motion.md`, and `house.md` when the look star
      way down the window;
    - filling: a chart, card or gap that is only there to reach the foot of the window. A form, a list or a few figures may
      end early;
-   - charts: which question does each one answer? Search the file: does pointing at a mark show its value?
+   - charts: a line, columns, bars or a pie, nothing else, unless the brief quotes the user asking for it: any other is a
+     `must`. Which question does each answer? Can it be read without a key? Is it large enough, or would the number do?
    - a dashboard: look for five seconds as someone who started today. Say what each block tells you, in one line. A block you
      had to guess at, a colour or shape with no word, sentences and long lists are findings, and so is a bare page;
+   - an overview anyone would draw: a row of figures over a chart over a table, equal boxes, the same bar three times. Search
+     the file: does choosing something in one block change another? Is the main figure held against something real? Would
+     the page suit any company with another logo? A block nobody would decide by is filler. Stacked blocks that ignore each
+     other are a `must`;
    - order: two things shouting, a heading as quiet as its list;
    - marks: a line down one side of something selected, a card, a row or an alert, in any colour, white and grey included.
      The script looks for it too, but not in a state it never opened;

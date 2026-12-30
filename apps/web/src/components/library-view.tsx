@@ -1,58 +1,39 @@
 "use client";
 
-import { LayoutGrid, List, SlidersHorizontal, X } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { ArrowLeft, LayoutGrid, List, Tag, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import {
   visibleTypes,
   SOURCE_CATEGORIES,
-  TAG_KIND_LABELS,
   TYPE_DEFS,
-  type CollectionDTO,
   type ResourceDTO,
   type ResourceType,
+  type Section,
 } from "@pivot/core/types";
-import { Breadcrumbs, typeCrumbs, type Crumb } from "@/components/breadcrumbs";
-import { FolderShelf } from "@/components/folder-shelf";
-import { FacetRail, LandingRail, type LandingShow, type RailOrder } from "@/components/library-rail";
-import {
-  openFolder as openFolderMotion,
-  refreshScroll,
-  useCondensingHead,
-  useEntrance,
-  useFilterFlip,
-  useRoll,
-  useViewMorph,
-} from "@/components/library-motion";
-import { ResourceCard, ResourceRow } from "@/components/resource-card";
-import { SelectionBar } from "@/components/selection-bar";
 import { ExternalResults, ScopeSwitch } from "@/components/external-search";
-import { Suggestions } from "@/components/suggestions";
+import { useFilterFlip, usePush, useViewMorph } from "@/components/library-motion";
+import { LibraryTabs } from "@/components/library-tabs";
+import { CARDS, FRAME, hostOf, ResourceCard, ResourceRow, TILE } from "@/components/resource-card";
+import { SelectionBar } from "@/components/selection-bar";
 import { SkillPackGroups } from "@/components/skill-pack-groups";
 import { SkillSyncPanel } from "@/components/skill-sync-panel";
 import { categoryOf, SourceGroups, SourceToolbar } from "@/components/source-groups";
-import { TagPills } from "@/components/tag-pills";
+import { Suggestions } from "@/components/suggestions";
+import { chip, TagsPanel } from "@/components/tags-panel";
 import { TypeIcon } from "@/components/type-icon";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useLibraryParams } from "@/hooks/use-library-params";
-import {
-  assetUrl,
-  useCollectionCovers,
-  useCollections,
-  useResource,
-  useShowOther,
-  usePrimeResources,
-  useResources,
-  useTags,
-} from "@/lib/api";
+import { sectionHref, useLibraryParams } from "@/hooks/use-library-params";
+import { useCollections, useResource, useResources, useShowOther, useTags } from "@/lib/api";
+import { rememberList } from "@/lib/last-list";
 import { cn } from "@/lib/utils";
-import { hostOf } from "@/components/resource-card";
+
+/** The page's side margins, shared by the bar, the rows under it and the wall. */
+const GUTTER = "px-4 md:px-5 lg:px-7";
 
 const SHORT_LABEL: Partial<Record<ResourceType, string>> = {
   media: "Images",
@@ -77,7 +58,7 @@ function TypeSelect({
 }) {
   return (
     <Select value={value ?? "all"} onValueChange={(v) => onChange(v === "all" ? undefined : (v as ResourceType))}>
-      <SelectTrigger size="sm" className="w-[196px]" aria-label="Type">
+      <SelectTrigger className="w-[180px]" aria-label="Type">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -93,111 +74,18 @@ function TypeSelect({
   );
 }
 
-/** A section's landing page: one glass folder per type, holding what's listed below. */
-function TypeShelf({ types, items }: { types: readonly ResourceType[]; items: ResourceDTO[] }) {
-  const router = useRouter();
-  return (
-    <FolderShelf
-      label="Types"
-      folders={types.map((t) => {
-        const list = items.filter((r) => r.type === t);
-        const plural = TYPE_DEFS[t].plural;
-        return {
-          id: `type-${t}`,
-          label: plural,
-          meta: `${list.length} item${list.length === 1 ? "" : "s"}`,
-          items: list.map((r) => ({
-            id: r.id,
-            name: r.title,
-            meta: hostOf(r.sourceUrl) ?? undefined,
-            image: r.coverAssetId ? assetUrl(r.coverAssetId, { thumb: true }) : undefined,
-          })),
-          activate: () => router.push(`/?type=${t}`),
-        };
-      })}
-    />
-  );
-}
-
-/**
- * The Library landing's shelf in the "Index rail" layout: a glass folder for each type that holds something and for each
- * collection, holding what's listed below. Empty types stay in the rail. Opening one fades the page out first (M3).
- */
-function RailShelf({
-  types,
-  items,
-  collections,
-  onOpen,
-}: {
-  types: readonly ResourceType[];
-  items: ResourceDTO[];
-  collections: CollectionDTO[];
-  onOpen: (href: string, folderId: string, ids: string[]) => void;
-}) {
-  const covers = useCollectionCovers(collections.map((c) => c.id));
-  const sheet = (r: ResourceDTO) => ({
-    id: r.id,
-    name: r.title,
-    meta: hostOf(r.sourceUrl) ?? undefined,
-    image: r.coverAssetId ? assetUrl(r.coverAssetId, { thumb: true }) : undefined,
-  });
-  const folders = [
-    ...types
-      .map((t) => ({ t, list: items.filter((r) => r.type === t) }))
-      .filter(({ list }) => list.length)
-      .map(({ t, list }) => ({
-        id: `type-${t}`,
-        label: TYPE_DEFS[t].plural,
-        meta: `${list.length} item${list.length === 1 ? "" : "s"}`,
-        // the folder shows its last four files, newest at the front: the four most recent, so opening References
-        // lands them on its first cards
-        items: list.slice(0, 4).reverse().map(sheet),
-        activate: () =>
-          onOpen(
-            `/?type=${t}`,
-            `type-${t}`,
-            list
-              .slice(0, 4)
-              .reverse()
-              .map((r) => r.id),
-          ),
-      })),
-    ...collections
-      .filter((c) => c.count > 0)
-      .map((c) => ({
-        id: `collection-${c.id}`,
-        label: c.name,
-        meta: `${c.count} item${c.count === 1 ? "" : "s"}`,
-        items: (covers[collections.indexOf(c)]?.data ?? []).map(sheet),
-        activate: () => onOpen(`/collections/${c.id}`, `collection-${c.id}`, []),
-      })),
-  ];
-  return <FolderShelf label="Folders" folders={folders} />;
-}
-
-/** D2: a count that rolls to its new value (the live region and the pill's label carry the words). */
-function Rolling({ n }: { n: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useRoll(ref, n);
-  return (
-    <span ref={ref} className="inline-grid overflow-hidden align-bottom">
-      <span className="[grid-area:1/1]">{n}</span>
-    </span>
-  );
-}
-
-/** A filter shown as a dark pill with a button that removes it. */
+/** A filter that is on, with a button that takes it off. */
 function FilterChip({ label, clearLabel, onClear }: { label: ReactNode; clearLabel: string; onClear: () => void }) {
   return (
-    <span className="inline-flex h-9 items-center gap-1 rounded-full bg-inverse pr-1 pl-3 text-[13px] font-medium text-on-inverse">
-      {label}
+    <span className="inline-flex h-9 max-w-full items-center rounded-full bg-surface-raised pl-3.5 text-[14px] font-medium text-ink max-lg:h-11">
+      <span className="truncate">{label}</span>
       <button
         type="button"
         onClick={onClear}
         aria-label={clearLabel}
-        className="grid size-6 place-items-center rounded-full hover:bg-on-inverse/15"
+        className="grid h-full w-9 shrink-0 place-items-center rounded-full text-ink-secondary transition-colors duration-(--t-fast) hover:bg-selected hover:text-ink [&_svg]:size-4"
       >
-        <X className="size-3.5" aria-hidden />
+        <X aria-hidden />
       </button>
     </span>
   );
@@ -207,17 +95,33 @@ function FilterChip({ label, clearLabel, onClear }: { label: ReactNode; clearLab
 function ViaChip({ sourceId, onClear }: { sourceId: string; onClear: () => void }) {
   const { data: source } = useResource(sourceId);
   return (
-    <span className="inline-flex h-9 items-center gap-1 rounded-full bg-inverse pr-1 pl-3 text-[13px] font-medium text-on-inverse">
-      From {source?.title ?? "source"}
-      <button
-        type="button"
-        onClick={onClear}
-        aria-label="Show everything, not just this source"
-        className="grid size-6 place-items-center rounded-full hover:bg-on-inverse/15"
-      >
-        <X className="size-3.5" aria-hidden />
-      </button>
-    </span>
+    <FilterChip
+      label={`From ${source?.title ?? "source"}`}
+      clearLabel="Show everything, not just this source"
+      onClear={onClear}
+    />
+  );
+}
+
+/** Knowledge: its types as values under the tabs. */
+function TypeChips({ section, type }: { section: Section; type: ResourceType | undefined }) {
+  const on = "bg-inverse font-medium text-on-inverse hover:bg-inverse hover:text-on-inverse";
+  return (
+    <nav aria-label={`${section.label} types`} className="flex flex-wrap gap-1.5 pb-6">
+      <Link href={sectionHref(section)} aria-current={type ? undefined : "page"} className={cn(chip, !type && on)}>
+        All
+      </Link>
+      {section.types.map((t) => (
+        <Link
+          key={t}
+          href={`/?type=${t}`}
+          aria-current={type === t ? "page" : undefined}
+          className={cn(chip, type === t && on)}
+        >
+          {TYPE_DEFS[t].plural}
+        </Link>
+      ))}
+    </nav>
   );
 }
 
@@ -228,7 +132,6 @@ export function LibraryView({
   actions,
   mode = "library",
   emptyState,
-  crumbs,
 }: {
   collectionId?: string;
   title?: ReactNode;
@@ -236,8 +139,6 @@ export function LibraryView({
   actions?: ReactNode;
   mode?: "library" | "trash";
   emptyState?: ReactNode;
-  /** Breadcrumb trail; the library works out its own (Section › Type). Shown only when it has two or more steps. */
-  crumbs?: Crumb[];
 }) {
   const params = useLibraryParams();
   const [selected, setSelected] = useState<string[]>([]);
@@ -322,374 +223,233 @@ export function LibraryView({
   const filtered = !!(params.q || params.tags.length || params.via || params.collection || params.url);
   // Search, tags, source, collection and page; the type, section, category and Inbox are where you are, not filters.
   const clearFilters = () => set({ q: "", tags: [], via: "", collection: "", url: "", scope: "all" });
-  const trail =
-    crumbs ??
-    (library && params.type ? [...typeCrumbs(params.type), ...(category ? [{ label: category.label }] : [])] : []);
   const exportName = typeof heading === "string" ? heading : "ui-context";
   const countLabel = items
     ? `${items.length} ${mode === "trash" ? "in trash" : items.length === 1 ? "item" : "items"}${params.q ? ` matching “${params.q}”` : ""}`
     : undefined;
 
-  // "Index rail" (approved 2026-11-15): the Library landing and the References list get a page-level filter rail, one
-  // head band, a compact head while scrolling and GSAP motion. Other sections, collections and the trash keep theirs.
-  const rail =
-    library && params.section.id === "library" && (!params.type || params.type === "reference") && !params.review;
-  const landing = rail && !params.type && !params.via && !params.url && !searching;
-  const [show, setShow] = useState<LandingShow>("all");
-  const router = useRouter();
   const { data: allTags = [] } = useTags();
-  const pageRef = useRef<HTMLDivElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const shelfRef = useRef<HTMLDivElement>(null);
-  const railRef = useRef<HTMLElement>(null);
-  const railHeadRef = useRef<HTMLDivElement>(null);
-  const railTitleRef = useRef<HTMLSpanElement>(null);
-  const controlsRef = useRef<HTMLDivElement>(null);
-  // below lg the title docks into the top bar's row once it has scrolled under it (direction D)
-  const [docked, setDocked] = useState(false);
-  useCondensingHead(
-    {
-      title: titleRef,
-      rail: railRef,
-      railHead: railHeadRef,
-      railTitle: railTitleRef,
-      controls: controlsRef,
-      shelf: shelfRef,
-    },
-    setDocked,
-    // rebuilt only when the page changes; other layout changes just re-measure (a rebuild would hide the head)
-    [rail, landing, !!items],
-  );
-  useEffect(() => {
-    if (rail) refreshScroll();
-  }, [rail, show, params.view, items?.length]);
-  useEntrance(pageRef, titleRef, `${params.section.id}:${params.type ?? ""}`, !!items, rail);
   const { grid: gridRef, capture: captureFlip } = useFilterFlip(items);
   const { list: listRef, morph: morphView } = useViewMorph(params.view);
-  const prime = usePrimeResources();
-  const openFolder = (href: string, folderId: string, ids: string[]) => {
-    // References opens from what is already loaded (sorted the same way); the real fetch still runs
-    if (folderId === "type-reference" && params.sort === "updated" && items)
-      prime(
-        { type: "reference", sort: "updated" },
-        items.filter((r) => r.type === "reference"),
-      );
-    openFolderMotion(pageRef, shelfRef.current, folderId, ids, () => router.push(href));
+  const [tagsOpen, setTagsOpen] = useState(false);
+  const { wall: wallRef, capture: capturePush } = usePush(tagsOpen);
+  const toggleTags = () => {
+    capturePush();
+    setTagsOpen((o) => !o);
   };
-  // M2: a facet toggle animates the cards that stay; the test below says which ones will
+
+  // M4: a filter or an order closes the wall up; the tests say which cards will stay
+  const keepIf = (test: (r: ResourceDTO) => boolean) => {
+    const byId = new Map(items?.map((r) => [r.id, r]));
+    captureFlip((id) => !!byId.get(id) && test(byId.get(id)!));
+  };
   const toggleTag = (id: string) => {
     const next = params.tags.includes(id) ? params.tags.filter((x) => x !== id) : [...params.tags, id];
-    const byId = new Map(items?.map((r) => [r.id, r]));
-    captureFlip((rid) => {
-      const r = byId.get(rid);
-      return !!r && next.every((t) => r.tags.some((x) => x.id === t));
-    });
+    keepIf((r) => next.every((t) => r.tags.some((x) => x.id === t)));
     set({ tags: next });
   };
+  const setCollection = (id: string) => {
+    keepIf((r) => !id || !!r.collectionIds?.includes(id));
+    set({ collection: id });
+  };
+  const changeSort = (sort: string) => {
+    captureFlip();
+    set({ sort: sort as typeof params.sort });
+  };
   const changeView = (v: string) => {
-    if (v !== "grid" && v !== "list") return;
-    if (rail) morphView(() => set({ view: v }));
-    else set({ view: v });
+    if (v === "grid" || v === "list") morphView(() => set({ view: v }));
   };
-  const folderCount = landing
-    ? params.section.types.filter((t) => items?.some((r) => r.type === t)).length +
-      allCollections.filter((c) => c.count > 0).length
-    : 0;
 
-  const viewToggle = (
-    <ToggleGroup
-      type="single"
-      variant="outline"
-      size="sm"
-      spacing={1}
-      value={params.view}
-      onValueChange={changeView}
-      aria-label="Layout"
-    >
-      <ToggleGroupItem value="grid" aria-label="Grid view">
-        <LayoutGrid />
-      </ToggleGroupItem>
-      <ToggleGroupItem value="list" aria-label="List view">
-        <List />
-      </ToggleGroupItem>
-    </ToggleGroup>
+  // an item's page leads back here, and steps through this list
+  const plainLibrary = library && params.section.id === "library" && !params.type && !params.review;
+  const listLabel = plainLibrary
+    ? "Library"
+    : typeof heading === "string"
+      ? heading
+      : (allCollections.find((c) => c.id === collectionId)?.name ?? "Library");
+  useEffect(() => {
+    if (items)
+      rememberList({
+        href: `${window.location.pathname}${window.location.search}`,
+        label: listLabel,
+        ids: items.map((r) => r.id),
+      });
+  }, [items, listLabel]);
+
+  const picked = params.tags.length + (params.collection && !collectionId ? 1 : 0);
+  const chips = (
+    <>
+      {params.q && (
+        <FilterChip
+          label={`“${params.q}”`}
+          clearLabel="Clear the search"
+          onClear={() => set({ q: "", scope: "all" })}
+        />
+      )}
+      {params.tags.map((id) => {
+        const name = allTags.find((x) => x.id === id)?.name ?? "Tag";
+        return <FilterChip key={id} label={name} clearLabel={`Remove filter ${name}`} onClear={() => toggleTag(id)} />;
+      })}
+      {params.collection && !collectionId && (
+        <FilterChip
+          label={collectionName ?? "Collection"}
+          clearLabel="Show every collection"
+          onClear={() => setCollection("")}
+        />
+      )}
+      {params.via && <ViaChip sourceId={params.via} onClear={() => set({ via: "" })} />}
+      {params.url && (
+        <FilterChip
+          label={`Saved from ${hostOf(params.url) ?? "this page"}`}
+          clearLabel="Show every page"
+          onClear={() => set({ url: "" })}
+        />
+      )}
+      {searching && <ScopeSwitch value={params.scope} onChange={(next) => set({ scope: next })} />}
+    </>
   );
-  const order: RailOrder = {
-    sort: params.sort,
-    onSort: (sort) => set({ sort }),
-    layout: params.view === "list" ? "list" : "grid",
-    onLayout: changeView,
-  };
-  const railContent = landing ? (
-    <LandingRail
-      types={params.section.types}
-      items={items}
-      collections={allCollections}
-      folderCount={folderCount}
-      show={show}
-      onShow={setShow}
-      order={order}
-    />
-  ) : (
-    <FacetRail items={items} selected={params.tags} onToggle={toggleTag} order={order} />
-  );
-  // Below lg the rail moves into a popover behind a "Filters (n)" pill.
-  const filtersFor = (trigger: ReactNode) => (
-    <Popover>
-      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      {/* touch-sized rows here: this popover is how phones and tablets reach the rail */}
-      <PopoverContent align="end" className="max-h-[70vh] w-72 overflow-y-auto p-3 [&_a]:min-h-11 [&_button]:min-h-11">
-        {railContent}
-      </PopoverContent>
-    </Popover>
-  );
-  const filtersLabel = params.tags.length ? `Filters (${params.tags.length})` : "Filters";
-  const filtersButton = filtersFor(
-    <Button variant="secondary" size="sm" className="lg:hidden">
-      <SlidersHorizontal aria-hidden /> {filtersLabel}
-    </Button>,
-  );
-  // below lg, once the title has gone under the bar: the title, its count and Filters in the bar's row (direction D)
-  const dockSlot = docked && rail && typeof document !== "undefined" ? document.getElementById("topbar-dock") : null;
-  const dock =
-    dockSlot &&
-    createPortal(
-      <>
-        {/* the h1 stays the page's heading: screen readers skip this copy */}
-        <span
-          aria-hidden
-          className="min-w-0 truncate text-[17px] leading-[1.2] font-medium tracking-[-0.01em] text-ink"
+  const controls = (
+    <>
+      <Select value={params.sort} onValueChange={changeSort}>
+        <SelectTrigger
+          className="border-0 bg-transparent px-3 hover:bg-surface-raised max-lg:h-11 dark:bg-transparent"
+          aria-label="Order"
         >
-          {heading}
-        </span>
-        {items && (
-          <span aria-hidden className="font-mono text-[13px] text-ink tabular-nums">
-            {items.length}
-          </span>
-        )}
-        {filtersFor(
-          <button
-            type="button"
-            aria-label={`${filtersLabel}: sort, layout and facets`}
-            className="relative ml-auto grid size-11 shrink-0 place-items-center rounded-full text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent-text focus-visible:outline-solid [&_svg]:size-5"
-          >
-            <SlidersHorizontal aria-hidden />
-            {params.tags.length > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 h-[18px] min-w-[18px] rounded-full bg-inverse px-1 text-center font-mono text-[12px] leading-[18px] font-medium text-on-inverse">
-                {params.tags.length}
-              </span>
-            )}
-          </button>,
-        )}
-      </>,
-      dockSlot,
-    );
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="end">
+          <SelectItem value="updated">Recently edited</SelectItem>
+          <SelectItem value="created">Newest first</SelectItem>
+          <SelectItem value="oldest">Oldest first</SelectItem>
+          <SelectItem value="title">Title A–Z</SelectItem>
+        </SelectContent>
+      </Select>
+      <Button
+        variant="secondary"
+        aria-expanded={tagsOpen}
+        aria-controls="tags-panel"
+        onClick={toggleTags}
+        className="max-lg:h-11"
+      >
+        <Tag aria-hidden /> Tags
+        {picked > 0 && <span className="text-[13px] text-ink-muted tabular-nums">{picked}</span>}
+      </Button>
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        spacing={0.5}
+        value={params.view}
+        onValueChange={changeView}
+        aria-label="Layout"
+      >
+        <ToggleGroupItem value="grid" aria-label="Grid view">
+          <LayoutGrid />
+        </ToggleGroupItem>
+        <ToggleGroupItem value="list" aria-label="List view">
+          <List />
+        </ToggleGroupItem>
+      </ToggleGroup>
+    </>
+  );
+  // My designs and Sources are short lists with an order of their own: no order, tags or layout there
+  const plain = library && (params.section.id === "my-designs" || params.section.id === "sources");
+  // the plain library's name is its lit tab; other pages say theirs
+  const quietTitle = library && !params.review;
+  const title1 = (
+    <h1
+      tabIndex={-1}
+      className={cn(
+        quietTitle ? "sr-only" : "min-w-0 text-[24px] leading-8 font-medium tracking-[-0.025em] text-ink",
+        "outline-none",
+      )}
+    >
+      {heading}
+    </h1>
+  );
+
   return (
-    <div ref={pageRef} className="flex min-h-full flex-col">
-      {dock}
-      {rail ? (
-        <section className="flex flex-col gap-4 px-4 pt-8 pb-2 md:px-10 md:pt-10">
-          {trail.length > 1 && (
-            <div data-enter>
-              <Breadcrumbs items={trail} />
-            </div>
+    <div className="flex min-h-full flex-col">
+      {library ? (
+        <div
+          className={cn(
+            GUTTER,
+            "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-3 pb-[18px]",
+            plain && !filtered && "max-lg:hidden",
           )}
-          <div data-enter className="flex flex-wrap items-end gap-x-4 gap-y-3">
-            <h1
-              ref={titleRef}
-              tabIndex={-1}
-              className="text-[clamp(44px,6vw,72px)] leading-[0.96] font-medium tracking-[-0.045em] text-balance text-ink"
-            >
-              {/* M2 moves the words, M1 the heading itself */}
-              <span data-morph className="inline-block">
-                {heading}
-              </span>
-            </h1>
-            {items && scope !== "external" && (
-              <span
-                data-arrive
-                aria-label={countLabel}
-                title={countLabel}
-                className="mb-2 inline-flex h-8 min-w-8 items-center justify-center rounded-full bg-surface px-3 font-mono text-[14px] text-ink-secondary tabular-nums"
-              >
-                <Rolling n={items.length} />
-              </span>
-            )}
-            {/* from lg, Sort and Layout live in the rail; below it, in Filters (with the facets) */}
-            <div ref={controlsRef} data-arrive className="ml-auto flex flex-wrap items-center gap-2 pb-1 lg:hidden">
-              {filtersButton}
-              {viewToggle}
-            </div>
+        >
+          <LibraryTabs section={params.section} type={params.type} />
+          <div className="ml-auto flex max-w-full flex-wrap items-center gap-2 max-lg:ml-0">
+            {chips}
+            {!plain && controls}
           </div>
-          {filtered && (
-            <div data-enter role="group" aria-label="Active filters" className="flex flex-wrap items-center gap-2">
-              {params.tags.map((id) => {
-                const t = allTags.find((x) => x.id === id);
-                return (
-                  <FilterChip
-                    key={id}
-                    label={
-                      <>
-                        {t && t.kind !== "tag" && (
-                          <span className="font-normal opacity-70">{TAG_KIND_LABELS[t.kind]}&nbsp;</span>
-                        )}
-                        {t?.name ?? "Tag"}
-                      </>
-                    }
-                    clearLabel={`Remove filter ${t?.name ?? ""}`}
-                    onClear={() => toggleTag(id)}
-                  />
-                );
-              })}
-              {params.via && <ViaChip sourceId={params.via} onClear={() => set({ via: "" })} />}
-              {params.collection && (
-                <FilterChip
-                  label={`In ${collectionName ?? "collection"}`}
-                  clearLabel="Show every collection"
-                  onClear={() => set({ collection: "" })}
-                />
-              )}
-              {params.url && (
-                <FilterChip
-                  label={`Saved from ${hostOf(params.url) ?? "this page"}`}
-                  clearLabel="Show every page"
-                  onClear={() => set({ url: "" })}
-                />
-              )}
-              {searching && <ScopeSwitch value={params.scope} onChange={(next) => set({ scope: next })} />}
-              <Button variant="ghost" size="sm" onClick={clearFilters}>
-                <X aria-hidden /> Clear filters
-              </Button>
-            </div>
-          )}
-          <p className="sr-only" aria-live="polite">
-            {countLabel}
-          </p>
-        </section>
+        </div>
+      ) : null}
+      {quietTitle ? (
+        title1
       ) : (
-        <section className="flex flex-col gap-6 px-4 pt-8 pb-2 md:px-10 md:pt-10">
-          {trail.length > 1 && <Breadcrumbs items={trail} />}
-          <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-            {/* focusable from code (after "Show them" reveals a hidden section), not by Tab */}
-            <h1
-              tabIndex={-1}
-              className="text-[clamp(44px,6vw,72px)] leading-[0.96] font-medium tracking-[-0.045em] text-balance text-ink outline-none"
-            >
-              {heading}
-            </h1>
-            {/* Just the number: what's listed right now (it follows search and filters); none when only searching outside. */}
-            {items && scope !== "external" && (
-              <span
-                aria-label={countLabel}
-                title={countLabel}
-                className="mb-2 inline-flex h-8 min-w-8 items-center justify-center rounded-full bg-surface px-3 font-mono text-[14px] text-ink-secondary tabular-nums"
+        <header className={cn(GUTTER, "flex flex-wrap items-end gap-x-4 gap-y-3 pt-3 pb-5")}>
+          <div className="min-w-0">
+            {collectionId && (
+              <Link
+                href="/"
+                className="mb-1 inline-flex min-h-9 items-center gap-2 rounded-full pr-2 text-[14px] text-ink-muted transition-colors duration-(--t-fast) outline-none hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text focus-visible:outline-solid max-lg:min-h-11"
               >
-                {items.length}
-              </span>
+                <ArrowLeft className="size-4 shrink-0" aria-hidden /> Library
+              </Link>
             )}
-            {subtitle && <p className="pb-2.5 text-base text-ink-muted">{subtitle}</p>}
+            <div className="flex min-w-0 items-baseline gap-3">
+              {title1}
+              {items && scope !== "external" && (
+                <span className="text-[15px] text-ink-muted tabular-nums">
+                  <span className="sr-only">{countLabel}</span>
+                  <span aria-hidden>{items.length}</span>
+                </span>
+              )}
+            </div>
+            {subtitle && <p className="mt-1.5 text-[15px] text-ink-muted">{subtitle}</p>}
             {params.review && (
-              <p className="pb-2.5 text-base text-ink-muted">
+              <p className="mt-1.5 max-w-[65ch] text-[15px] text-ink-muted">
                 Quick saves waiting to be organised. They are searchable already; select some and mark them reviewed.
               </p>
             )}
-            {actions && <div className="ml-auto flex flex-wrap items-center gap-2 pb-1">{actions}</div>}
           </div>
-          <TagPills items={items} selected={params.tags} onChange={(tags) => set({ tags })} />
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {/* In the library the navbar menus pick the type; collections and the trash keep the select. */}
-            {!library && typeChoices.length > 1 && (
-              <TypeSelect types={typeChoices} value={params.type} onChange={(type) => set({ type })} />
-            )}
-            {params.via && <ViaChip sourceId={params.via} onClear={() => set({ via: "" })} />}
-            {params.review && (
-              <FilterChip label="Needs review" clearLabel="Leave the Inbox" onClear={() => set({ review: "" })} />
-            )}
-            {params.collection && !collectionId && (
-              <FilterChip
-                label={`In ${collectionName ?? "collection"}`}
-                clearLabel="Show every collection"
-                onClear={() => set({ collection: "" })}
-              />
-            )}
-            {params.url && (
-              <FilterChip
-                label={`Saved from ${hostOf(params.url) ?? "this page"}`}
-                clearLabel="Show every page"
-                onClear={() => set({ url: "" })}
-              />
-            )}
-            {searching && <ScopeSwitch value={params.scope} onChange={(next) => set({ scope: next })} />}
-            {filtered && (
-              <Button variant="ghost" size="sm" onClick={clearFilters}>
-                <X aria-hidden /> Clear filters
-              </Button>
-            )}
-            <div className="ml-auto flex items-center gap-2">
-              <Select value={params.sort} onValueChange={(v) => set({ sort: v as typeof params.sort })}>
-                <SelectTrigger size="sm" className="w-[176px]" aria-label="Sort">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="updated">Recently edited</SelectItem>
-                  <SelectItem value="created">Newest first</SelectItem>
-                  <SelectItem value="oldest">Oldest first</SelectItem>
-                  <SelectItem value="title">Title A–Z</SelectItem>
-                </SelectContent>
-              </Select>
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                size="sm"
-                spacing={1}
-                value={params.view}
-                onValueChange={(v) => v && set({ view: v as "grid" | "list" })}
-                aria-label="Layout"
-              >
-                <ToggleGroupItem value="grid" aria-label="Grid view">
-                  <LayoutGrid />
-                </ToggleGroupItem>
-                <ToggleGroupItem value="list" aria-label="List view">
-                  <List />
-                </ToggleGroupItem>
-              </ToggleGroup>
-            </div>
-          </div>
-        </section>
+          {actions && <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>}
+        </header>
       )}
+      {!library && (
+        <div className={cn(GUTTER, "flex flex-wrap items-center gap-2 pb-[18px]")}>
+          {typeChoices.length > 1 && (
+            <TypeSelect types={typeChoices} value={params.type} onChange={(type) => set({ type })} />
+          )}
+          {chips}
+          <div className="flex items-center gap-2 sm:ml-auto">{controls}</div>
+        </div>
+      )}
+      <p className="sr-only" aria-live="polite">
+        {countLabel}
+      </p>
 
-      <div
-        className={cn(
-          "flex-1 px-4 pt-6 pb-16 md:px-10",
-          rail && "lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:items-start lg:gap-10",
+      <div className={cn(GUTTER, "flex-1 pb-20")}>
+        {library && params.section.id === "knowledge" && <TypeChips section={params.section} type={params.type} />}
+        {tagsOpen && !plain && (
+          <div className="motion-safe:animate-in motion-safe:duration-(--t-slow) motion-safe:fade-in">
+            <TagsPanel
+              id="tags-panel"
+              items={items}
+              total={undefined}
+              selected={params.tags}
+              onToggle={toggleTag}
+              collections={collectionId ? undefined : allCollections}
+              collection={collectionId ? "" : params.collection}
+              onCollection={setCollection}
+              onClear={() => {
+                captureFlip();
+                clearFilters();
+              }}
+            />
+          </div>
         )}
-      >
-        {rail && (
-          <aside
-            ref={railRef}
-            data-arrive
-            // The rail starts 56px up, beside the title, to give its header room. Only the filters below the header
-            // scroll: scrolled with the rest, they slid over the page title, and the header's place moved under M1.
-            className="hidden lg:sticky lg:top-[calc(var(--topbar-h)+16px)] lg:-mt-14 lg:flex lg:max-h-[calc(100dvh-var(--topbar-h)-32px)] lg:flex-col"
-          >
-            {/* M1 lands the display title here; it is the page's h1 seen again, so screen readers skip it */}
-            <div
-              ref={railHeadRef}
-              aria-hidden
-              className="mb-4 flex h-10 shrink-0 items-baseline gap-2.5 px-3 opacity-0"
-            >
-              <span
-                ref={railTitleRef}
-                className="min-w-0 truncate text-[22px] leading-[1.2] font-medium tracking-[-0.02em] text-ink"
-              >
-                {heading}
-              </span>
-              {items && <span className="font-mono text-[13px] text-ink-subtle tabular-nums">{items.length}</span>}
-            </div>
-            <div className="min-h-0 overflow-y-auto pb-6">{railContent}</div>
-          </aside>
-        )}
-        <div className="min-w-0 space-y-6">
+        <div ref={wallRef} className="min-w-0 space-y-6">
           {scope === "external" ? (
             <ExternalResults query={params.q} />
           ) : (
@@ -697,50 +457,24 @@ export function LibraryView({
               {params.review && <Suggestions />}
               {params.type === "skill" && library && <SkillSyncPanel />}
               {params.type === "source" && library && <SourceToolbar />}
-              {landing
-                ? items && (
-                    // hidden rather than removed under View: Items, so the folders don't assemble again on the way back
-                    <div ref={shelfRef} data-enter className="pb-10" hidden={show === "items"}>
-                      <RailShelf
-                        types={params.section.types}
-                        items={items}
-                        collections={allCollections}
-                        onOpen={openFolder}
-                      />
-                    </div>
-                  )
-                : library &&
-                  !searching &&
-                  !params.type &&
-                  !params.via &&
-                  !params.review &&
-                  !params.url &&
-                  params.section.types.length > 1 &&
-                  items && (
-                    <div className="pb-10">
-                      <TypeShelf types={params.section.types} items={items} />
-                    </div>
-                  )}
-              {landing && show !== "folders" && items && items.length > 0 && (
-                <h2 data-enter className="text-[22px] leading-[1.2] font-medium tracking-[-0.02em] text-ink">
-                  All items{" "}
-                  <span className="ml-1 font-mono text-[14px] font-normal text-ink-subtle">{items.length}</span>
-                </h2>
-              )}
 
               {error && (
-                <div role="alert" className="rounded-[14px] bg-surface p-4 text-sm text-danger">
+                <div role="alert" className="edge-light rounded-2xl plate p-4 text-[15px] text-danger">
                   Could not load the library: {error.message}
                 </div>
               )}
 
-              <div ref={listRef} hidden={landing && show === "folders"}>
+              {/* the cards are h3s: one h2 between them and the page's title when the list has no groups of its own */}
+              {!!items?.length && !(library && (params.type === "source" || params.type === "skill")) && (
+                <h2 className="sr-only">Items</h2>
+              )}
+              <div ref={listRef}>
                 {isLoading ? (
-                  <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))] gap-x-6 gap-y-10">
-                    {Array.from({ length: 6 }).map((_, i) => (
-                      <div key={i} className="flex flex-col gap-3">
-                        <Skeleton className="aspect-[16/10] rounded-[14px] bg-surface" />
-                        <Skeleton className="h-4 w-2/3 rounded-full bg-surface" />
+                  <div className={CARDS}>
+                    {Array.from({ length: 8 }).map((_, i) => (
+                      <div key={i} className={TILE}>
+                        <Skeleton className={FRAME} />
+                        <Skeleton className="mx-1.5 my-1.5 h-4 w-2/5 rounded-full" />
                       </div>
                     ))}
                   </div>
@@ -754,10 +488,10 @@ export function LibraryView({
                     {filtered ? (
                       <div className="flex max-w-sm flex-col items-center gap-3">
                         <div className="space-y-1">
-                          <p className="text-[16px] font-medium">
+                          <p className="text-[18px] font-medium">
                             {params.q ? `Nothing matches “${params.q}”` : "Nothing matches these filters"}
                           </p>
-                          <p className="text-sm text-ink-muted">
+                          <p className="text-[15px] text-ink-muted">
                             {params.q && (params.tags.length || params.via)
                               ? "The search and the filters apply together. Try fewer filters or a different search."
                               : "Try fewer filters or a different search."}
@@ -774,62 +508,37 @@ export function LibraryView({
                       </div>
                     ) : (
                       (emptyState ?? (
-                        <div className="max-w-sm space-y-2">
-                          <p className="text-[16px] font-medium">
+                        <div className="max-w-sm space-y-1">
+                          <p className="text-[18px] font-medium">
                             {typeof heading === "string" && library ? `Nothing in ${heading} yet` : "Nothing here yet"}
                           </p>
-                          <p className="text-sm text-ink-muted">
-                            Paste a URL or an image anywhere with <Kbd>⌘V</Kbd>, drop files on the window, or use the +
-                            button.
+                          <p className="text-[15px] text-ink-muted">
+                            Paste a URL or an image anywhere with <Kbd>⌘V</Kbd>, drop files on the window, or press Add.
                           </p>
                         </div>
                       ))
                     )}
                   </div>
                 ) : params.type === "source" && library && items ? (
-                  <SourceGroups
-                    items={items}
-                    view={params.view}
-                    selection={selection}
-                    toggle={toggle}
-                    shelf={!category}
-                  />
+                  <SourceGroups items={items} view={params.view} selection={selection} toggle={toggle} />
                 ) : params.type === "skill" && library && items ? (
                   <SkillPackGroups items={items} view={params.view} selection={selection} toggle={toggle} />
                 ) : params.view === "grid" ? (
-                  <div
-                    ref={gridRef}
-                    className={cn(
-                      "grid gap-x-6 gap-y-10 data-flipping:pointer-events-none",
-                      rail
-                        ? "grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))]"
-                        : "grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))]",
-                    )}
-                  >
+                  <div ref={gridRef} className={cn(CARDS, "data-flipping:pointer-events-none")}>
                     {items?.map((r) => (
                       // the cell is what Flip moves; the card and its screenshot inside are never transformed
-                      <div
-                        key={r.id}
-                        data-flip-id={r.id}
-                        className={cn(
-                          "min-w-0",
-                          // D3: pointer devices lift a card 2px; off while cards move and with reduced motion
-                          rail &&
-                            "transition-[translate] duration-200 ease-out in-data-flipping:translate-none motion-safe:pointer-fine:hover:-translate-y-0.5",
-                        )}
-                      >
+                      <div key={r.id} data-flip-id={r.id} className="min-w-0">
                         <ResourceCard
                           resource={r}
                           selected={selection.includes(r.id)}
                           selecting={selection.length > 0}
                           onToggle={toggle(r.id)}
-                          compact={rail}
                         />
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div ref={gridRef} className="flex flex-col gap-1 data-flipping:pointer-events-none">
+                  <div ref={gridRef} className="-mx-3 flex flex-col gap-1 data-flipping:pointer-events-none">
                     {items?.map((r) => (
                       <div key={r.id} data-flip-id={r.id}>
                         <ResourceRow

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Check, ChevronDown, ExternalLink, Loader2 } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { DesignCandidateDTO } from "@pivot/core/types";
 import { cn } from "@/lib/utils";
+import { Working } from "@/components/brand";
 
 /**
  * Gate 1 on the session page: the references Claude proposed, numbered, with previews (a library reference's cover, or
@@ -14,24 +15,32 @@ import { cn } from "@/lib/utils";
 export function DesignCandidates({
   candidates,
   bare = false,
+  all,
+  onAll,
 }: {
   candidates: DesignCandidateDTO[];
-  /** Inside the session page's collapsed References row, which already names the section and counts the picks. */
+  /** Inside the session page's References part, which already names it: small pictures, then all of them on request. */
   bare?: boolean;
+  /** Whether every proposed reference shows, when the page keeps it (it makes room for them). */
+  all?: boolean;
+  onAll?: (all: boolean) => void;
 }) {
   const picked = candidates.filter((c) => c.selected);
-  const [showAll, setShowAll] = useState(false);
+  const [own, setOwn] = useState(false);
+  const showAll = all ?? own;
+  const setShowAll = onAll ?? setOwn;
   // the link Claude gives ends in #references, but the section only exists once the session has loaded
   useEffect(() => {
     if (window.location.hash === "#references") document.getElementById("references")?.scrollIntoView();
   }, []);
-  const full = !picked.length || showAll;
+  const full = (!picked.length && !bare) || showAll;
+  const few = picked.length ? picked : bare ? candidates.slice(0, 4) : [];
   return (
     <section
       id="references"
       aria-labelledby={bare ? undefined : "references-heading"}
       aria-label={bare ? "References" : undefined}
-      className="scroll-mt-28 space-y-4"
+      className="scroll-mt-28 space-y-3"
     >
       <div className="max-w-4xl space-y-1 empty:hidden">
         {!bare && (
@@ -58,23 +67,27 @@ export function DesignCandidates({
           </p>
         )}
       </div>
-      {picked.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3">
-          {!showAll && picked.map((c) => <PickedChip key={c.id} c={c} />)}
-          <button
-            type="button"
-            aria-expanded={showAll}
-            aria-controls="references-all"
-            onClick={() => setShowAll((o) => !o)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink-secondary outline-none hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text focus-visible:outline-solid"
-          >
-            {showAll ? "Show picked only" : `Show all ${candidates.length} references`}
-            <ChevronDown
-              aria-hidden
-              className={cn("size-4 transition-transform motion-reduce:transition-none", showAll && "rotate-180")}
-            />
-          </button>
-        </div>
+      {!showAll && few.length > 0 && (
+        <ul className={cn("grid gap-x-3 gap-y-3", bare ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4 lg:grid-cols-6")}>
+          {few.map((c) => (
+            <Mini key={c.id} c={c} />
+          ))}
+        </ul>
+      )}
+      {(showAll || few.length > 0) && (showAll || few.length < candidates.length || picked.length > 0) && (
+        <button
+          type="button"
+          aria-expanded={showAll}
+          aria-controls="references-all"
+          onClick={() => setShowAll(!showAll)}
+          className="min-h-6 rounded-sm text-[13px] text-link outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text focus-visible:outline-solid [@media(pointer:coarse)]:min-h-11"
+        >
+          {showAll
+            ? picked.length
+              ? "Show picked only"
+              : "Show fewer"
+            : `Why these${candidates.length > few.length ? `, and all ${candidates.length} proposed` : ""}`}
+        </button>
       )}
       <div id="references-all" hidden={!full} className="space-y-4">
         {GROUPS.map(({ category, label, hint }) => {
@@ -86,7 +99,7 @@ export function DesignCandidates({
                 {label} <span className="font-normal text-ink-muted">· {group.length}</span>
                 <span className="ml-2 font-normal text-ink-muted">{hint}</span>
               </h3>
-              <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {group.map((c) => (
                   <Candidate key={c.id} c={c} dimmed={picked.length > 0 && !c.selected} />
                 ))}
@@ -99,33 +112,37 @@ export function DesignCandidates({
   );
 }
 
-/** A picked reference, compact: its preview, number and title, linking to it in the library or to the page. */
-function PickedChip({ c }: { c: DesignCandidateDTO }) {
+/** A reference as a small picture with its name, linking to it in the library or to the page. */
+function Mini({ c }: { c: DesignCandidateDTO }) {
   const href = c.resourceId ? `/r/${c.resourceId}` : c.url;
   const body = (
     <>
-      {c.previewUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- PIVOT's own image routes
-        <img src={c.previewUrl} alt="" loading="lazy" className="h-10 w-16 rounded-lg object-cover object-top" />
-      ) : (
-        <span aria-hidden className="h-10 w-16 rounded-lg bg-surface-raised" />
-      )}
-      <span className="font-mono text-xs text-ink-muted">{c.n}</span>
-      <span className="max-w-56 truncate">{c.title}</span>
+      <span className="pic-edge block aspect-[8/5] overflow-hidden rounded-md bg-surface transition-[filter] duration-(--t-fast) group-hover:brightness-108">
+        {c.previewUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- PIVOT's own image routes
+          <img src={c.previewUrl} alt="" loading="lazy" className="size-full object-cover object-top" />
+        )}
+      </span>
+      <span className="mt-1.5 block truncate text-[13px] text-ink-secondary group-hover:text-ink">{c.title}</span>
     </>
   );
   const cls =
-    "flex items-center gap-2.5 rounded-[14px] bg-surface py-1.5 pr-3 pl-1.5 text-sm text-ink outline-none hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text focus-visible:outline-solid";
-  if (!href) return <span className={cls}>{body}</span>;
-  return c.resourceId ? (
-    <Link href={href} className={cls} title={c.title}>
-      {body}
-    </Link>
-  ) : (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={cls} title={c.title}>
-      {body}
-      <span className="sr-only">(opens in a new tab)</span>
-    </a>
+    "group block rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text focus-visible:outline-solid";
+  return (
+    <li className="min-w-0">
+      {!href ? (
+        <span className={cls}>{body}</span>
+      ) : c.resourceId ? (
+        <Link href={href} className={cls} title={c.title}>
+          {body}
+        </Link>
+      ) : (
+        <a href={href} target="_blank" rel="noopener noreferrer" className={cls} title={c.title}>
+          {body}
+          <span className="sr-only">(opens in a new tab)</span>
+        </a>
+      )}
+    </li>
   );
 }
 
@@ -136,7 +153,7 @@ const GROUPS = [
 
 function Candidate({ c, dimmed }: { c: DesignCandidateDTO; dimmed: boolean }) {
   return (
-    <li className="flex flex-col overflow-hidden rounded-[14px] bg-surface">
+    <li className="edge-light flex flex-col overflow-hidden rounded-2xl plate">
       {/* only the preview dims: the text keeps its contrast */}
       <div className={cn(dimmed && "opacity-60")}>
         <Preview c={c} />
@@ -205,7 +222,7 @@ function Preview({ c }: { c: DesignCandidateDTO }) {
     <div className="flex aspect-[16/10] w-full items-center justify-center bg-surface-raised px-4 text-center text-xs text-ink-muted">
       {c.previewStatus === "pending" ? (
         <span className="inline-flex items-center gap-2">
-          <Loader2 className="size-3.5 animate-spin" aria-hidden /> Capturing a preview…
+          <Working className="size-3.5" /> Capturing a preview…
         </span>
       ) : c.previewStatus === "failed" ? (
         `No preview: ${c.previewError}`

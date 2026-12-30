@@ -30,10 +30,13 @@
         background: none;
         border: 1px solid #cdbfae;
         border-radius: 999px;
-        padding: 8px 16px;
+        padding: 12px 16px;
         font: 15px system-ui;
         cursor: pointer;
         color: var(--ink);
+      }
+      .menu-button:hover {
+        background: var(--card);
       }
       #drawer {
         position: fixed;
@@ -65,9 +68,14 @@
       #drawer button {
         background: none;
         border: 0;
+        padding: 13px 6px;
         color: inherit;
         font: 15px system-ui;
         cursor: pointer;
+      }
+      #drawer a:hover,
+      #drawer button:hover {
+        color: var(--link-hover-on-leaf);
       }
       #scrim {
         position: fixed;
@@ -94,6 +102,9 @@
         position: relative;
         cursor: pointer;
       }
+      #billing:hover {
+        background: #b3a28d;
+      }
       #billing::after {
         content: "";
         position: absolute;
@@ -107,6 +118,9 @@
       }
       #billing[aria-checked="true"] {
         background: var(--leaf);
+      }
+      #billing[aria-checked="true"]:hover {
+        background: var(--leaf-hover);
       }
       #billing[aria-checked="true"]::after {
         transform: translateX(22px);
@@ -134,12 +148,15 @@
       }
       [role="tab"] {
         font: 15px system-ui;
-        padding: 8px 16px;
+        padding: 12px 16px;
         border-radius: 999px;
         border: 1px solid #cdbfae;
         background: none;
         cursor: pointer;
         color: var(--ink);
+      }
+      [role="tab"]:hover {
+        background: var(--card);
       }
       [role="tab"][aria-selected="true"] {
         background: var(--ink);

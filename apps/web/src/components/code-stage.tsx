@@ -4,23 +4,13 @@
 // preview stage and its controls, the live preview on the preview origin, the read-only code viewer with file tabs, and
 // the copy button (docs/my-designs-plan.md, Phase 3; the tools in the tabs' row and the three widths, SPEC §25).
 import { useQuery } from "@tanstack/react-query";
-import {
-  Check,
-  Copy,
-  Ellipsis,
-  FileCode,
-  Hammer,
-  ImageOff,
-  Loader2,
-  Maximize2,
-  RotateCcw,
-  XCircle,
-} from "lucide-react";
+import { Check, Copy, Ellipsis, FileCode, Hammer, ImageOff, Maximize2, RotateCcw, XCircle } from "lucide-react";
 import Link from "next/link";
 import { createContext, Fragment, use, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { previewMessage, previewOriginFor } from "@pivot/core/preview-messages";
+import { Working } from "@/components/brand";
 import { WIDTHS, WidthSwitch, type Width } from "@/components/preview-widths";
 import { Button } from "@/components/ui/button";
 import {
@@ -222,7 +212,7 @@ export function LivePreview({
   const [width, setWidth] = useState<Width>("desktop");
   const [run, setRun] = useState(0);
   return (
-    <div className="rounded-[14px] bg-surface p-3">
+    <div>
       <StageTools>
         <WidthSwitch value={width} onChange={setWidth} className="max-sm:hidden" />
         <ReloadButton onClick={() => setRun((n) => n + 1)} />
@@ -240,7 +230,7 @@ export function LivePreview({
         viewport={viewport}
         centre={centre}
         run={run}
-        className={cn("rounded-[10px]", STAGE)}
+        className={cn("pic-edge rounded-2xl", STAGE)}
       />
     </div>
   );
@@ -248,10 +238,10 @@ export function LivePreview({
 
 export function StageEmpty({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-[14px] bg-surface p-3">
-      <div className={cn("grid place-items-center rounded-[10px] bg-canvas p-6 text-center", STAGE_H)}>
+    <div>
+      <div className={cn("edge-light grid place-items-center rounded-2xl plate p-6 text-center", STAGE_H)}>
         <div className="space-y-1">
-          <ImageOff className="mx-auto mb-2 size-5 text-ink-subtle" aria-hidden />
+          <ImageOff className="mx-auto mb-2 size-5 text-ink-muted" aria-hidden />
           <p className="font-medium text-ink">{title}</p>
           <p className="text-sm text-ink-muted">{body}</p>
           <div className="flex flex-wrap justify-center gap-2 pt-3">{children}</div>
@@ -341,7 +331,7 @@ function emphasise(line: string) {
   for (const m of line.matchAll(TOKEN)) {
     const i = m.index ?? 0;
     if (i > last) out.push(line.slice(last, i));
-    const cls = m[1] ? "text-ink-subtle italic" : m[2] ? "text-ink-muted" : "font-medium text-ink";
+    const cls = m[1] ? "text-ink-muted italic" : m[2] ? "text-ink-muted" : "font-medium text-ink";
     out.push(
       <span key={i} className={cls}>
         {m[0]}
@@ -386,7 +376,7 @@ export function CodeBlock({ file, line }: { file: CodeFile; line: number }) {
         tabIndex={0}
         role="region"
         aria-label={`${file.path}, ${lines.length} lines`}
-        className="overflow-x-auto rounded-[10px] bg-canvas py-3.5 font-mono text-[12.5px] leading-[1.7] text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent-text"
+        className="overflow-x-auto rounded-md bg-canvas py-3.5 font-mono text-[12.5px] leading-[1.7] text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent-text"
       >
         <code className="grid w-max min-w-full grid-cols-[auto_1fr]">
           {shown.map((l, i) => (
@@ -394,7 +384,7 @@ export function CodeBlock({ file, line }: { file: CodeFile; line: number }) {
               <span
                 aria-hidden
                 className={cn(
-                  "pr-3.5 pl-4 text-right text-ink-subtle select-none",
+                  "pr-3.5 pl-4 text-right text-ink-muted select-none",
                   line === i + 1 && "bg-surface-raised text-ink",
                 )}
               >
@@ -492,7 +482,7 @@ export function BuildButton({ build: b, size = "sm" }: { build: BuildAction; siz
   const busy = b.building || b.asking;
   return (
     <Button variant="secondary" size={size} onClick={b.start} disabled={busy} title={b.title}>
-      {busy ? <Loader2 className="animate-spin" /> : <Hammer />}
+      {busy ? <Working /> : <Hammer />}
       {buildLabel(b)}
     </Button>
   );
@@ -512,7 +502,7 @@ export function BuildFailed({ error }: { error?: string }) {
   const id = useId();
   const raw = error?.trim() ?? "";
   return (
-    <div role="status" className="mt-2 rounded-[10px] bg-surface px-3 py-2.5">
+    <div role="status" className="mt-2 rounded-md bg-surface px-3 py-2.5">
       <div className="flex items-start gap-2 text-xs">
         <XCircle className="mt-px size-4 shrink-0 text-danger" aria-hidden />
         <p className="min-w-0 flex-1 pt-0.5 text-ink-secondary">

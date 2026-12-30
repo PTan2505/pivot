@@ -445,6 +445,58 @@ describe("the owner's designs in search and in the reference tools", () => {
     expect(textOf(shots)).toMatch(/Screenshot 1 of 2 \(desktop\).*\nScreenshot 2 of 2 \(mobile\)/);
   });
 
+  it("leaves out the screenshots of code since replaced, and never passes them off as the original", async () => {
+    const pivot = fakePivot();
+    await runTool(tool("save_my_design"), pivot.source, { ...base(), screenshots: ["hero-desktop.png"] });
+    const r = pivot.designs.get(ID)!;
+    const old = r.assets.find((a) => a.role === "design-shot")!;
+    const d = r.meta.myDesign as MyDesignMeta;
+    d.earlierShots = [old.id];
+
+    // no screenshot of the new code yet: they are sent, said to be of earlier code
+    const only = await runTool(tool("get_reference_images"), pivot.source, { id: ID, which: "shots" });
+    expect(textOf(only)).toMatch(/These show EARLIER code/);
+    expect(only.structuredContent).toMatchObject({ total: 1, ofEarlierCode: true, returned: [old.id] });
+    const none = textOf(await runTool(tool("get_my_design"), pivot.source, { id: ID }));
+    expect(none).toMatch(/No screenshots of this code: the 1 PIVOT holds/);
+    expect(none).not.toContain("Screenshots of the original");
+
+    r.assets.push({ ...old, id: "new-shot" });
+    const shots = await runTool(tool("get_reference_images"), pivot.source, { id: ID, which: "shots" });
+    expect(shots.structuredContent).toMatchObject({
+      total: 1,
+      ofEarlierCode: false,
+      earlierLeftOut: 1,
+      returned: ["new-shot"],
+    });
+    expect(textOf(shots)).toMatch(/Left out: 1 of earlier code/);
+    const got = await runTool(tool("get_my_design"), pivot.source, { id: ID });
+    expect((got.structuredContent!.screenshots as { assetId: string }[]).map((s) => s.assetId)).toEqual(["new-shot"]);
+  });
+
+  it("save_my_design says what happened to the screenshots of the code it replaced", async () => {
+    const pivot = fakePivot();
+    await runTool(tool("save_my_design"), pivot.source, base());
+    const save = pivot.source.saveMyDesign!.bind(pivot.source);
+    // as the app answers: the screenshots it had are marked once the code is replaced
+    pivot.source.saveMyDesign = async (input) => {
+      const res = await save(input);
+      (res.resource.meta.myDesign as MyDesignMeta).earlierShots = res.resource.assets
+        .filter((a) => a.role === "design-shot")
+        .map((a) => a.id);
+      return res;
+    };
+    const again = { ...base(), id: ID, replaceCode: true };
+    const bare = textOf(await runTool(tool("save_my_design"), pivot.source, { ...again, screenshots: undefined }));
+    expect(bare).toMatch(/NO SCREENSHOTS OF THIS CODE: the 2 PIVOT holds/);
+    await fs.writeFile(path.join(root, "hero-v2-desktop.png"), Buffer.concat([PNG, Buffer.from("2")]));
+    const res = await runTool(tool("save_my_design"), pivot.source, {
+      ...again,
+      screenshots: ["hero-v2-desktop.png"],
+    });
+    expect(textOf(res)).toMatch(/Screenshots of the earlier code: 2 kept, shown apart from the new ones/);
+  });
+
   it("save_reference can't make one", async () => {
     const pivot = fakePivot();
     const res = await runTool(tool("save_reference"), pivot.source, { url: "https://odin.ai", type: "my_design" });

@@ -60,7 +60,7 @@ export function AnnotationLayer({
     <div className="space-y-3">
       <div
         ref={frame}
-        className="relative cursor-crosshair touch-none overflow-hidden rounded-[14px] bg-surface select-none"
+        className="edge-light relative cursor-crosshair touch-none overflow-hidden rounded-2xl plate select-none"
         onPointerDown={(e) => {
           if ((e.target as HTMLElement).dataset.marker) return;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -94,7 +94,7 @@ export function AnnotationLayer({
               className={cn(
                 "absolute grid place-items-center outline-2 outline-offset-1 outline-transparent focus-visible:outline-accent-text",
                 a.kind === "pin"
-                  ? "size-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary font-mono text-[11px] text-primary-foreground"
+                  ? "size-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary font-mono text-[12px] text-primary-foreground"
                   : "rounded-[4px] border-2 border-primary bg-primary/10",
               )}
               style={{
@@ -125,7 +125,7 @@ export function AnnotationLayer({
               {a.kind === "pin" ? (
                 i + 1
               ) : (
-                <span className="absolute -top-2.5 -left-2.5 grid size-5 place-items-center rounded-full bg-primary font-mono text-[11px] text-primary-foreground">
+                <span className="absolute -top-2.5 -left-2.5 grid size-5 place-items-center rounded-full bg-primary font-mono text-[12px] text-primary-foreground">
                   {i + 1}
                 </span>
               )}
@@ -158,7 +158,7 @@ export function AnnotationLayer({
         <ol className="space-y-1.5" aria-label="Notes on this screenshot">
           {mine.map((a, i) => (
             <li key={a.id} className="flex items-center gap-2">
-              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-surface-raised font-mono text-[11px]">
+              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-surface-raised font-mono text-[12px]">
                 {i + 1}
               </span>
               <Input
@@ -168,7 +168,7 @@ export function AnnotationLayer({
                 className="h-8 text-xs"
                 onBlur={(e) => e.target.value !== a.note && void save(a.id, { note: e.target.value })}
               />
-              {a.author === "agent" && <span className="text-[11px] text-ink-subtle">agent</span>}
+              {a.author === "agent" && <span className="text-[12px] text-ink-subtle">agent</span>}
               <Button size="icon-xs" variant="ghost" aria-label={`Remove note ${i + 1}`} onClick={() => remove(a.id)}>
                 <Trash2 />
               </Button>

@@ -1,276 +1,313 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-23T00:00:00Z",
+  "generatedAt": "2026-12-29T00:00:00Z",
   "title": "Design System: PIVOT",
   "extensions": {
     "colorMeta": {
       "canvas": {
         "role": "neutral",
-        "displayName": "Slate",
-        "canonical": "#101416",
-        "tonalRamp": ["#0c0b0a", "#272423", "#45413f", "#65605d", "#87817e", "#a9a4a1", "#ccc8c6", "#f0eeec"]
+        "displayName": "Black",
+        "canonical": "#080809",
+        "light": "#ffffff"
+      },
+      "bar": {
+        "role": "neutral",
+        "displayName": "Bar",
+        "canonical": "#1a1a1b",
+        "light": "#dbdbde"
       },
       "surface": {
         "role": "neutral",
-        "displayName": "Slate Surface",
-        "canonical": "#171c1f",
-        "tonalRamp": ["#0d0b09", "#282422", "#47413d", "#685f5b", "#89807b", "#aba39f", "#cec8c5", "#f2edeb"]
+        "displayName": "Graphite",
+        "canonical": "#141415",
+        "light": "#f4f4f5"
       },
       "surface-raised": {
         "role": "neutral",
-        "displayName": "Raised Slate",
-        "canonical": "#1f2629",
-        "tonalRamp": ["#0e0a08", "#2a2420", "#49403b", "#6a5f58", "#8c8079", "#ada39d", "#cfc7c3", "#f3edea"]
+        "displayName": "Raised graphite",
+        "canonical": "#1f1f20",
+        "light": "#e9e9eb"
+      },
+      "selected": {
+        "role": "neutral",
+        "displayName": "Selected",
+        "canonical": "#2f2f2f",
+        "light": "#dfdfe1"
+      },
+      "selected-raised": {
+        "role": "neutral",
+        "displayName": "Selected, raised",
+        "canonical": "#3d3d3e",
+        "light": "#d2d2d5"
       },
       "divider": {
         "role": "neutral",
-        "displayName": "Seam",
-        "canonical": "#2b3337",
-        "tonalRamp": ["#0f0a07", "#2b231e", "#4b3f38", "#6d5e54", "#8e7f75", "#afa29a", "#d1c7c0", "#f4ede8"]
+        "displayName": "Hairline",
+        "canonical": "#2f2f2f",
+        "light": "#dfdfe1"
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Edge",
+        "canonical": "#7a7a7d",
+        "light": "#7a7a7d"
       },
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
-        "canonical": "#e2e8ea",
-        "tonalRamp": ["#0d0b09", "#282421", "#46413c", "#666059", "#88817a", "#a9a49e", "#cdc8c3", "#f1eeea"]
+        "canonical": "#fafafa",
+        "light": "#080809"
       },
       "ink-secondary": {
         "role": "neutral",
-        "displayName": "Ash",
-        "canonical": "#c2cbce",
-        "tonalRamp": ["#0e0a08", "#29241f", "#484039", "#695f56", "#8b8076", "#aca39b", "#cfc8c1", "#f2ede9"]
+        "displayName": "Silver",
+        "canonical": "#dfdfe1",
+        "light": "#2f2f2f"
       },
       "ink-muted": {
         "role": "neutral",
-        "displayName": "Smoke",
-        "canonical": "#95a2a7",
-        "tonalRamp": ["#0f0a07", "#2b231d", "#4b3f36", "#6d5e51", "#8f7f72", "#b0a297", "#d2c7be", "#f5ede7"]
+        "displayName": "Steel",
+        "canonical": "#adaeb0",
+        "light": "#545454"
       },
       "ink-subtle": {
         "role": "neutral",
-        "displayName": "Cinder",
-        "canonical": "#86939a",
-        "tonalRamp": ["#0f0a06", "#2c231b", "#4c3f34", "#6f5e4f", "#917f6f", "#b1a295", "#d3c7bd", "#f5ede6"]
+        "displayName": "Pewter",
+        "canonical": "#97989b",
+        "light": "#5c5c5e"
       },
       "inverse": {
         "role": "neutral",
-        "displayName": "Inverse Ink",
-        "canonical": "#e2e8ea",
-        "tonalRamp": ["#0d0b09", "#282421", "#46413c", "#666059", "#88817a", "#a9a49e", "#cdc8c3", "#f1eeea"]
+        "displayName": "Inverse",
+        "canonical": "#fafafa",
+        "light": "#080809"
       },
       "on-inverse": {
         "role": "neutral",
-        "displayName": "On-inverse Slate",
-        "canonical": "#101416",
-        "tonalRamp": ["#0c0b0a", "#272423", "#45413f", "#65605d", "#87817e", "#a9a4a1", "#ccc8c6", "#f0eeec"]
+        "displayName": "On inverse",
+        "canonical": "#080809",
+        "light": "#fafafa"
       },
-      "accent-fill": {
+      "key": {
         "role": "primary",
-        "displayName": "Mint",
-        "canonical": "#63d0b5",
-        "tonalRamp": ["#190500", "#411602", "#6e2a04", "#9f3f07", "#d3560e", "#ef8354", "#feb597", "#feeae1"]
+        "displayName": "Key",
+        "canonical": "#dedfe1",
+        "light": "#2a2a2c"
       },
-      "on-accent": {
+      "key-hi": {
         "role": "primary",
-        "displayName": "On-accent Slate",
-        "canonical": "#101416",
-        "tonalRamp": ["#0c0b0a", "#272423", "#45413f", "#65605d", "#87817e", "#a9a4a1", "#ccc8c6", "#f0eeec"]
+        "displayName": "Key, top",
+        "canonical": "#f4f4f5",
+        "light": "#3a3a3d"
+      },
+      "key-lo": {
+        "role": "primary",
+        "displayName": "Key, foot",
+        "canonical": "#c3c4c7",
+        "light": "#1f1f21"
+      },
+      "on-key": {
+        "role": "primary",
+        "displayName": "On key",
+        "canonical": "#080809",
+        "light": "#fafafa"
       },
       "accent-text": {
         "role": "primary",
-        "displayName": "Mint Signal",
-        "canonical": "#82dbc5",
-        "tonalRamp": ["#180600", "#3e1902", "#692f02", "#984704", "#c6621a", "#e18e5d", "#fab894", "#ffeadf"]
+        "displayName": "Signal",
+        "canonical": "#fafafa",
+        "light": "#080809"
       },
       "danger": {
         "role": "status",
-        "displayName": "Danger Rose",
-        "canonical": "#f07a86",
-        "tonalRamp": ["#1e0005", "#4a0316", "#78152c", "#aa2944", "#d14f64", "#eb808c", "#feb1b7", "#ffe8e9"]
+        "displayName": "Danger",
+        "canonical": "#ff8a8f",
+        "light": "#a82a35"
       },
       "success": {
         "role": "status",
-        "displayName": "Success Jade",
-        "canonical": "#7bd39a",
-        "tonalRamp": ["#000f07", "#012d1b", "#004f33", "#10734d", "#279869", "#69b891", "#9ed9b9", "#d2fae3"]
+        "displayName": "Success",
+        "canonical": "#7fd6a0",
+        "light": "#17663f"
       },
       "warning": {
         "role": "status",
-        "displayName": "Warning Amber",
-        "canonical": "#ffc24a",
-        "tonalRamp": ["#120900", "#322202", "#573d03", "#7e5a06", "#a8790c", "#c89d4f", "#e5c48b", "#ffeccd"]
-      },
-      "glow-core": {
-        "role": "tertiary",
-        "displayName": "Mint Core",
-        "canonical": "#a7ecd9",
-        "tonalRamp": ["#130900", "#352001", "#5c3a01", "#855602", "#b17305", "#cf9953", "#ebc18d", "#ffebd4"]
-      },
-      "mint": {
-        "role": "tertiary",
-        "displayName": "Mint",
-        "canonical": "#63d0b5",
-        "tonalRamp": ["#190500", "#411602", "#6e2a04", "#9f3f07", "#d3560e", "#ef8354", "#feb597", "#feeae1"]
-      },
-      "glow-deep": {
-        "role": "tertiary",
-        "displayName": "Mint Deep",
-        "canonical": "#1f7a66",
-        "tonalRamp": ["#1d0200", "#4a0801", "#7a1706", "#ac2b16", "#d4523b", "#ed826e", "#fdb4a5", "#ffe9e4"]
-      },
-      "glass": {
-        "role": "neutral",
-        "displayName": "Light Glass",
-        "canonical": "rgb(31 38 41 / 0.72)"
-      },
-      "glass-strong": {
-        "role": "neutral",
-        "displayName": "Strong Glass",
-        "canonical": "rgb(31 38 41 / 0.93)"
-      },
-      "glass-edge": {
-        "role": "neutral",
-        "displayName": "Glass Edge",
-        "canonical": "rgb(226 232 234 / 0.1)"
+        "displayName": "Warning",
+        "canonical": "#f3c25b",
+        "light": "#775000"
       }
     },
     "typographyMeta": {
-      "display": {
-        "displayName": "Display",
-        "purpose": "The page title of a library view; one per screen, clamps 44-72px."
+      "item-title": {
+        "displayName": "Item title",
+        "purpose": "The name on an item's page; the only large type (30px below xl)."
       },
-      "title-lg": {
-        "displayName": "Title large",
-        "purpose": "Note-card quotes, skill-pack headings, dialog titles."
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "Settings, Capture queue, a collection, Trash, Inbox."
       },
-      "title": {
-        "displayName": "Title",
-        "purpose": "Card and list-row titles."
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Session titles, dialog titles, source and pack groups."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Settings sections, More like this, empty states."
+      },
+      "subsection": {
+        "displayName": "Subsection",
+        "purpose": "A project's name above its sessions."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Body text set on body; notes, fields, Markdown."
+        "purpose": "Body text, fields, Markdown, list row names."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Pills, buttons, tabs; 13px in sm controls, 15px in the section nav."
+        "purpose": "Buttons, tabs, chips, card names and hosts."
       },
-      "meta": {
-        "displayName": "Meta",
-        "purpose": "host · tag lines and breadcrumbs in ink-subtle."
+      "small": {
+        "displayName": "Small",
+        "purpose": "Counts, fold summaries, status notes, sm buttons."
       },
       "mono": {
         "displayName": "Mono",
-        "purpose": "Code and prompt previews, keyboard hints, counts (12-13px)."
+        "purpose": "Code, file names, ids; 12-13px."
       }
     },
     "shadows": [
       {
         "name": "overlay",
-        "value": "0 24px 64px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.35)",
-        "purpose": "Strong-glass overlays only: menus, popovers, section panel, dialogs, palette, toasts, selection bar."
+        "value": "var(--shadow-overlay)",
+        "purpose": "What floats: menus, popovers, dialogs, the palette, toasts, the dock, the selection bar."
       },
       {
-        "name": "glass-sheen",
-        "value": "inset 0 1px 0 rgb(255 248 240 / 0.07)",
-        "purpose": "Inner top highlight on both glass grades."
+        "name": "lit",
+        "value": "inset 0 0 0 1px var(--rim), inset 0 1px 0 var(--lit)",
+        "purpose": "The machined top edge of floating panels and switch tracks."
+      },
+      {
+        "name": "bar",
+        "value": "0 8px 24px rgb(0 0 0 / 0.55)",
+        "purpose": "Under each island of the header."
       }
     ],
     "materials": [
       {
-        "name": "glass",
-        "value": "background rgb(31 38 41 / 0.72); backdrop-filter blur(24px) saturate(1.5); 1px glass-edge border; glass-sheen",
-        "purpose": "Top bar only; ink-secondary, ink-muted and ink-subtle resolve to ink inside it."
+        "name": "key",
+        "value": "key-hi to key-lo, a round (conic) reflection, a thin rim, and light leaking from behind (bg-key, --leak)",
+        "purpose": "The one primary action per screen."
       },
       {
-        "name": "glass-strong",
-        "value": "background rgb(31 38 41 / 0.93); backdrop-filter blur(24px) saturate(1.5); 1px glass-edge border; glass-sheen + overlay shadow",
-        "purpose": "Overlays; ink-subtle resolves to ink-muted inside it."
+        "name": "overlay-panel",
+        "value": "surface-raised + lit + overlay",
+        "purpose": "Menus, popovers, selects, dock, selection bar, toasts; ink-subtle resolves to ink-muted inside."
       },
       {
-        "name": "scrim",
-        "value": "rgb(0 0 0 / 0.5) dialogs, 0.55 alert dialogs, with backdrop-blur-xs",
-        "purpose": "Behind modal dialogs."
+        "name": "dialog-panel",
+        "value": "surface + lit + overlay",
+        "purpose": "Dialogs and the command palette."
       },
       {
-        "name": "mint-pool",
-        "value": "radial gradients glow-core 45% / mint 32% / glow-deep 26% centred at the bar bottom (md+); glow-core 40% / mint 28% low and wide on phones",
-        "purpose": "Light behind the solid search field, top bar only."
+        "name": "satin",
+        "value": "the part's own colour + a round (conic) reflection + rim + a faint light from behind (--leak-soft)",
+        "purpose": "Secondary buttons, chips, the fill that marks where you are."
       },
       {
-        "name": "mint-seam",
-        "value": "2px horizontal gradient glow-deep→mint→glow-core→mint→glow-deep at the bar bottom, 12px upward bloom of mint 34%, masked transparent→22%→78%→transparent",
-        "purpose": "Glowing seam on the top bar lower edge."
+        "name": "plate",
+        "value": "surface + grain + soft light + rim",
+        "purpose": "Panels on the page; ink-subtle resolves to ink-muted inside."
+      },
+      {
+        "name": "bar-metal",
+        "value": "bar + grain + broad bands of light",
+        "purpose": "The header's first and last islands (island); search is canvas."
+      },
+      {
+        "name": "pic-edge",
+        "value": "2px titanium bezel",
+        "purpose": "Every picture frame."
       }
     ],
     "motion": [
       {
-        "name": "hover",
-        "value": "150ms ease-out",
-        "purpose": "Hover, pill and colour changes."
+        "name": "fast",
+        "value": "120ms",
+        "purpose": "Colour changes, presses."
       },
       {
-        "name": "panel-open",
-        "value": "180ms cubic-bezier(0.2, 0.8, 0.2, 1); from scale 0.96, translateY -4px, opacity 0",
-        "purpose": "Section panel opening."
+        "name": "base",
+        "value": "180ms",
+        "purpose": "Chevrons, small reveals."
       },
       {
-        "name": "panel-close",
-        "value": "140ms ease-in",
-        "purpose": "Section panel closing."
+        "name": "slow",
+        "value": "260ms",
+        "purpose": "The fill that marks where you are; Tags pushing the wall."
       },
       {
-        "name": "panel-glide",
-        "value": "270ms cubic-bezier(0.45, 0, 0.25, 1); content slides 32px, blur 2px",
-        "purpose": "Moving the section panel between sections and swapping its content."
+        "name": "travel",
+        "value": "340ms",
+        "purpose": "A picture opening into its page, the wall closing up, a width change."
       },
       {
-        "name": "dialog",
-        "value": "100ms fade + zoom from 95%",
-        "purpose": "Dialogs and alert dialogs."
+        "name": "light",
+        "value": "520ms cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Light spreading from the mode switch, or closing into it."
       },
       {
-        "name": "selection-bar",
-        "value": "200ms fade + 8px rise",
-        "purpose": "Selection bar entrance."
+        "name": "cursor-light",
+        "value": "follows the cursor, 22% of the way each frame; reach 260px",
+        "purpose": "The light on the metal. Mouse only, off with reduced motion."
+      },
+      {
+        "name": "ease-arrive",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Arrivals."
+      },
+      {
+        "name": "ease-move",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Moves and the turning mark."
       },
       {
         "name": "scroll-shot",
-        "value": "linear, ~1 frame-height/s (1.5-30s); return 500ms ease-out",
-        "purpose": "Reference cards scrolling their full-page shot on hover."
-      },
-      {
-        "name": "folder-stagger",
-        "value": "90ms per folder, capped at 450ms",
-        "purpose": "Folder shelf entrance."
+        "value": "linear, about 1 frame-height/s (1.5-30s); return 500ms ease-out",
+        "purpose": "A reference scrolling its full page on hover."
       },
       {
         "name": "reduced-motion",
-        "value": "all transitions and animations 0.01ms",
+        "value": "nothing travels, turns or scales; lists and pages crossfade",
         "purpose": "prefers-reduced-motion."
       }
     ],
     "breakpoints": [
       {
         "name": "sm",
-        "value": "40rem (640px)"
+        "value": "40rem (640px)",
+        "note": "two pictures per row"
       },
       {
         "name": "md",
         "value": "48rem (768px)",
-        "note": "top bar becomes fixed; side gutter 40px"
+        "note": "side gutter 20px"
       },
       {
         "name": "lg",
         "value": "64rem (1024px)",
-        "note": "search joins the top bar row"
+        "note": "three cards per row (four from 1280px, five from 1680px, six from 2160px), sticky header, no dock; side gutter 28px"
+      },
+      {
+        "name": "xl",
+        "value": "80rem (1280px)",
+        "note": "search is centred in the header row, at most 440px"
       }
     ],
     "layoutVars": [
       {
         "name": "--topbar-h",
-        "value": "76px until measured",
-        "purpose": "Live top-bar height; pads main and offsets scroll targets from md."
+        "value": "measured live; 0 below lg",
+        "purpose": "How much of the window the header covers; offsets scroll targets."
       }
     ]
   },
@@ -279,99 +316,86 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one mint action per screen, dark label.",
-      "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg> Add</button>",
-      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:9999px;font:500 14px/1.2 Geist,sans-serif;cursor:pointer;transition:background-color 150ms ease-out,color 150ms ease-out;background:var(--accent-fill, #63d0b5);color:var(--on-accent, #101416);} .ds-btn-primary:hover{background:color-mix(in oklab,var(--accent-fill, #63d0b5) 90%,transparent);} .ds-btn-primary:focus-visible{outline:2px solid var(--accent-text, #82dbc5);outline-offset:3px;}"
+      "description": "The one silver key per screen.",
+      "html": "<button class=\"ds-key\">Add</button>",
+      "css": ".ds-key{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:9999px;font:500 14px/20px Geist,sans-serif;cursor:pointer;transition:background-color 120ms ease-out,color 120ms ease-out;color:var(--on-key, #080809);background:linear-gradient(var(--key-hi, #f4f4f5),var(--key, #dedfe1) 40%,var(--key-lo, #c3c4c7));} .ds-key:hover{filter:brightness(1.06);} .ds-key:focus-visible{outline:2px solid var(--accent-text, #fafafa);outline-offset:3px;}"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Every other action: a quiet surface pill.",
-      "html": "<button class=\"ds-btn-secondary\">Collections</button>",
-      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:9999px;font:500 14px/1.2 Geist,sans-serif;cursor:pointer;transition:background-color 150ms ease-out,color 150ms ease-out;background:var(--surface, #171c1f);color:var(--ink-secondary, #c2cbce);} .ds-btn-secondary:hover{background:var(--surface-raised, #1f2629);color:var(--ink, #e2e8ea);} .ds-btn-secondary:focus-visible{outline:2px solid var(--accent-text, #82dbc5);outline-offset:3px;}"
+      "description": "Every other action.",
+      "html": "<button class=\"ds-sec\">Copy for Claude</button>",
+      "css": ".ds-sec{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:9999px;font:500 14px/20px Geist,sans-serif;cursor:pointer;transition:background-color 120ms ease-out,color 120ms ease-out;color:var(--ink, #fafafa);background:var(--surface-raised, #1f1f20);} .ds-sec:hover{background:var(--selected, #2f2f2f);} .ds-sec:focus-visible{outline:2px solid var(--accent-text, #fafafa);outline-offset:3px;}"
     },
     {
       "name": "Ghost Button",
       "kind": "button",
       "refersTo": "button-ghost",
-      "description": "Actions inside glass containers (selection bar, menus).",
-      "html": "<button class=\"ds-btn-ghost\">Copy context</button>",
-      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:9999px;font:500 14px/1.2 Geist,sans-serif;cursor:pointer;transition:background-color 150ms ease-out,color 150ms ease-out;background:transparent;color:var(--ink-secondary, #c2cbce);} .ds-btn-ghost:hover{background:var(--surface, #171c1f);color:var(--ink, #e2e8ea);} .ds-btn-ghost:focus-visible{outline:2px solid var(--accent-text, #82dbc5);outline-offset:3px;}"
+      "description": "Quiet actions beside others.",
+      "html": "<button class=\"ds-gho\">Clear filters</button>",
+      "css": ".ds-gho{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:9999px;font:500 14px/20px Geist,sans-serif;cursor:pointer;transition:background-color 120ms ease-out,color 120ms ease-out;color:var(--ink-secondary, #dfdfe1);background:transparent;} .ds-gho:hover{color:var(--ink, #fafafa);background:var(--selected, #2f2f2f);} .ds-gho:focus-visible{outline:2px solid var(--accent-text, #fafafa);outline-offset:3px;}"
     },
     {
-      "name": "Search Field",
-      "kind": "input",
-      "refersTo": "search-field",
-      "description": "Solid 44px surface pill in the top bar; the mint pool glows around it.",
-      "html": "<label class=\"ds-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input placeholder=\"Search your bag — sites, prompts, skills…\" aria-label=\"Search\"><kbd>⌘K</kbd></label>",
-      "css": ".ds-search{display:flex;align-items:center;gap:10px;height:44px;width:100%;max-width:560px;padding:0 18px;border-radius:9999px;background:var(--surface, #171c1f);color:var(--ink-muted, #95a2a7);} .ds-search input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink, #e2e8ea);font:400 15px Geist,sans-serif;outline:none;} .ds-search input::placeholder{color:var(--ink-muted, #95a2a7);} .ds-search kbd{font:400 12px 'Geist Mono',monospace;color:var(--ink-subtle, #86939a);} .ds-search:focus-within{outline:2px solid var(--accent-text, #82dbc5);outline-offset:3px;}"
-    },
-    {
-      "name": "Section Nav",
+      "name": "Segmented Switch",
       "kind": "nav",
-      "refersTo": "nav-pill-idle",
-      "description": "Section pills on the top bar glass: idle ink, hover surface, current inverse.",
-      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-pill\" href=\"#\">Library</a><a class=\"ds-nav-pill\" href=\"#\">Knowledge</a><a class=\"ds-nav-pill is-on\" href=\"#\" aria-current=\"page\">Sources</a><a class=\"ds-nav-pill\" href=\"#\">Skills</a></nav>",
-      "css": ".ds-nav{display:flex;flex-wrap:wrap;gap:4px;} .ds-nav-pill{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:9999px;font:500 15px Geist,sans-serif;color:var(--ink, #e2e8ea);text-decoration:none;transition:background-color 150ms;} .ds-nav-pill:hover{background:var(--surface, #171c1f);} .ds-nav-pill.is-on{background:var(--inverse, #e2e8ea);color:var(--on-inverse, #101416);} .ds-nav-pill:focus-visible{outline:2px solid var(--accent-text, #82dbc5);outline-offset:3px;}"
+      "refersTo": "tab-current",
+      "description": "Library / Sessions, widths, grid / list: pick one.",
+      "html": "<div class=\"ds-seg\"><a href=\"#\" aria-current=\"page\">Library</a><a href=\"#\">Sessions</a></div>",
+      "css": ".ds-seg{display:inline-flex;gap:2px;padding:3px;border-radius:9999px;background:var(--surface, #141415);} .ds-seg a{display:flex;align-items:center;height:34px;padding:0 14px;border-radius:9999px;font:400 14px/20px Geist,sans-serif;color:var(--ink-secondary, #dfdfe1);text-decoration:none;} .ds-seg a[aria-current]{font-weight:500;color:var(--ink, #fafafa);background:var(--selected, #2f2f2f);}"
     },
     {
-      "name": "Tag Pill",
+      "name": "Filter Chip",
       "kind": "chip",
-      "refersTo": "pill-idle",
-      "description": "Filter pills: surface idle, inverse when chosen, count at 70%.",
-      "html": "<div class=\"ds-pills\"><button class=\"ds-pill is-on\">All</button><button class=\"ds-pill\">Dashboard <span>12</span></button><button class=\"ds-pill\">Pricing <span>4</span></button></div>",
-      "css": ".ds-pills{display:flex;flex-wrap:wrap;gap:8px;} .ds-pill{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border:0;border-radius:9999px;font:500 14px Geist,sans-serif;background:var(--surface, #171c1f);color:var(--ink-secondary, #c2cbce);cursor:pointer;transition:background-color 150ms ease-out;} .ds-pill span{opacity:.7;font-variant-numeric:tabular-nums;} .ds-pill:hover{background:var(--surface-raised, #1f2629);color:var(--ink, #e2e8ea);} .ds-pill.is-on{background:var(--inverse, #e2e8ea);color:var(--on-inverse, #101416);} .ds-pill:focus-visible{outline:2px solid var(--accent-text, #82dbc5);outline-offset:3px;}"
+      "refersTo": "chip-pressed",
+      "description": "A value to narrow by; several can be pressed.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"true\">Pricing 4</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;height:32px;padding:0 12px;border:0;border-radius:9999px;font:400 14px/20px Geist,sans-serif;color:var(--ink-secondary, #dfdfe1);background:var(--surface, #141415);} .ds-chip[aria-pressed=true]{font-weight:500;color:var(--on-inverse, #080809);background:var(--inverse, #fafafa);}"
     },
     {
       "name": "Resource Card",
       "kind": "card",
-      "refersTo": "glass-card",
-      "description": "Glass tile (owner exception): a blurred copy of the card's own picture behind a tint that deepens toward the caption, a top sheen, a 16% mint highlight that follows the pointer and a white rim; a sharp 16:10 canvas frame inside, then favicon, title, host and facet chips. Hover adds an mint edge and Open/Copy.",
-      "html": "<a class=\"ds-card\" href=\"#\"><div class=\"ds-card-frame\"></div><div class=\"ds-card-row\"><span class=\"ds-card-fav\">L</span><span class=\"ds-card-title\">Linear — Issues board</span></div><div class=\"ds-card-meta\">linear.app</div><div class=\"ds-card-chips\"><span class=\"ds-card-chip\"><i>Page type</i>Dashboard</span></div></a>",
-      "css": ".ds-card{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:12px;width:360px;padding:8px 8px 14px;border-radius:18px;text-decoration:none;background:linear-gradient(180deg,rgb(255 248 240/.1),rgb(255 248 240/0) 22%),linear-gradient(180deg,rgb(18 12 9/.25),rgb(14 10 8/.62) 46%,rgb(10 7 5/.92)),#120c09;box-shadow:inset 0 1px 0 rgb(255 255 255/.42);} .ds-card:focus-visible{outline:2px solid var(--accent-text, #82dbc5);outline-offset:3px;} .ds-card-frame{aspect-ratio:16/10;border-radius:11px;background:var(--canvas, #101416);} .ds-card-row{display:flex;align-items:center;gap:8px;padding:0 6px;} .ds-card-fav{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--surface-raised, #1f2629);color:var(--ink-secondary, #c2cbce);font:500 11px Geist,sans-serif;} .ds-card-title{font:500 16px/1.4 Geist,sans-serif;color:var(--ink, #e2e8ea);} .ds-card-meta{padding:0 6px;margin-top:-6px;font:400 14px/1.4 Geist,sans-serif;color:var(--ink-muted, #95a2a7);} .ds-card-chips{display:flex;gap:6px;padding:0 6px;margin-top:-6px;} .ds-card-chip{height:24px;display:inline-flex;align-items:center;gap:4px;padding:0 10px;border-radius:999px;background:rgb(251 243 234/.08);color:var(--ink, #e2e8ea);font:500 12px Geist,sans-serif;} .ds-card-chip i{font-style:normal;font-weight:400;color:var(--ink-secondary, #c2cbce);}"
-    },
-    {
-      "name": "Glass Overlay Menu",
-      "kind": "custom",
-      "refersTo": "overlay",
-      "description": "Strong glass for menus, popovers, dialogs, palette and toasts.",
-      "html": "<div class=\"ds-menu\" role=\"menu\"><div class=\"ds-menu-label\">Collections</div><button class=\"ds-menu-item\" role=\"menuitem\">Onboarding refs<span>8</span></button><button class=\"ds-menu-item\" role=\"menuitem\">Pricing pages<span>3</span></button></div>",
-      "css": ".ds-menu{width:256px;padding:4px;border-radius:14px;background-color:var(--glass-strong, rgb(31 38 41 / 0.93));-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);border:1px solid var(--glass-edge, rgb(226 232 234 / 0.1));box-shadow:inset 0 1px 0 rgb(255 248 240 / 0.07),0 24px 64px rgb(0 0 0 / 0.6),0 2px 8px rgb(0 0 0 / 0.35);--ink-subtle:var(--ink-muted, #95a2a7);} .ds-menu-label{padding:6px 8px;font:400 12px Geist,sans-serif;color:var(--ink-subtle);} .ds-menu-item{display:flex;width:100%;align-items:center;padding:6px 8px;border:0;border-radius:10px;background:transparent;color:var(--ink, #e2e8ea);font:400 14px Geist,sans-serif;cursor:pointer;} .ds-menu-item span{margin-left:auto;font:400 12px 'Geist Mono',monospace;color:var(--ink-subtle);} .ds-menu-item:hover,.ds-menu-item:focus-visible{background:var(--surface-raised, #1f2629);outline:none;}"
-    },
-    {
-      "name": "Mint Top Bar",
-      "kind": "custom",
-      "description": "Signature: light glass bar, mint pool behind the solid search, glowing seam at the bottom edge.",
-      "html": "<header class=\"ds-bar\"><div class=\"ds-bar-glass\"></div><strong class=\"ds-bar-logo\">PIVOT</strong><label class=\"ds-bar-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><span>Search your bag…</span></label><button class=\"ds-bar-add\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg> Add</button></header>",
-      "css": ".ds-bar{position:relative;isolation:isolate;display:flex;align-items:center;gap:16px;padding:16px 40px;background:var(--canvas, #101416);overflow:hidden;} .ds-bar::before{content:'';position:absolute;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(22% 130% at 50% 100%,color-mix(in oklch,var(--glow-core, #a7ecd9) 45%,transparent),transparent 72%),radial-gradient(34% 190% at 50% 100%,color-mix(in oklch,var(--glow, #63d0b5) 32%,transparent),transparent 74%),radial-gradient(48% 260% at 50% 100%,color-mix(in oklch,var(--glow-deep, #1f7a66) 26%,transparent),transparent 78%);} .ds-bar-glass{position:absolute;inset:0;z-index:-1;background:var(--glass, rgb(31 38 41 / 0.72));-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);border-bottom:1px solid var(--glass-edge, rgb(226 232 234 / 0.1));box-shadow:inset 0 1px 0 rgb(255 248 240 / 0.07);} .ds-bar::after{content:'';position:absolute;inset:auto 0 -1px;height:12px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--glow-deep, #1f7a66) 18%,var(--glow, #63d0b5) 38%,var(--glow-core, #a7ecd9) 50%,var(--glow, #63d0b5) 62%,var(--glow-deep, #1f7a66) 82%,transparent) bottom/100% 2px no-repeat,linear-gradient(to top,color-mix(in oklch,var(--glow, #63d0b5) 34%,transparent),transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);} .ds-bar-logo{font:500 16px Geist,sans-serif;letter-spacing:-0.02em;color:var(--ink, #e2e8ea);} .ds-bar-search{flex:1;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px;height:44px;padding:0 18px;border-radius:9999px;background:var(--surface, #171c1f);color:var(--ink-muted, #95a2a7);font:400 15px Geist,sans-serif;} .ds-bar-add{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:9999px;font:500 14px/1.2 Geist,sans-serif;cursor:pointer;transition:background-color 150ms ease-out,color 150ms ease-out;height:40px;padding:0 20px;background:var(--accent-fill, #63d0b5);color:var(--on-accent, #101416);} .ds-bar-add:focus-visible{outline:2px solid var(--accent-text, #82dbc5);outline-offset:3px;}"
+      "refersTo": "card-frame",
+      "description": "A picture and one line of words; no tile around them.",
+      "html": "<a class=\"ds-card\" href=\"#\"><span class=\"ds-pic\"></span><span class=\"ds-cap\"><b>Orbit</b><i>orbit.example</i></span></a>",
+      "css": ".ds-card{display:block;width:320px;text-decoration:none;} .ds-pic{display:block;aspect-ratio:8/5;border-radius:16px;background:var(--surface, #141415);} .ds-card:hover .ds-pic{filter:brightness(1.08);} .ds-cap{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font:400 14px/20px Geist,sans-serif;} .ds-cap b{font-weight:500;color:var(--ink, #fafafa);} .ds-cap i{font-style:normal;color:var(--ink-muted, #adaeb0);}"
     }
   ],
   "narrative": {
-    "northStar": "Slate & Mint",
-    "overview": "The saved work is the light source. The chrome is a dark slate that screenshots glow out of: a cool slate ground with oxblood-brown surface steps, warm white ink, and orange light pooled behind frosted glass at the top of the screen. It refuses the category default of a neutral grey gallery with one blue accent. Saved screenshots keep their true colour because nothing tinted or translucent ever sits on them.\n\nThe interface is dense and quiet. There is no sidebar; one top bar carries the sections, the search and the single primary action, and everything below it is the work. Hierarchy comes from surface steps, not lines or shadows. Two materials exist: solid surfaces for everything that holds saved work, and frosted warm glass for the chrome and the things that float over the work (menus, dialogs, toasts, the selection bar). The one moment of light, the mint, lives only inside the top bar.\n\nPIVOT is dark only, in the app and the extension. There is no light theme and no theme toggle; `color-scheme: dark` is set on the root and the theme provider forces `dark`.",
+    "northStar": "Titanium",
+    "overview": "Machined metal on black. The interface is black and silver only, so the one source of colour on screen is the work that was saved. Hierarchy comes from brightness: near-black surfaces step up to graphite, words run from silver to white, and the single primary action is a lit silver key. Every raised part is metal: the key is polished, buttons and panels are satin, the header and the page are brushed, and a picture sits in a thin titanium bezel. One light falls on all of it and follows the cursor. Nothing is frosted or tinted.\n\nThe app has two modes, and the header says which one you are in: **Library** (what was collected) and **Sessions** (what is being designed). Everything below the header is pictures, three to a row, each with its name under it.\n\n**Dark and light.** PIVOT follows the system setting (`prefers-color-scheme`) until the owner picks a mode with the light/dark key in the top bar; the pick is remembered (next-themes, `localStorage` key `pivot-mode`) and set before the first paint, so the page never flashes the other mode. Dark is the reference: the light values below are its pair, token for token. The extension follows the system setting only.",
     "keyCharacteristics": [
-      "Cool slate canvas, surfaces stepped in grey-blue, warm white ink.",
-      "One mint filled button per screen; everything else is a quiet surface pill.",
-      "Frosted glass on chrome and overlays, plus the folders and record cards (owner exceptions); the screenshot inside a card is never covered.",
-      "Mint light pooled in the top bar and a glowing seam along its lower edge, never under page text.",
-      "Binary radius: pills for controls, 14px for containers.",
-      "Geist at 400 and 500 only; one display title per view."
+      "Black canvas with neutral graphite steps (dark); white canvas with neutral grey steps and a near-black key (light).",
+      "One silver key per screen; everything else is a quiet graphite pill or bare words.",
+      "Equal cards that stay about 290 to 400px wide, so a wide window shows more of them; names always shown.",
+      "Gradients only draw metal and light, in black, silver and white. No glass, no coloured glow.",
+      "A selected thing is filled. It never has a line down one of its edges, in any colour.",
+      "Geist at 400 and 500 only."
     ],
     "rules": [
       {
-        "name": "The One Accent Rule",
-        "body": "Exactly one mint filled button per screen, with dark text. Orange never appears as a link, icon, hover state, badge or decoration; links and focus use Mint Signal.",
+        "name": "The One Key Rule",
+        "body": "At most one silver key per screen: the thing this screen is for. The header's Add gives way on a screen that has its own (a session waiting for approval, an item's Copy). An inverse fill is a state (pressed, ticked, counted), not a second key.",
         "section": "colors"
       },
       {
-        "name": "The Glass Promotion Rule",
-        "body": "Glass raises its faint inks so nothing drops below 4.5:1 over a white screenshot: inside light glass, ink-secondary, ink-muted and ink-subtle all resolve to ink; inside strong glass, ink-subtle resolves to ink-muted. Text sitting directly on the top bar is ink.",
+        "name": "The Colour Belongs to the Work Rule",
+        "body": "No hue outside status. A colour on screen comes from a screenshot, a mockup, a palette swatch or a site's icon.",
+        "section": "colors"
+      },
+      {
+        "name": "The Filled Selection Rule",
+        "body": "Selected, current and active are shown by a fill (`selected`, or `inverse` for a pressed chip) or by an outline all the way round. Never by a line on one side, a coloured or a neutral one.",
         "section": "colors"
       },
       {
         "name": "The 4.5 Floor Rule",
-        "body": "Every text token reads at least 4.5:1 on canvas, surface and surface-raised, and on glass in the worst case. Check any new colour against all three surfaces and the glass composite before adding it.",
+        "body": "Every ink reads at least 4.5:1 on canvas, surface, surface-raised and selected, in both modes; on selected-raised use ink-muted or stronger. Check any new colour against all of them before adding it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Pair Rule",
+        "body": "A colour is a token pair, never a literal: a dark value in `:root` and a light one in `html.light`. A hard-coded colour in a component is a bug unless it belongs to the saved work or is drawn over a page PIVOT doesn't own (pins on a mockup, the extension's picker).",
         "section": "colors"
       },
       {
@@ -381,41 +405,43 @@
       },
       {
         "name": "The 16px Root Rule",
-        "body": "The root stays at the browser's 16px. Never set `font-size` on `html`: every rem-based size (control heights, spacing, `text-xs`/`text-sm`) is measured from it; body text is raised to 15px on `body` instead. Never go below 12px.",
+        "body": "The root stays at the browser's 16px. Never set `font-size` on `html`: every rem-based size is measured from it; body text is raised to 15px on `body` instead. Never go below 12px.",
         "section": "typography"
       },
       {
-        "name": "The Solid Work Rule",
-        "body": "Glass is for chrome and overlays. The saved work itself (screenshots, frames, rows, panels on the page) is solid, with no border and no shadow, so screenshots keep their true colour. Two owner exceptions wrap the work in glass without covering it: the folder shelf and the record card, whose glass sits behind the screenshot.",
+        "name": "The Solid Rule",
+        "body": "Nothing is translucent or blurred. A picture is never tinted and the light never falls on it, only on its bezel; nothing covers it except its own controls while it is hovered or focused.",
         "section": "elevation"
       },
       {
-        "name": "The Light Stays Home Rule",
-        "body": "Mint light never sits under page text. It exists only in the top bar's pool and seam; any glow bright enough to see drops small grey text below 4.5:1.",
+        "name": "The Quiet Face Rule",
+        "body": "The light may never cost a word its contrast: a face gets a little of it, an edge gets most. Check 4.5:1 with the light at its brightest over the lightest part of the face.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** keep one mint filled button per screen, with dark (on-accent) text.",
-      "**Do** use accent-text for links, focus (2px outline, 3px offset) and the selected outline.",
-      "**Do** build hierarchy with canvas → surface → surface-raised; use divider only in dialog footers and tables.",
-      "**Do** put strong glass on every floating overlay (menus, popovers, selects, dialogs, palette, toasts, selection bar) and light glass on the top bar only.",
-      "**Do** use ink for any text placed directly on the top bar's glass.",
-      "**Do** keep every control a pill and every container at the 14px card radius.",
-      "**Do** check new text colours at 4.5:1 on canvas, surface, surface-raised and the white-backdrop glass composite.",
-      "**Do** keep motion at 150ms ease-out for hover and pill changes and make every transition instant under reduced motion.",
-      "**Do** write in English, sentence case, from the user's side: buttons name the action (\"Add\", \"Copy context\", \"Move to trash\"), toasts confirm it in the past tense (\"Context copied · ~1.9k tokens\"), errors say what happened and what to do.",
-      "**Do** show counts as plain numbers in ink-subtle or mono."
+      "Do keep at most one silver key per screen, and make it what the screen is for.",
+      "Do let brightness carry the order of things: ink for names, ink-secondary for controls, ink-muted for facts.",
+      "Do show selected and current with a fill, or an outline all the way round.",
+      "Do put lists of pictures on the wall: equal columns, names under every one: `CARDS` for saved items, `WALL` for design sessions.",
+      "Do use a segmented switch to pick one, chips to combine several, and words alone for tabs.",
+      "Do check new text colours at 4.5:1 on canvas, surface, surface-raised and selected, in dark and light.",
+      "Do add a colour as a token pair (dark in `:root`, light in `html.light`), never as a literal in a component.",
+      "Do use the motion tokens, and give every travel a still version for reduced motion.",
+      "Do hide what the owner doesn't act on: ids, digests, paths, origins, timestamps, file counts, scan details and key hints go behind a closed fold or into a tooltip (keys also as `aria-keyshortcuts`). A scan that found something keeps a one-line warning visible.",
+      "Do give a header its main actions as labelled pills and everything else in one ⋯ menu, with words on every item; a destructive item comes last, after a separator, in danger.",
+      "Do say where a thing stands in words, with one next move beside it."
     ],
     "donts": [
-      "**Don't** add a light theme, a theme toggle, or any `prefers-color-scheme` branch, in the app or the extension.",
-      "**Don't** put white text on the mint fill (2.87:1).",
-      "**Don't** use orange for icons, hover states, badges or decoration, or mint light anywhere outside the top bar.",
-      "**Don't** put glass, borders or shadows over saved work, or on rows and panels that show it; the folder and the record card are the only glass that holds work, and their glass sits behind it.",
-      "**Don't** use weights above 500, sizes below 12px, or `font-size` on `html`.",
-      "**Don't** scale or lift thumbnails on hover.",
-      "**Don't** signal state by colour alone; danger, success and warning always carry a word or an icon.",
-      "**Don't** use \"Submit\", \"OK\", or emoji anywhere in the UI."
+      "Don't use a hue outside danger, success and warning, for anything PIVOT draws.",
+      "Don't draw a line down one edge of a selected, current or highlighted item, whatever its colour.",
+      "Don't use glass, blur, coloured glow or tinted shadows, or a gradient that isn't one of the metal finishes.",
+      "Don't wrap a card's picture and words in a tile, or put a border or shadow on work shown on the page.",
+      "Don't use weights above 500, sizes below 12px, or `font-size` on `html`.",
+      "Don't scale or lift thumbnails on hover.",
+      "Don't signal state by colour alone; danger, success and warning always carry a word or an icon.",
+      "Don't put ids, digests, paths or timestamps in a page's first view, or `<kbd>` key hints in a drawer or side panel.",
+      "Don't add a second ⋯ menu to a header, or icon-only actions beside it: every action outside the menu has a word, except back, full screen and the arrows between items."
     ]
   }
 }

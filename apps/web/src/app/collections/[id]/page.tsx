@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardCopy, PackageOpen, Trash2 } from "lucide-react";
+import { ClipboardCopy, Ellipsis, PackageOpen, Trash2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,6 +8,12 @@ import { toast } from "sonner";
 import { ConfirmButton } from "@/components/confirm-button";
 import { LibraryView } from "@/components/library-view";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useUi } from "@/components/ui-store";
 import { copyContext } from "@/hooks/use-copy-resource";
 import { api, useInvalidate, useShowOther } from "@/lib/api";
@@ -21,7 +27,7 @@ function NameInput({ id, initial }: { id: string; initial: string }) {
     if (!name.trim() || name === initial) return setName(initial);
     await api(`/api/collections/${id}`, { method: "PATCH", json: { name } });
     invalidate();
-    // The breadcrumb and title read this collection's own query.
+    // The title reads this collection's own query.
     qc.invalidateQueries({ queryKey: ["collection", id] });
   };
   return (
@@ -33,7 +39,7 @@ function NameInput({ id, initial }: { id: string; initial: string }) {
       aria-label="Collection name"
       // As wide as the name (the count sits right after it, as on Library); `size` is the fallback where field-sizing
       // isn't supported.
-      className="field-sizing-content max-w-full min-w-[3ch] bg-transparent text-[clamp(44px,6vw,72px)] leading-[0.96] font-medium tracking-[-0.045em] text-ink outline-none"
+      className="field-sizing-content max-w-full min-w-[3ch] bg-transparent font-medium text-ink outline-none"
       size={Math.max(6, name.length)}
     />
   );
@@ -52,11 +58,6 @@ function CollectionTitle({ id }: { id: string }) {
   );
 }
 
-function CollectionName({ id }: { id: string }) {
-  const { data } = useCollection(id);
-  return <>{data?.name ?? "Collection"}</>;
-}
-
 function CollectionActions({ id }: { id: string }) {
   const router = useRouter();
   const invalidate = useInvalidate();
@@ -68,6 +69,7 @@ function CollectionActions({ id }: { id: string }) {
     queryFn: () => api<{ id: string }[]>(`/api/resources?collection=${id}`),
   });
   const all = ids.data?.map((r) => r.id) ?? [];
+  const [deleting, setDeleting] = useState(false);
 
   return (
     <>
@@ -83,7 +85,21 @@ function CollectionActions({ id }: { id: string }) {
           <PackageOpen /> Export
         </Button>
       )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label="More actions" className="max-lg:size-11">
+            <Ellipsis />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(true)}>
+            <Trash2 aria-hidden /> Delete collection
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <ConfirmButton
+        open={deleting}
+        onOpenChange={setDeleting}
         title={`Delete “${data?.name}”?`}
         description="Only the collection is deleted. Its resources stay in your library."
         confirmLabel="Delete collection"
@@ -93,11 +109,7 @@ function CollectionActions({ id }: { id: string }) {
           router.push("/");
           toast.success("Collection deleted");
         }}
-      >
-        <Button variant="destructive" size="icon" aria-label="Delete collection">
-          <Trash2 />
-        </Button>
-      </ConfirmButton>
+      />
     </>
   );
 }
@@ -109,7 +121,6 @@ function CollectionFromParams() {
       key={id}
       collectionId={id}
       title={<CollectionTitle id={id} />}
-      crumbs={[{ label: "Collections" }, { label: <CollectionName id={id} /> }]}
       actions={<CollectionActions id={id} />}
       emptyState={
         <div className="max-w-sm space-y-2">

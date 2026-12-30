@@ -1,9 +1,10 @@
 "use client";
 
-import { Check, ClipboardCopy, FolderOpen, Loader2 } from "lucide-react";
+import { Check, ClipboardCopy, FolderOpen } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Working } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -104,7 +105,7 @@ function ExportBody({ ids, initialName, onClose }: { ids: string[]; initialName:
 
       {result ? (
         <div className="space-y-3">
-          <div className="flex items-center gap-2 rounded-[14px] bg-surface px-4 py-3 font-mono text-xs break-all">
+          <div className="edge-light flex items-center gap-2 rounded-2xl plate px-4 py-3 font-mono text-xs break-all">
             <Check className="size-3.5 shrink-0 text-success" aria-hidden /> {result.path}
           </div>
           <p className="text-xs text-muted-foreground">
@@ -189,7 +190,7 @@ function ExportBody({ ids, initialName, onClose }: { ids: string[]; initialName:
             <Button onClick={onClose}>Done</Button>
           ) : (
             <Button type="submit" form="export-form" disabled={busy || !dir.trim() || !name.trim()}>
-              {busy && <Loader2 className="animate-spin" />} Export
+              {busy && <Working />} Export
             </Button>
           )}
         </DialogFooter>

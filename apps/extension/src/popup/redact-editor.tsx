@@ -141,7 +141,7 @@ export function RedactEditor({
                   type="checkbox"
                   checked={m.on}
                   onChange={(e) => update(m.id, { on: e.target.checked })}
-                  className="accent-[var(--accent-fill)]"
+                  className="accent-ink"
                 />
                 {m.origin === "suggested" ? `Suggested: ${m.label}` : "Your box"}
               </label>
