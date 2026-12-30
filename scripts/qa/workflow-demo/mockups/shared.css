@@ -3,8 +3,11 @@
   --ink: #231d19;
   --muted: #5e534b;
   --leaf: #2f4a3a;
+  --leaf-hover: #22372b;
   --leaf-ink: #f5efe6;
   --card: #ece3d6;
+  --link-hover: #8a4a12;
+  --link-hover-on-leaf: #e9c79a;
   --radius: 18px;
 }
 * {
@@ -24,6 +27,13 @@ body {
 }
 a {
   color: inherit;
+}
+/* colours ease under the pointer; short enough to stay with reduced motion */
+a,
+button {
+  transition:
+    color 0.12s ease-out,
+    background-color 0.12s ease-out;
 }
 .wrap {
   max-width: 1120px;
@@ -53,6 +63,10 @@ a {
 .links a {
   text-decoration: none;
 }
+.brand:hover,
+.links a:hover {
+  color: var(--link-hover);
+}
 .cta {
   display: inline-block;
   background: var(--leaf);
@@ -65,6 +79,9 @@ a {
   text-decoration: none;
   border: 0;
   cursor: pointer;
+}
+.cta:hover {
+  background: var(--leaf-hover);
 }
 .cta:focus-visible,
 button:focus-visible,

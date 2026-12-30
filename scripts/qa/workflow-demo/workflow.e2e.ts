@@ -1,7 +1,7 @@
 // End-to-end demo of the pivot:design workflow on a synthetic project, against a SCRATCH PIVOT (README.md):
-// requirements → references (gate 1) → mockups → interactive preview → approval (gate 2) → implementation → QA,
+// requirements → references (gate 1) → checked mockups → interactive preview → approval (gate 2) → implementation → QA,
 // plus the failure paths. It plays the agent's part with the real MCP tools (packages/mcp-tools over the MCP
-// server's HttpSource), the real preview script and motion QA.
+// server's HttpSource), the real mockup check, preview script and motion QA.
 //
 // TEST-ONLY: the two gates are the owner's. Here gate 1 is a fixture (the references the "owner" picked) and gate 2
 // is clicked in PIVOT's own session page by this test, as the owner would. Both are labelled TEST-ONLY in the
@@ -58,16 +58,30 @@ async function ownerApprove(sessionId: string, m: { id: string; digest: string }
   return { res, body };
 }
 const note = (line: string) => log.push(line);
+/**
+ * Runs the mockup check as pivot:design §7 tells the agent to, before each save. The mockups are a copy in a scratch
+ * folder (`state.work`): the check leaves its report beside each file, and the repo's fixtures stay clean.
+ */
+const checkMockups = (files: string[], ...flags: string[]) =>
+  new Promise<{ code: number; out: string }>((resolve) =>
+    execFile(
+      process.execPath,
+      [path.join(SKILL, "scripts/mockup-check.mjs"), ...files, "--out", path.join(OUT, "mockup-check"), ...flags],
+      (e, out, err) => resolve({ code: e ? (typeof e.code === "number" ? e.code : -1) : 0, out: `${out}${err}` }),
+    ),
+  );
 const shot = (name: string) => path.join(OUT, name);
 
 const state: {
   refIds: string[];
   sessionId: string;
   mockups: { id: string; n: number; digest: string; interactive: boolean }[];
+  /** The mockups' scratch folder: copies of mockups/ and broken/, side by side as here. */
+  work: string;
   project: string;
   site?: http.Server;
   siteUrl: string;
-} = { refIds: [], sessionId: "", mockups: [], project: "", siteUrl: "" };
+} = { refIds: [], sessionId: "", mockups: [], work: "", project: "", siteUrl: "" };
 
 /** Serves a folder as a static site on 127.0.0.1 (the target project, as its own dev server would). */
 async function serve(dir: string) {
@@ -100,6 +114,8 @@ beforeAll(async () => {
     env: { ...process.env, PIVOT_DATA_DIR: process.env.PIVOT_DATA_DIR },
   });
   fs.mkdirSync(OUT, { recursive: true });
+  state.work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "kettle-mockups-")));
+  for (const d of ["mockups", "broken"]) fs.cpSync(path.join(HERE, d), path.join(state.work, d), { recursive: true });
   note(`Scratch PIVOT ${BASE}; evidence in ${OUT}`);
 });
 afterAll(async () => {
@@ -180,6 +196,7 @@ describe("B · references (gate 1)", () => {
     const external = process.env.E2E_EXTERNAL_URL;
     const proposed = await call("propose_references", {
       sessionId: state.sessionId,
+      designing: "web_page",
       candidates: [
         ...state.refIds.map((id, i) => ({ resourceId: id, why: `Synthetic reference ${i + 1}`, take: "structure" })),
         ...(external ? [{ url: external, source: "E2E_EXTERNAL_URL", why: "A real page outside the library" }] : []),
@@ -229,10 +246,29 @@ describe("B · references (gate 1)", () => {
 });
 
 describe("C · mockups", () => {
-  it("rejects a mockup that reaches outside its folder and stores nothing", async () => {
+  it("refuses a round nobody checked and stores nothing", async () => {
     const res = await call("save_design_mockups", {
       sessionId: state.sessionId,
-      mockups: [{ title: "Broken", path: path.join(HERE, "broken/invalid-asset.html") }],
+      mockups: [{ title: "Editorial calm", path: path.join(state.work, "mockups/mockup-1-editorial.html") }],
+    });
+    expect(res.isError).toBe(true);
+    expect(textOf(res)).toMatch(
+      /Nothing was saved: [\s\S]*Version 1: it hasn't been checked\.[\s\S]*mockup-check\.mjs/,
+    );
+    expect((await source.getDesignSession(state.sessionId))!.mockups).toHaveLength(0);
+    note(
+      `C · Failure path: a round saved before the mockup check → "${textOf(res).slice(0, 90)}…"; 0 versions stored.`,
+    );
+  });
+
+  it("rejects a mockup that reaches outside its folder and stores nothing", async () => {
+    // the check measures the page, which has nothing to fix; the save is what refuses the asset
+    const broken = path.join(state.work, "broken/invalid-asset.html");
+    const checked = await checkMockups([broken]);
+    expect(checked.code, checked.out).toBe(0);
+    const res = await call("save_design_mockups", {
+      sessionId: state.sessionId,
+      mockups: [{ title: "Broken", path: broken }],
     });
     expect(res.isError).toBe(true);
     expect(textOf(res)).toMatch(/was not saved: .*points outside/);
@@ -241,8 +277,13 @@ describe("C · mockups", () => {
     note(`C · Failure path: invalid asset → "${textOf(res).slice(0, 110)}…"; 0 versions stored.`);
   });
 
-  it("saves three directions, the third interactive, with local CSS, SVG and JS inlined", async () => {
-    const m = (n: string) => path.join(HERE, "mockups", n);
+  it("saves three checked directions, the third interactive, with local CSS, SVG and JS inlined", async () => {
+    const m = (n: string) => path.join(state.work, "mockups", n);
+    // static versions together, the interactive one in its own run, with every control pressed
+    const still = await checkMockups([m("mockup-1-editorial.html"), m("mockup-2-cards.html")]);
+    expect(still.code, still.out).toBe(0);
+    const live = await checkMockups([m("mockup-3-live.html")], "--interactive");
+    expect(live.code, live.out).toBe(0);
     const res = await call("save_design_mockups", {
       sessionId: state.sessionId,
       mockups: [
@@ -251,7 +292,9 @@ describe("C · mockups", () => {
         { title: "Live tea shop", path: m("mockup-3-live.html"), interactive: true },
       ],
     });
-    expect(res.isError).toBeFalsy();
+    expect(res.isError, textOf(res)).toBeFalsy();
+    // the check really ran, on all of each version: none was let through for want of a browser or of time
+    expect(textOf(res)).not.toMatch(/NOT CHECKED|ONLY PARTLY CHECKED/);
     expect(textOf(res)).toMatch(/Interactive versions: 3\..*preview\.mjs/);
     const s = (await source.getDesignSession(state.sessionId))!;
     state.mockups = s.mockups.map((x) => ({ id: x.id, n: x.n, digest: x.digest, interactive: x.interactive }));
@@ -261,7 +304,7 @@ describe("C · mockups", () => {
     expect(html3).toContain("setMenu");
     expect(html3).toContain("data:image/svg+xml;base64,");
     note(
-      `C · Saved round 1: 3 versions (version 3 interactive); assets inlined; digests ${state.mockups.map((x) => x.digest.slice(0, 12)).join(", ")}.`,
+      `C · mockup-check.mjs: no open error in the 3 versions (version 3 with every control pressed); screenshots in mockup-check/. Saved round 1: 3 versions (version 3 interactive); assets inlined; digests ${state.mockups.map((x) => x.digest.slice(0, 12)).join(", ")}.`,
     );
   });
 });
@@ -692,7 +735,12 @@ describe("failure path · stale approval", () => {
       markdown: "# Stale demo\n\nTEST-ONLY.",
     });
     const sessionId = (r.structuredContent as { sessionId: string }).sessionId;
-    await call("save_design_mockups", { sessionId, mockups: [{ title: "Only", html: "<p>only</p>" }] });
+    const only = path.join(state.work, "only.html");
+    fs.writeFileSync(only, "<p>only</p>");
+    const checked = await checkMockups([only]);
+    expect(checked.code, checked.out).toBe(0);
+    const saved = await call("save_design_mockups", { sessionId, mockups: [{ title: "Only", path: only }] });
+    expect(saved.isError, textOf(saved)).toBeFalsy();
     const s1 = (await source.getDesignSession(sessionId))!;
     const { res, body } = await ownerApprove(sessionId, s1.mockups[0], "TEST-ONLY approval to make it stale");
     expect(res.status).toBe(201);
