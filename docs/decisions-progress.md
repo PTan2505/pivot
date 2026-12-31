@@ -4,7 +4,7 @@ Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
 ## One core for the consoles, steps 1 to 4 (2026-12-31)
 
-- Status: Built on a working copy outside the repository, waiting for the owner. Nothing committed or saved to My designs; both old kits stay. The owner said yes to step 5, replacing the seven saved versions; it waits for PIVOT itself to be updated (below).
+- Status: Built on a working copy outside the repository, waiting for the owner. Not saved to My designs yet; both old kits stay. The owner said yes to step 5, replacing the seven saved versions; it follows once PIVOT itself is updated (below).
 - **Moved so far:** Support, Stockroom, Café chain, Vet clinic, both Nook projects and Clearwater CRM. A copy holds the core files its project uses and nothing else, and builds alone in an empty folder.
 - **Lines of a copy, before and after, for the two Nooks:** 10,191 to 10,250 and 10,177 to 9,947. They stay about the same size, because the Nook kit was mostly the coworking business itself, which now sits in each project. Clearwater CRM: 8,155 to 8,454, of which 3,047 are the core.
 - **Checked:** both Nooks used by script as a person would (149 checks each, on the copies), the mockup check with no errors, and seven pages of each beside the old ones. The four earlier projects: 68 pictures at 1440 and 390, none changed by what was added to the core; their own scripts pass.
@@ -26,6 +26,12 @@ Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 - **The prompt says two things more plainly:** a component may be renamed, and no sample name stays. Written after the trials, so no agent has read it yet.
 - **The trials found three faults in Clearwater CRM**, all made when it was rewritten in React: menus and lists opened in the window's corner, the account menu closed the drawer it was opened from, and "…" fell onto a line of its own on a tablet. Fixed in the copy.
 - **The mockup check** has a rule for the first, `stray-menu`: it found the fault in the old CRM and nothing in seven sound designs.
+
+## Back no longer goes round in a circle (2026-12-31)
+
+- Status: Built on `fix/back-button-loop`. npm: covered by the pending 0.16.0.
+- **Cause:** the full-screen view's Back was a link, so it added the item's page to the history, while the item's own Back went one step back, into the full screen again.
+- **Now:** both go back in the history (`lib/step-back.ts`, from the browser's Navigation API): full screen to the item's page, the item's page to its list, past any items and full screens in between. Opened by a link, the full screen is replaced by the item's page.
 
 ## Public library, step 1: preparing a design (2026-12-30)
 

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type ComponentProps } from "react";
 import type { ComponentMeta, MyDesignMeta, ResourceDetailDTO } from "@pivot/core/types";
 import { Working } from "@/components/brand";
 import { LiveFrame, ReloadButton } from "@/components/code-stage";
@@ -13,6 +13,27 @@ import { inFrame } from "@/components/my-design-detail";
 import { WIDTHS, WidthSwitch, type Width } from "@/components/preview-widths";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { stepBackTo } from "@/lib/step-back";
+
+/** Goes back to the item's own page, on whichever of its tabs it was left; false when it wasn't opened from there. */
+const backToItem = (id: string) => stepBackTo((url) => url.pathname === `/r/${id}`);
+
+/** The way back to the item's page. It replaces this page when there is none to go back to, so no loop is left behind. */
+function BackToItem({
+  id,
+  ...props
+}: { id: string } & Omit<ComponentProps<typeof Link>, "href" | "replace" | "onClick">) {
+  return (
+    <Link
+      {...props}
+      href={`/r/${id}`}
+      replace
+      onClick={(e) => {
+        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && backToItem(id)) e.preventDefault();
+      }}
+    />
+  );
+}
 
 /** A saved design or component full screen and live, at the window's own width or as a tablet or a phone (`?width=`). */
 function FullView() {
@@ -32,7 +53,8 @@ function FullView() {
   // Esc goes back to its page; a menu that is open takes the key first
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("[role=menu]")) router.push(`/r/${id}`);
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("[role=menu]"))
+        if (!backToItem(id)) router.replace(`/r/${id}`);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -56,9 +78,15 @@ function FullView() {
             {error ? error.message : !r ? "PIVOT has nothing saved with that id." : "It has no live preview yet."}
           </p>
           <Button variant="secondary" asChild>
-            <Link href={r ? `/r/${id}` : "/"}>
-              <ArrowLeft /> {r ? "Back to its page" : "Library"}
-            </Link>
+            {r ? (
+              <BackToItem id={id}>
+                <ArrowLeft /> Back to its page
+              </BackToItem>
+            ) : (
+              <Link href="/">
+                <ArrowLeft /> Library
+              </Link>
+            )}
           </Button>
         </div>
       </div>
@@ -68,9 +96,9 @@ function FullView() {
       <header className="grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div className="flex min-w-0 items-center gap-2.5">
           <Button size="icon" variant="secondary" asChild className="[@media(pointer:coarse)]:size-11">
-            <Link href={`/r/${id}`} aria-label="Back to its page">
+            <BackToItem id={id} aria-label="Back to its page">
               <ArrowLeft />
-            </Link>
+            </BackToItem>
           </Button>
           <h1 className="truncate text-sm font-medium text-ink">{r.title}</h1>
         </div>

@@ -28,10 +28,3 @@ export function lastListWith(id: string): LastList | null {
     return null;
   }
 }
-
-/** The last page that wasn't an item's own: when it is the list, Back can be the browser's, which keeps the scroll. */
-let page = "";
-export const trackPage = (pathname: string) => {
-  if (!pathname.startsWith("/r/")) page = pathname;
-};
-export const cameFrom = (href: string) => page !== "" && href.split("?")[0] === page;
