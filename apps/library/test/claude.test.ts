@@ -202,3 +202,25 @@ test("a disconnect or a block stops the next call (check 12)", async () => {
   expect(no.status).toBe(403);
   expect(no.text).not.toContain("Clearwater");
 });
+
+test("while the library is closed, only the owner's Claude Code gets an answer", async () => {
+  const open = site;
+  site = await startSite({ OPEN: "" });
+  try {
+    const me = await owner(site);
+    await published(site, me);
+    const { access_token } = await connect(me.b);
+    expect((await tool(access_token, "find_design", {})).text).toContain("Clearwater CRM");
+    // the same connection, now somebody else's: a person let in before the library closed again
+    await site.run("UPDATE users SET provider_id = 'someone' WHERE provider_id = 'owner'");
+    const no = await tool(access_token, "find_design", {});
+    expect(no.status).toBe(403);
+    expect(no.text).not.toContain("Clearwater");
+    // and nobody else is asked to connect
+    const page = boot(await (await site.browser().go("/claude")).text());
+    expect(page).toMatchObject({ shut: true, items: [] });
+  } finally {
+    await site.stop();
+    site = open;
+  }
+});

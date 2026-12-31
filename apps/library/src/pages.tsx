@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 import type { Account, Connection } from "../shared/api";
 import { api, said } from "./api";
 import { CopyLine, Empty } from "./library";
+import { Contact } from "./papers";
 import { go, useHref } from "./router";
 import { focus } from "./shell";
 import github from "./shim/github.svg?raw";
@@ -73,7 +74,12 @@ function Providers({ onPick }: { onPick: (provider: string) => void }) {
   );
 }
 const Small = () => (
-  <p className="text-[13px] leading-[1.5] text-ink-muted">PIVOT keeps your name, your email and what you copied.</p>
+  <p className="text-[13px] leading-[1.5] text-ink-muted">
+    PIVOT keeps your name, your email and what you copied.{" "}
+    <Link href="/privacy" className={cn("rounded underline underline-offset-3 hover:text-ink", focus)}>
+      Privacy
+    </Link>
+  </p>
 );
 
 /** Asked at the first Copy, over the design; the copy then goes on by itself. */
@@ -96,19 +102,20 @@ export function SignInDialog() {
   );
 }
 
-const Middle = ({ children }: { children: ReactNode }) => (
+export const Middle = ({ children }: { children: ReactNode }) => (
   <div className="grid flex-1 place-items-center px-4 py-12">
     <div className="edge-light grid w-full max-w-[480px] gap-7 rounded-3xl plate px-6 py-9 sm:gap-8 sm:p-12">
       {children}
     </div>
   </div>
 );
-const H1 = ({ children }: { children: ReactNode }) => (
+export const H1 = ({ children }: { children: ReactNode }) => (
   <h1 className="text-[24px] leading-8 font-medium tracking-[-0.025em] text-ink">{children}</h1>
 );
 
 function whyNot(error: string | null) {
   if (!error) return null;
+  if (error === "closed") return "That account isn’t the owner’s. Nothing was kept of it.";
   if (error === "cancelled") return "You weren’t signed in. Pick an account to try again.";
   const other = error === "google" ? "GitHub" : "Google";
   if (VIA[error]) return `${VIA[error]} didn’t answer. Try again, or use ${other}.`;
@@ -129,7 +136,9 @@ export function SignInPage() {
       <div className="space-y-2.5 text-center text-balance">
         <H1>Sign in to PIVOT</H1>
         <p className="text-[15px] text-ink-secondary">
-          Looking is free. An account is for copying, here and in Claude Code.
+          {boot.shut
+            ? "The library is closed for now. Only its owner can sign in."
+            : "Looking is free. An account is for copying, here and in Claude Code."}
         </p>
       </div>
       {wrong && (
@@ -399,7 +408,14 @@ export function AccountPage() {
       {me.blocked && (
         <p role="status" className="flex gap-2.5 text-[15px] text-ink-secondary">
           <CircleAlert className="mt-1 size-4 shrink-0 text-warning" aria-hidden />
-          This account can look, but not copy. PIVOT’s owner turned that off.
+          <span>
+            This account can look, but not copy. PIVOT’s owner turned that off.{" "}
+            {boot.contact && (
+              <>
+                Is that wrong? Write to <Contact />.
+              </>
+            )}
+          </span>
         </p>
       )}
       <Panel title="You">
@@ -578,7 +594,15 @@ export function NoticeDialog() {
       <DialogContent className="sm:max-w-[400px]">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{body}</DialogDescription>
+          <DialogDescription>
+            {body}
+            {last?.is === "blocked" && boot.contact && (
+              <>
+                {" "}
+                Is that wrong? Write to <Contact />.
+              </>
+            )}
+          </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           {last?.is === "ready" ? (

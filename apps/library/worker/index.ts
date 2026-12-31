@@ -9,9 +9,10 @@ import { admin } from "./admin";
 import { askToConnect, claude, connect } from "./claude";
 import { copies } from "./copies";
 import { drafts, sweepDrafts } from "./drafts";
-import { Refused, type Env } from "./env";
+import { backup, backupFailed } from "./backup";
+import { isOpen, Refused, type Env } from "./env";
 import { itemBySlug, itemDetail, items, listCards, servePreview } from "./items";
-import { meOf, sessionOf, type Ctx } from "./sessions";
+import { meOf, sessionOf, shutTo, type Ctx } from "./sessions";
 import { signin, sweepSignins } from "./signin";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -39,9 +40,16 @@ app.use(async (c, next) => {
     if (c.req.header("origin") !== new URL(c.env.SITE_URL).origin)
       throw new Refused(403, "This request didn't come from the library.", { code: "origin" });
   }
+  // closed: nothing is answered but who is asking; drafts carry their own key
+  const free = ["/api/me", "/api/signout"].includes(path) || path.startsWith("/api/drafts");
+  if (/^\/(api|media)\//.test(path) && !free && !isOpen(c.env) && shutTo(c.env, await sessionOf(c)))
+    throw new Refused(403, "The library isn't open yet.", { code: "closed" });
   await next();
   if (path.startsWith("/api/")) c.header("cache-control", "private, no-store");
+  if (!isOpen(c.env)) c.header("x-robots-tag", "noindex");
 });
+
+app.get("/robots.txt", (c) => c.text(`User-agent: *\n${isOpen(c.env) ? "Disallow: /api/" : "Disallow: /"}\n`));
 
 app.route("/api/drafts", drafts);
 app.route("/api/admin", admin);
@@ -71,7 +79,13 @@ const policy = (env: Env) =>
     "frame-ancestors 'none'",
   ].join("; ");
 
-const phone = (c: Ctx) => /Mobi/.test(c.req.header("user-agent") ?? "");
+/** A picture to ask for with the page, in windows this wide. */
+type First = { src: string; media?: string };
+const NARROW = "(max-width: 639.98px)";
+const WIDE = "(min-width: 640px)";
+
+/** Pages with words of their own while the library is closed. */
+const ALWAYS = ["/signin", "/terms", "/privacy"];
 
 /** The page with what it needs to draw at once: who is asking and the list, never a prompt, a command or code (C1). */
 async function page(
@@ -80,15 +94,30 @@ async function page(
   head?: { title: string; description?: string; image?: string },
   status = 200,
   /** The pictures the page opens with: asked for with the page, not once its script has run. */
-  first: string[] = [],
+  first: First[] = [],
 ) {
   const session = await sessionOf(c);
+  // closed: every page is the same page, whatever was asked for and whether it exists
+  const shut = shutTo(c.env, session);
+  if (shut) {
+    [more, status, first] = [{}, 200, []];
+    if (!ALWAYS.includes(new URL(c.req.url).pathname)) head = undefined;
+  }
   const [me, list, html] = await Promise.all([
     meOf(c.env, session),
-    listCards(c.env),
+    shut ? [] : listCards(c.env),
     c.env.ASSETS.fetch(new URL("/index.html", c.req.url)),
   ]);
-  const boot: Boot = { me, items: list, previews: c.env.PREVIEW_URL, ...more };
+  const boot: Boot = {
+    me,
+    items: list,
+    previews: c.env.PREVIEW_URL,
+    open: isOpen(c.env),
+    ...(shut && { shut }),
+    ...(c.env.OPERATOR && { operator: c.env.OPERATOR }),
+    ...(c.env.CONTACT && { contact: c.env.CONTACT }),
+    ...more,
+  };
   const title = head ? `${head.title} · PIVOT` : "PIVOT: finished designs to build your app from";
   const about =
     head?.description ?? "Finished designs for apps and consoles. Copy one, and Claude Code builds your app from it.";
@@ -103,7 +132,15 @@ async function page(
     .on("head", {
       element(e) {
         const quoted = (s: string) => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
-        e.append(first.map((src) => `<link rel="preload" as="image" href="${quoted(src)}">`).join(""), { html: true });
+        e.append(
+          first
+            .map(({ src, media }) => {
+              const only = media ? ` media="${media}"` : "";
+              return `<link rel="preload" as="image" href="${quoted(src)}"${only}>`;
+            })
+            .join(""),
+          { html: true },
+        );
         e.append(meta.map(([k, v]) => `<meta property="${k}" content="${quoted(v)}">`).join(""), { html: true });
         e.append(
           `<script type="application/json" id="boot">${JSON.stringify(boot).replaceAll("<", "\\u003c")}</script>`,
@@ -126,10 +163,12 @@ async function page(
 
 app.get("/connect", async (c) => {
   // an app came to ask, and nobody is signed in: sign in first, then back to the same question
-  if (!(await sessionOf(c))) {
+  const session = await sessionOf(c);
+  if (!session) {
     const u = new URL(c.req.url);
     return c.redirect(`/signin?${new URLSearchParams({ next: u.pathname + u.search })}`);
   }
+  if (shutTo(c.env, session)) return page(c);
   let asked: Awaited<ReturnType<typeof askToConnect>>;
   try {
     asked = await askToConnect(c);
@@ -152,7 +191,13 @@ app.get("/d/:slug", async (c) => {
       { item },
       { title: item.name, description: item.description, image: `${c.env.SITE_URL}/media/${item.media}/card.webp` },
       200,
-      [`/media/${item.media}/${phone(c) ? "phone" : "desktop"}.webp`],
+      // as the page itself chooses: a narrow window opens a project at phone width, anything else at desktop width
+      item.kind === "Project"
+        ? [
+            { src: `/media/${item.media}/phone.webp`, media: NARROW },
+            { src: `/media/${item.media}/desktop.webp`, media: WIDE },
+          ]
+        : [{ src: `/media/${item.media}/desktop.webp` }],
     );
   const row = await itemBySlug(c.env, slug);
   const withdrawn = !!row?.withdrawn_at;
@@ -171,19 +216,30 @@ const PAGES: Record<string, string> = {
   "/numbers": "Numbers",
   "/users": "Users",
   "/log": "Log",
+  "/terms": "Terms",
+  "/privacy": "Privacy",
 };
 
 app.get("*", async (c) => {
   const path = new URL(c.req.url).pathname;
   if (path === "/") {
     const top = [...(await listCards(c.env))].sort((a, b) => b.copies - a.copies || a.name.localeCompare(b.name));
-    const first = top.slice(0, phone(c) ? 1 : 4).map((i) => `/media/${i.media}/card.webp`);
+    // the first row: one card in a narrow window, up to four in a wide one
+    const first = top
+      .slice(0, 4)
+      .map((i, n): First => ({ src: `/media/${i.media}/card.webp`, ...(n && { media: WIDE }) }));
     return page(c, {}, undefined, 200, first);
   }
   if (PAGES[path] || path.startsWith("/drafts/")) return page(c, {}, { title: PAGES[path] ?? "Draft" });
   if (path !== "/index.html") {
     const file = await c.env.ASSETS.fetch(c.req.raw);
-    if (file.ok || file.status === 304) return file;
+    if (file.ok || file.status === 304) {
+      // a file of the build has its content in its name, so a browser never needs to ask again
+      if (!path.startsWith("/assets/")) return file;
+      const kept = new Response(file.body, file);
+      kept.headers.set("cache-control", "public, max-age=31536000, immutable");
+      return kept;
+    }
   }
   return page(c, { missing: { name: "", withdrawn: false } }, { title: "Not here" }, 404);
 });
@@ -218,9 +274,16 @@ export default {
     if (host !== new URL(env.SITE_URL).host) return new Response("Not here.", { status: 421 });
     return providerFor(env).fetch(req, env, ctx);
   },
-  /** Once a day: drafts past their 30 days, and sessions and links that are over. */
+  /** Once a day: the backup, drafts past their 30 days, and sessions and links that are over. One failing stops no other. */
   async scheduled(_: unknown, env: Env): Promise<void> {
-    await sweepDrafts(env);
-    await sweepSignins(env);
+    const saved = await backup(env).catch(async (e: unknown) => {
+      console.error("backup:", e);
+      await backupFailed(env);
+      return null;
+    });
+    const done = await Promise.allSettled([sweepDrafts(env), sweepSignins(env)]);
+    for (const d of done) if (d.status === "rejected") console.error("nightly:", d.reason);
+    // Cloudflare then lists the night as failed
+    if (!saved || done.some((d) => d.status === "rejected")) throw new Error("The nightly work wasn't finished.");
   },
 };

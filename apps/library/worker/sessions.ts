@@ -2,7 +2,7 @@
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Me, Role } from "../shared/api";
-import { DAY, HOUR, randomToken, Refused, sha256, type Env } from "./env";
+import { DAY, HOUR, isOpen, randomToken, Refused, sha256, type Env } from "./env";
 
 export type Ctx = Context<{ Bindings: Env }>;
 
@@ -38,6 +38,9 @@ export const dropCookie = (c: Ctx, name: string) => deleteCookie(c, cookieName(c
 
 export const roleOf = (env: Env, u: Pick<User, "provider" | "provider_id">): Session["role"] =>
   env.OWNER && `${u.provider}:${u.provider_id}` === env.OWNER ? "owner" : "user";
+
+/** The library is closed to this person: everyone but the owner, until it opens. */
+export const shutTo = (env: Env, s: { role: Role } | null) => !isOpen(env) && s?.role !== "owner";
 
 export async function openSession(c: Ctx, userId: string) {
   const token = randomToken();

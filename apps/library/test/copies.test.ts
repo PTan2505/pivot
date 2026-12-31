@@ -189,3 +189,27 @@ test("a request from another site's page changes nothing", async () => {
   expect((await site.mf.dispatchFetch("http://pivot.evil.example/", {})).status).toBe(421);
   expect(SITE).toContain("localhost");
 });
+
+test("a page asks early for the picture it will show, by the window's width", async () => {
+  const s = await startSite();
+  try {
+    const o = await owner(s);
+    const { slug } = await published(s, o);
+    await published(s, o, { name: "Core", fields: { kind: "Kit" } });
+    const links = async (url: string) =>
+      [
+        ...(await (await s.browser().go(url)).text()).matchAll(
+          /<link rel="preload" as="image" href="([^"]+)"([^>]*)>/g,
+        ),
+      ].map((m) => m[1].split("/").at(-1) + m[2]);
+    expect(await links(`/d/${slug}`)).toEqual([
+      'phone.webp media="(max-width: 639.98px)"',
+      'desktop.webp media="(min-width: 640px)"',
+    ]);
+    // the page shows a kit at desktop width everywhere
+    expect(await links("/d/core")).toEqual(["desktop.webp"]);
+    expect(await links("/")).toEqual(["card.webp", 'card.webp media="(min-width: 640px)"']);
+  } finally {
+    await s.stop();
+  }
+});

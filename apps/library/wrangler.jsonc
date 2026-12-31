@@ -21,6 +21,7 @@
     "PREVIEW_URL": "http://127.0.0.1:4600",
     "OWNER": "local:owner",
     "LOCAL": "1",
+    "OPEN": "1",
     "TAKE_COMMAND": "npx --yes http://localhost:4600/take.tgz",
   },
   "observability": { "enabled": true },

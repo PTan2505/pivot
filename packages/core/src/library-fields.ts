@@ -101,6 +101,8 @@ export interface LibraryReport {
   madeWith?: string[];
   /** References its design session used, for the owner to compare with. */
   references?: { id: string | null; title: string; url: string | null }[];
+  /** The card as PIVOT proposed it. What differs from it later is the owner's, and is kept when it is prepared again. */
+  proposed?: LibraryFields;
 }
 
 export interface LibraryManifest {

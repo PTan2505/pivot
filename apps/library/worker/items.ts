@@ -2,7 +2,7 @@
 import { Hono } from "hono";
 import { PREVIEW_POLICY, type LibraryKind, type LibraryPart } from "@pivot/core/library-fields";
 import type { Card, DraftUpload, Fields, ItemDetail } from "../shared/api";
-import { Refused, type Env } from "./env";
+import { isOpen, Refused, type Env } from "./env";
 import { sessionOf } from "./sessions";
 
 export interface ItemRow {
@@ -87,9 +87,9 @@ export async function itemDetail(env: Env, slug: string, owner: boolean): Promis
   };
 }
 
-/** The preview's address, on its own host. One that isn't public opens with its key only. */
+/** The preview's address, on its own host. One that isn't public opens with its key only, and so does each while the library is closed. */
 export const previewUrl = (env: Env, v: Pick<VersionRow, "id" | "preview_key">, closed: boolean) =>
-  `${env.PREVIEW_URL}/${v.id}${closed ? `?key=${v.preview_key}` : ""}`;
+  `${env.PREVIEW_URL}/${v.id}${closed || !isOpen(env) ? `?key=${v.preview_key}` : ""}`;
 
 export const cardFields = (r: ItemRow): Fields => ({
   name: r.name,
@@ -101,10 +101,10 @@ export const cardFields = (r: ItemRow): Fields => ({
 
 const isPublic = (env: Env, versionId: string) =>
   env.DB.prepare(
-    `SELECT v.preview_key, v.status = 'published' AND i.withdrawn_at IS NULL AS open
-     FROM versions v JOIN items i ON i.id = v.item_id WHERE v.id = ?`,
+    `SELECT v.preview_key, ?2 AND v.status = 'published' AND i.withdrawn_at IS NULL AS open
+     FROM versions v JOIN items i ON i.id = v.item_id WHERE v.id = ?1`,
   )
-    .bind(versionId)
+    .bind(versionId, isOpen(env) ? 1 : 0)
     .first<{ preview_key: string; open: number }>();
 
 const HOUR_CACHE = "public, max-age=3600";

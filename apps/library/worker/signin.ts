@@ -1,8 +1,8 @@
 // Signing in through GitHub or Google. No password is ever asked for or kept (A2); of the account only its id, name and
 // email are read, and the token that read them is thrown away.
 import { Hono } from "hono";
-import { isLocal, MINUTE, pathOnly, randomToken, Refused, type Env } from "./env";
-import { dropCookie, openSession, putCookie, readCookie, type Ctx } from "./sessions";
+import { isLocal, isOpen, MINUTE, pathOnly, randomToken, Refused, type Env } from "./env";
+import { dropCookie, openSession, putCookie, readCookie, roleOf, type Ctx } from "./sessions";
 
 interface Person {
   id: string;
@@ -96,6 +96,13 @@ async function upsert(env: Env, provider: string, p: Person): Promise<string> {
   return row!.id;
 }
 
+/** Signs the person in. While the library is closed nobody but the owner gets an account, so nothing of them is kept. */
+async function enter(c: Ctx, provider: string, p: Person, next: string) {
+  if (!isOpen(c.env) && roleOf(c.env, { provider, provider_id: p.id }) !== "owner") return failed(c, next, "closed");
+  await openSession(c, await upsert(c.env, provider, p));
+  return c.redirect(next);
+}
+
 export const signin = new Hono<{ Bindings: Env }>();
 
 signin.get("/auth/:provider", async (c) => {
@@ -157,8 +164,7 @@ signin.get("/auth/:provider/callback", async (c) => {
   if (!id && isLocal(c.env)) {
     const who = STAND_INS.find((s) => `stand-in:${s.id}` === code);
     if (!who) return failed(c, next, name);
-    await openSession(c, await upsert(c.env, "local", who));
-    return c.redirect(next);
+    return enter(c, "local", who, next);
   }
   try {
     const res = await fetch(p.token, {
@@ -176,12 +182,11 @@ signin.get("/auth/:provider/callback", async (c) => {
     });
     const { access_token } = (await res.json()) as { access_token?: string };
     if (!access_token) throw new Error(`no token (${res.status})`);
-    await openSession(c, await upsert(c.env, name, await p.person(access_token)));
+    return await enter(c, name, await p.person(access_token), next);
   } catch (e) {
     console.error(`sign-in with ${name}:`, e instanceof Error ? e.message : e);
     return failed(c, next, name);
   }
-  return c.redirect(next);
 });
 
 /** Everything of a person goes; their copies stay counted, without them (A5). */

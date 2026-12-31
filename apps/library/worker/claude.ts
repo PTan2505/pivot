@@ -10,7 +10,7 @@ import { closest, kept } from "../shared/find";
 import { handOut } from "./copies";
 import { MINUTE, Refused, type Env } from "./env";
 import { listCards, partKey } from "./items";
-import { needUser, type Ctx, type User } from "./sessions";
+import { needUser, roleOf, shutTo, type Ctx, type User } from "./sessions";
 
 /** Kept with each token: who it is for, and which connection it came from. */
 export interface Props {
@@ -129,6 +129,11 @@ export const claude = {
     if (row.blocked_at)
       return Response.json(
         { error: "access_denied", error_description: "This account can't use the library." },
+        { status: 403 },
+      );
+    if (shutTo(env, { role: roleOf(env, row) }))
+      return Response.json(
+        { error: "access_denied", error_description: "The library isn't open yet." },
         { status: 403 },
       );
     if (!row.used_at || row.used_at < now - MINUTE)
