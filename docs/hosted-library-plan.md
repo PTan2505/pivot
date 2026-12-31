@@ -1,6 +1,6 @@
 # PIVOT as a public library and a set of skills
 
-Written on 2026-12-27 and set aside while the skills were improved. Taken up again on 2026-12-30: the answers under "Decided" are the owner's, from both days. Changed later on 2026-12-30: the owner asked for accounts, few filters, a prompt per item and copy buttons that count, after 21st.dev. **Status: approved by the owner on 2026-12-30. Step 1 is built and waits for the owner to look at it; nothing is public.** What the library must do in detail is in [hosted-library-requirements.md](hosted-library-requirements.md). It changes decisions #3 (local only), #50 (the landing page) and #53–#54 (skills), and the external search of §18 in [SPEC.md](SPEC.md).
+Written on 2026-12-27 and set aside while the skills were improved. Taken up again on 2026-12-30: the answers under "Decided" are the owner's, from both days. Changed later on 2026-12-30: the owner asked for accounts, few filters, a prompt per item and copy buttons that count, after 21st.dev. **Status (2026-12-31): approved on 2026-12-30; steps 1 to 4 are done and on `dev`. The site runs on the owner's computer only. Step 5, the real address, waits for the owner's part; nothing is public.** What the library must do in detail is in [hosted-library-requirements.md](hosted-library-requirements.md). It changes decisions #3 (local only), #50 (the landing page) and #53–#54 (skills), and the external search of §18 in [SPEC.md](SPEC.md).
 
 ## What it becomes
 
@@ -33,13 +33,50 @@ Everything taken from others (reference screenshots, third-party components) sta
 | Licence of the owner's designs | Free to use, not to resell (see "The licence")                                                                                                                                                                                        |
 | When the library lacks one     | The agent says so and works from the skills' rules. No web search, no third-party catalogues                                                                                                                                          |
 
-## Where it stands (2026-12-30)
+## Where it stands (2026-12-31)
 
-- **Approved on 2026-12-30:** the requirements and step 1. People sign in to copy; the site and the samples inside Claude Code come together, and the plugin signs in too; besides the prompt there are the other easy ways to take a sample ([requirements](hosted-library-requirements.md), §6 and §6b).
-- **Next:** the owner sees the first sealed draft at the end of step 1.
-- **How it got here:** the first version of the same day had no accounts and let anyone download the files. The owner then asked for two sides with sign-in, few filters, a prompt per item and copy buttons that count, after 21st.dev. The first version is in this file's git history.
-- **Known before step 1:** PIVOT has no place for an item's prompt, doesn't keep the mockup check's report with a saved design, and has no published kit to check against. The requirements say how each is handled (§8).
-- **Only the first nine are candidates.** The other saved designs aren't the owner's alone to give away, so landing pages and components for the library will be new work.
+| Step                    | State                                                                                                                                                                                                |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Prepare a design     | Done, on `dev` (SPEC §26)                                                                                                                                                                            |
+| 2. What goes in first   | Every design can be prepared. Seven projects stand on one core, saved in My designs as **Console core**, which has a demo page. Still open: the owner reads the prompts, and decides on Nook (below) |
+| 3. The design           | Approved: design session `a0085eb8`, round 3 version 1, "One PIVOT, the account decides"                                                                                                             |
+| 4. The site, here       | Done, on `dev`: `pnpm library:start` ([apps/library/README.md](../apps/library/README.md))                                                                                                           |
+| **5. The real address** | **Next.** Its parts are under "Step 5" below                                                                                                                                                         |
+| 6. Go public            | After step 5                                                                                                                                                                                         |
+
+- **The owner's rule for the interface:** the same as PIVOT's own console, one UI and UX for everyone, where an account's rights only take functions away.
+- **Eight items are candidates,** not nine: the seven projects and Console core, which took the place of both old kits. The kits stay in My designs and aren't published. The other saved designs aren't the owner's alone to give away, so landing pages and components for the library will be new work.
+- **Nothing of this is released:** npm has 0.15.2 and the plugin is at 0.26.0; `dev` holds 0.16.0 and 0.27.0.
+
+## Step 5: the real address
+
+The same site on Cloudflare, closed to the public. Nobody but the owner creates an account, a key or an app at Google, GitHub or Cloudflare, or types a secret.
+
+**The owner's part, first:**
+
+1. **A domain** for the site, managed in their Cloudflare account, and a second host for the previews that shares no cookies with it.
+2. **Cloudflare:** the Worker, a D1 database, two new buckets (files private, media public) and a KV namespace. Not PIVOT's bucket, and no key that opens both (S1).
+3. **A sign-in app at GitHub and one at Google,** each with the address `https://<site>/auth/<github or google>/callback`.
+4. **The texts:** LICENSE.md (use it freely, don't resell or share it as itself), terms and privacy. Drafts can be written for them; a lawyer should read the final ones before step 6. The licence goes into PIVOT's settings and the designs, never into this repository.
+
+**To build, in this order:**
+
+1. A guide for the owner's part, screen by screen, with the name of every setting.
+2. The settings of the real address beside the local ones in `apps/library/wrangler.jsonc`: `SITE_URL`, `PREVIEW_URL`, `OWNER` (`github:<id>` or `google:<id>`), no `LOCAL`, the ids of the two sign-in apps, and four secrets (`UPLOAD_KEY`, `OWNER_SETUP_CODE`, `GITHUB_CLIENT_SECRET`, `GOOGLE_CLIENT_SECRET`) that the owner sets with `wrangler secret put`.
+3. **A page in PIVOT's settings for the licence text and the private names.** Today they can only be set through `PATCH /api/library/settings`. A site that isn't on this computer refuses a design without LICENSE.md, so all eight are prepared again after it is written.
+4. **The daily backup of the database (S6).** Not built: the nightly job only clears old drafts and sign-ins.
+5. The real terms and privacy text in the footer's dialogs, and an address to write to for a blocked account.
+6. **`pivot-take` on npm.** It is served by the local site today; "Copy command" on the real one needs a public package, which is the owner's to publish.
+7. A way to keep the site closed until step 6 (Cloudflare Access, or the owner's account only).
+8. The site's address in the plugin, once it is open (step 6): until then the plugin names none.
+
+**Then check on the real address:** all of [Done when](hosted-library-requirements.md) again, sign-in with real accounts, Claude Code itself (so far its protocol was used by script), Safari and Firefox, a slow phone (a design's main picture shows after 3.0s there; good is 2.5s), and the free plan's 10 ms of computing for each sign-in.
+
+## Left for the owner to decide
+
+- **Nook, next 30 days:** the layout first drawn was too close to the picture it came from. A look of its own was drawn; which one is published is not decided.
+- **The prompts (I4):** Clearwater CRM's was tried by three agents, who built a bicycle workshop, a recruiting agency and a food bank. Does the owner recognise them as the same design? How many trials do the other seven get?
+- **Copied designs on another computer** (check 9): every project was built in an empty folder on this one, not elsewhere.
 
 ## The two parts
 
@@ -82,11 +119,11 @@ Order, stopping for the owner after each:
 2. Stockroom, Café chain, Vet clinic. Built on a working copy on 2026-12-31; the owner said to go on. The same core serves all four consoles; what they needed was added to it: a frame with the places in a bar and one in a rail, menus with pictures, a text size and dialogs that can go to another page.
 3. The two Nook projects, with their data, rules and rooms moved out of the Nook kit. Built on a working copy on 2026-12-31; the owner said to go on. Both now stand on the core alone, and what only a coworking business needs went into each project. The core gained a combobox, radio buttons, a column chart and tips, and a form's refusal goes once its field is put right.
 4. Clearwater CRM, with its menus opening beside their button. Built on a working copy on 2026-12-31; the owner said to go on. The core gained what is wrong said under each field, a dialog without buttons, pictures in menus, days that are soft in a calendar, and drafts that are kept.
-5. The new versions replace the saved ones in My designs, only on the owner's yes. Both old kits are kept. Done on 2026-12-31.
+5. The new versions replace the saved ones in My designs, only on the owner's yes. Both old kits are kept. Done on 2026-12-31, and Console core got its demo page (`src/demo`, five pages) the same day. A project built with the core doesn't take the demo along.
 
 ## The site
 
-It grows from `apps/site`: a short introduction with the install line, then the library. An item's page shows it running, on desktop and phone, with **Copy prompt** and no code. It gets a server, a database and sign-in, which today's static page doesn't have. Its look gets its own design round, in Titanium. The 3D story of today's page goes, unless that round brings a part of it back.
+It is a new app, `apps/library`, and not `apps/site` grown larger: a short introduction with the install line for visitors, then the library. An item's page shows it running, on desktop, tablet and phone, with **Copy prompt** and no code. Its interface is the PIVOT app's own, in Titanium. In step 6 it replaces `apps/site`, today's landing page with its 3D story; the owner chose to go straight into the library.
 
 ## The licence
 
