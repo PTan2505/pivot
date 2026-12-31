@@ -14,6 +14,14 @@ For whoever goes on with this next, a new session included. What is below was tr
 - **Small things found and not fixed:** the mockup check says "0 errors" for a page that is empty because its script didn't load; its touch-target rule doesn't see a hit area drawn with `::after`; a ticked core checkbox has no hover look; Stockroom's Overview has 150 words where 100 is the aim; the app's Order select is 36px high on phones; `preview.test.mjs` fails now and then around line 804; two messages in `packages/core/src/design.ts` still name `impeccable`; row 45 of the SPEC uses other projects' names as examples.
 - **Open pull requests, older than this work:** 213, 87, 79 and 68. Nobody has decided on them.
 
+## `pnpm library:start` installs what is missing (2026-12-31)
+
+- Status: Built on `fix/library-start-installs`. No npm or plugin release, no migration.
+- **Cause:** in a checkout whose packages were installed before `apps/library` existed, the build stopped with "vite ENOENT": the script never installed, and `npm start` only does when the app itself has no packages.
+- **Now:** without its packages the script installs them first, as locked, for the library alone.
+- **Checked:** with the library's `node_modules` moved away, the old script stops and the new one installs, builds and answers.
+- No SPEC change.
+
 ## Public library, step 4: the site, on this computer (2026-12-31)
 
 - Status: Built on `feat/library-site`, merged into `dev` (pull request 274). Nothing is online. pivot-studio stays 0.16.0 (unreleased, covers it), the plugin goes from the unreleased 0.26.1 to 0.27.0. No migration in PIVOT's database.

@@ -27,6 +27,12 @@ const run = (what, cmd, args) => {
 };
 const bin = (name) => path.join(app, "node_modules/.bin", name);
 
+// a checkout from before the library, or a new one: its packages, exactly as locked
+if (!fs.existsSync(bin("vite")) || !fs.existsSync(bin("wrangler"))) {
+  console.log("› Installing the library's packages");
+  run("Installing", "pnpm", ["install", "--frozen-lockfile", "--filter", "library..."]);
+}
+
 fs.mkdirSync(state, { recursive: true, mode: 0o700 });
 const keys = path.join(state, "keys.env");
 if (!fs.existsSync(keys))
