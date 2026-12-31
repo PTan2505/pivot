@@ -2,9 +2,9 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
-## One core for the consoles, steps 1 to 4 (2026-12-31)
+## One core for the consoles, all five steps (2026-12-31)
 
-- Status: Built on a working copy outside the repository, waiting for the owner. Not saved to My designs yet; both old kits stay. The owner said yes to step 5, replacing the seven saved versions; it follows once PIVOT itself is updated (below).
+- Status: Done. The seven saved designs in My designs stand on one core, saved as **Console core**; titles, tags and notes stay, and so do both old kits.
 - **Moved so far:** Support, Stockroom, Café chain, Vet clinic, both Nook projects and Clearwater CRM. A copy holds the core files its project uses and nothing else, and builds alone in an empty folder.
 - **Lines of a copy, before and after, for the two Nooks:** 10,191 to 10,250 and 10,177 to 9,947. They stay about the same size, because the Nook kit was mostly the coworking business itself, which now sits in each project. Clearwater CRM: 8,155 to 8,454, of which 3,047 are the core.
 - **Checked:** both Nooks used by script as a person would (149 checks each, on the copies), the mockup check with no errors, and seven pages of each beside the old ones. The four earlier projects: 68 pictures at 1440 and 390, none changed by what was added to the core; their own scripts pass.
@@ -13,6 +13,7 @@ Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 - **The six earlier projects after that:** 54 pictures at 1440 and 390 unchanged, and all their scripts pass.
 - **Found on the way:** the mockup check says "0 errors" for a page whose script didn't load, as when a built page is opened without its assets. It should say the page is empty.
 - **Step 5 needs a newer PIVOT:** the core has 99 files and a saved design held 80 at most. The limit is 200 now, and a design joins only the parts of its kit it uses (SPEC §25), so the core is stored once and a copy carries only what it draws with. In a test PIVOT all seven were replaced and built, and what PIVOT hands out is, file for file, the copy that was tested.
+- **Found once the previews were built:** the core had class names Tailwind also has (`outline`, `table`, `grid`, `ring` and three more), so a project with Tailwind drew extra borders. They have other names now, and a script lists such clashes. The previews, which have Tailwind, match the plain builds on 94 pictures at 1440 and 390 but for a few pixels on five.
 - **Backed up first:** the whole database, and the seven designs and both kits with every file.
 - **Not checked:** motion against the old versions for the six earlier projects, and browsers other than Chromium.
 

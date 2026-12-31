@@ -70,6 +70,7 @@ Rules:
 4. Something enters core once two projects need it.
 5. After a change in core, every project is rebuilt and its pictures compared before anything is saved.
 6. Every component takes the same few props (`variant`, `size`, `tone`), its element's own attributes, `className` and `style`; reads its own CSS variables, which fall back to the theme's (`--button-radius`); takes content, not switches, for what goes inside; and is right with nothing set.
+7. No class name that Tailwind also defines: a project that has Tailwind would draw the part differently.
 
 The mockup decides first and core serves it, so that projects don't start to look alike.
 
@@ -80,8 +81,8 @@ Order, stopping for the owner after each:
 1. Core from the Console kit, the file filter, proved on Support. Built on a working copy on 2026-12-31; the owner said to go on.
 2. Stockroom, Café chain, Vet clinic. Built on a working copy on 2026-12-31; the owner said to go on. The same core serves all four consoles; what they needed was added to it: a frame with the places in a bar and one in a rail, menus with pictures, a text size and dialogs that can go to another page.
 3. The two Nook projects, with their data, rules and rooms moved out of the Nook kit. Built on a working copy on 2026-12-31; the owner said to go on. Both now stand on the core alone, and what only a coworking business needs went into each project. The core gained a combobox, radio buttons, a column chart and tips, and a form's refusal goes once its field is put right.
-4. Clearwater CRM, with its menus opening beside their button. Built on a working copy on 2026-12-31; waits for the owner. The core gained what is wrong said under each field, a dialog without buttons, pictures in menus, days that are soft in a calendar, and drafts that are kept.
-5. The new versions replace the saved ones in My designs, only on the owner's yes. Both old kits are kept.
+4. Clearwater CRM, with its menus opening beside their button. Built on a working copy on 2026-12-31; the owner said to go on. The core gained what is wrong said under each field, a dialog without buttons, pictures in menus, days that are soft in a calendar, and drafts that are kept.
+5. The new versions replace the saved ones in My designs, only on the owner's yes. Both old kits are kept. Done on 2026-12-31.
 
 ## The site
 
