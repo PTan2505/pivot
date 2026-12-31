@@ -2,6 +2,14 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## The page audit counts headings only screen readers get (2026-12-31)
+
+- Status: Built on `fix/audit-sr-only-headings`. Plugin: covered by the pending 0.26.1. No npm release, no migration.
+- **Cause:** `page-audit.mjs` kept only the headings a sighted person sees, so a page whose `h1` is visually hidden (Tailwind's `sr-only`) was told it has none, and a hidden heading between two others looked like a skipped level.
+- **Now:** for `no-h1` and `heading-skips` a heading counts when a screen reader gets it: clipped ones do; those not displayed, invisible, `inert`, inside `aria-hidden="true"` or empty don't. The other checks are unchanged.
+- **Checked:** a page with clipped headings reported both before the fix and neither after; a page whose only `h1`s are kept from screen readers still reports `no-h1` (`page-audit.test.mjs`).
+- No SPEC change: it doesn't describe the heading checks.
+
 ## One core for the consoles, all five steps (2026-12-31)
 
 - Status: Done. The seven saved designs in My designs stand on one core, saved as **Console core**; titles, tags and notes stay, and so do both old kits.
