@@ -197,6 +197,8 @@ Each step works on the result of the one before, and the first failure stops it 
 
 ### The first nine
 
+_(Eight since 2026-12-31: Console core took the place of both kits. This table is what was done to them; the plan says what is left.)_
+
 | Item                                                                   | Still to do                                                                                                                                                                                                |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | All nine                                                               | a one-line description (PIVOT proposes one from the usage notes), the prompt read by the owner                                                                                                             |
@@ -247,11 +249,11 @@ Steps 1 to 4 need nothing from outside.
 
 **Step 1 was built on 2026-12-30** (SPEC §26): `node scripts/library-draft.mjs "<name>"` prepares a design in about a minute. Tried on copies of Clearwater CRM and Nook next 30 days in a test PIVOT; its page in PIVOT is designed in step 3. LICENSE.md is the owner's text and goes into PIVOT's settings, not into this repository; a draft made before it exists says that it waits for it.
 
-**Step 2 was built on 2026-12-31 and waits for the owner:** all nine can be prepared, from changed copies. Of the prompts (I4), Clearwater CRM's has been tried by three agents; the other eight have not.
+**Step 2 was built on 2026-12-31:** everything can be prepared. The seven projects moved to one core the same day, so there are eight items now: the seven, and Console core in place of both kits. The owner still reads the prompts and decides on Nook. Of the prompts (I4), Clearwater CRM's has been tried by three agents; the other eight have not.
 
 **Step 3 was approved on 2026-12-31:** design session `a0085eb8`, round 3 version 1, "One PIVOT, the account decides".
 
-**Step 4 was built on 2026-12-31 and waits for the owner to try both sides** (SPEC §26, [apps/library/README.md](../apps/library/README.md)): the site, PIVOT's Prepare page with **Send draft**, and the address for Claude Code all run on this computer. Checks 1 to 7 and 10 to 12 pass. Still the owner's: the licence, terms and privacy text (the site shows a summary that says so), and the domain.
+**Step 4 was built on 2026-12-31, and the owner said to merge it** (SPEC §26, [apps/library/README.md](../apps/library/README.md)): the site, PIVOT's Prepare page with **Send draft**, and the address for Claude Code all run on this computer. Checks 1 to 7 and 10 to 12 pass. Not yet: S6 (the daily backup), checks 8 and 9 for every item, and everything that needs the real address. **Next is step 5;** what it takes from the owner and what is left to build is in [the plan](hosted-library-plan.md), "Step 5: the real address".
 
 ## 12. The owner's answers, and what is left
 

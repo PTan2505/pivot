@@ -2,9 +2,21 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Where everything stands (2026-12-31)
+
+For whoever goes on with this next, a new session included. What is below was true on 2026-12-31; the plans hold the detail.
+
+- **Branches:** everything is merged into `dev`. `main`, npm (0.15.2) and the released plugin (0.26.0) are older. On `dev` and not released: preparing a design, the public library, one core for the consoles, Back that goes back, and the audit that counts hidden headings (pivot-studio 0.16.0, plugin 0.27.0, migration `0019`). A release waits for the owner to ask.
+- **Next: the public library's step 5,** a real address, closed to the public. It starts with the owner's part ([the plan](hosted-library-plan.md), "Step 5: the real address").
+- **The skills** ([pivot-skills-plan.md](pivot-skills-plan.md)): Phases 1 and 2 are done, and wave 1 of Phase 2b with them (`review`, `animate`, `polish`, `flow`, `console`), plus `design-system` and `audit`. Not started: wave 2 (`landing` with its styles, story scroll first), wave 3 (`shop`, `app`), Phase 3 (corrections become project rules), Phase 4 (references by part), and a shorter `pivot:design`, which is three words under its limit of 10,000.
+- **To run it:** PIVOT with `npm start` on 4321 (the owner's real data: never test against it), a test PIVOT with `node scripts/start.mjs --scratch <folder>`, the library with `pnpm library:start` on 4600. To send designs, the PIVOT that sends needs `LIBRARY_URL` and `LIBRARY_UPLOAD_KEY` ([apps/library/README.md](../apps/library/README.md)). The owner's own PIVOT hasn't been updated to this `dev`, and isn't connected to the library.
+- **On the owner's computer, not in this repository:** the designs themselves (My designs), their backups with the core's sources, demo and test scripts (`~/pivot-backups`), and the local library's data and keys (`~/.pivot-library-local`).
+- **Small things found and not fixed:** the mockup check says "0 errors" for a page that is empty because its script didn't load; its touch-target rule doesn't see a hit area drawn with `::after`; a ticked core checkbox has no hover look; Stockroom's Overview has 150 words where 100 is the aim; the app's Order select is 36px high on phones; `preview.test.mjs` fails now and then around line 804; two messages in `packages/core/src/design.ts` still name `impeccable`; row 45 of the SPEC uses other projects' names as examples.
+- **Open pull requests, older than this work:** 213, 87, 79 and 68. Nobody has decided on them.
+
 ## Public library, step 4: the site, on this computer (2026-12-31)
 
-- Status: Built on `feat/library-site`, waiting for the owner to try. Nothing is online. pivot-studio stays 0.16.0 (unreleased, covers it), the plugin goes from the unreleased 0.26.1 to 0.27.0. No migration in PIVOT's database.
+- Status: Built on `feat/library-site`, merged into `dev` (pull request 274). Nothing is online. pivot-studio stays 0.16.0 (unreleased, covers it), the plugin goes from the unreleased 0.26.1 to 0.27.0. No migration in PIVOT's database.
 - **Built:** `apps/library` (the pages, the server, the `pivot-take` command, the address for Claude Code), PIVOT's **Prepare for the library** page with **Send draft**, and `library.md` for the design skills. SPEC §26 says what each does.
 - **One interface:** the pages use the app's own components in place. What a visitor, a user and the owner see differs only by what the account may do, and the server checks it again.
 - **Tried in a real browser** as a visitor, a user and the owner, at 1440, 834 and 390, light and dark, and by keyboard alone: look, filter, search, sign in from a copy, all four ways to copy, the command in an empty folder up to a passing build, publish with a passkey, a second version, withdraw and put back, numbers, users, block, log, delete an account, and Claude Code's sign-in with both tools.
