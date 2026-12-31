@@ -493,7 +493,7 @@ The versions are the page; everything about them folds away under them.
 - **Folds, four to a row from `lg`:** Where it stands (the sentence, what happens next, and a field to send notes on the version), Your notes (with the round that answered them), References, Brief, Details (project, dates, session id, the approval and its note), History. Brief, History and the full reference grid take the whole row when open.
 - **History** is newest first; each entry is a `surface` row that opens. `#brief-<id>` and `#decision-<id>` open and scroll to theirs.
 - **Before any mockup** the proposed references are the page.
-- **Approve dialog:** "Approve version 3, “Two modes”?", what happens, an optional note for the build, the DESIGN.md change when there is one, the **Owner passphrase**, then Cancel and **Approve**. With no passphrase set it says how to set one.
+- **Approve dialog:** "Approve version 3, “Two modes”?", one line saying Claude builds it exactly as shown, its motion included, the DESIGN.md change when there is one, a small ghost **Ask for a change** that opens a labelled field "What should be different" (closed by default, open when the preview sent a note), the **Owner passphrase**, then Cancel and **Approve**. With no passphrase set it says how to set one.
 - **Reopen** asks first, and is destructive.
 
 ### Full-screen design view — `app/r/[id]/view/page.tsx`

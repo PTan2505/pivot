@@ -5,7 +5,8 @@
 // Run it in the background right after saving mockups (save_design_mockups). It only reads PIVOT (GET, no token) every
 // few seconds and exits as soon as the session leaves "exploring", or the user sent feedback no round answers yet,
 // printing one JSON line:
-//   {"event":"approved","source":"owner","direction":"Version 3: …","note":"…","approvedAt":"…"}  the user approved in PIVOT
+//   {"event":"approved","source":"owner","direction":"Version 3: …","note":"…","summary":"…","mockupId":"…","digest":"…","approvedAt":"…"}  the user approved in PIVOT
+//   (an empty note means: build it exactly as shown, its motion included)
 //   (source "chat": the user approved in the chat and the agent recorded it; note holds their words)
 //   {"event":"feedback","feedback":[{"id":"…","round":2,"version":"3. Title","text":"…","pins":2,"elements":1,"tweaks":[]}]}  the user sent
 //   feedback from PIVOT: answer it with a new round (it waits --settle-s after the first, to take in a burst of them)
@@ -83,6 +84,9 @@ for (;;) {
           source: approval.source ?? "agent",
           direction: approval.direction,
           note: approval.source === "owner" || approval.source === "chat" ? approval.details : undefined,
+          summary: approval.summary,
+          mockupId: approval.binding?.mockupId,
+          digest: approval.binding?.digest,
           approvedAt: approval.createdAt,
         });
       }

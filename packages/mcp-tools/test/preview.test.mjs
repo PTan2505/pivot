@@ -8,7 +8,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const P = await import(pathToFileURL(path.resolve(here, "../../../plugin/skills/design/scripts/preview.mjs")).href);
@@ -799,8 +799,12 @@ describe("comment mode in the preview window", () => {
     expect(await f.locator("#q").inputValue()).toBe("");
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.body.classList.contains("commenting"));
-    // and come back in Use
-    await page.keyboard.type("ok");
+    // and come back in Use, a moment after the window shows it (the process lets the page's keys go again last)
+    await vi.waitFor(async () => {
+      await page.keyboard.type("o");
+      expect(await f.locator("#q").inputValue()).toBe("o");
+    });
+    await page.keyboard.type("k");
     expect(await f.locator("#q").inputValue()).toBe("ok");
   }, 30_000);
 

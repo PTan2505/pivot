@@ -8,6 +8,14 @@ The second half of [the design workflow](SKILL.md), from the approval to `done`.
 - **An approved DESIGN.md change is the first edit:** apply the round's diff exactly (`git apply --check`, then `git apply`), stop if it doesn't apply, and never commit it for the user ([feedback.md](feedback.md) §6). Then build against the new DESIGN.md.
 - **Shared components, always** ([craft/components.md](craft/components.md)): use the project's component when one exists; make a shared one when the same thing is used in two places or more, never a copy. The summary lists what was reused, extended and created, with paths.
 - Implement the approved direction in the project's stack and conventions; follow its repo rules (branches, specs, checks). Rebuild it properly rather than pasting the mockup in.
+- **The note is only feedback.** An empty note is a complete approval: build the version as shown. A note says what the user wants different; everything it doesn't name stays exactly as shown.
+- **The build looks and behaves exactly like the approved version.** The user approved what they saw, not an interpretation of it. Take the layout, sizes, spacing, colours, type, copy, images, 3D scenes, states and motion values from the approved version's stored HTML (`<PIVOT_URL>/api/design/mockups/<mockupId>`), not from memory or the brief's prose; reuse its assets, shaders and scripts where the stack allows. Change something visible only when:
+  - the user's note asks for it;
+  - the mockup has placeholder or sample content that real data replaces;
+  - it leaves out a state or a width the build needs: then extend its own look.
+
+  When the stack or the project can't do something it shows, stop and ask before building it differently. Leave out only the mockup's own page bar and reference labels, which are not part of the design.
+
 - **Motion:** use the technology the approved brief names (motion.md §7: the project's existing tools first; CSS for standard; GSAP for advanced, with the `gsap-*` skills consulted for the API as motion.md §8 says; a library only when the approved brief names it) and the build rules in motion.md §8.
 - List the references that shaped it in the PR description or the summary to the user (title + link). Code comments don't need them.
 - **A 21st.dev component the user picked, with its code:**
@@ -37,7 +45,7 @@ The second half of [the design workflow](SKILL.md), from the approval to `done`.
   - No sideways scroll at 320, 390, 768 and 1440 px.
   - Go through every control with the keyboard, dialogs and menus too, where a press is safe.
 - **Motion** (standard or advanced): run motion QA as motion.md §9 says: a plan from the approved Motion block (its M-numbers), `scripts/motion-qa.mjs` against the build, then by hand what the script doesn't cover. Report each essential item as Pass, Fail or Not Verified with the report's path; the overall status is Pass only when every essential item passed. What you couldn't trigger or measure is Not Verified, never a pass; reduced motion checked by the script is browser emulation, and a real device is unverified unless the user checked it.
-- Fix what is a bug.
+- Fix what is a bug. **A visible or behavioural difference from the approved version that §9 doesn't allow is a bug:** fix it, don't list it as a refinement or record it as a `deviation` to be done with it. A `deviation` is for one you can't fix, told to the user first.
 - **Classify every other difference** by comparing it with the approved brief, the mockup and the approval's `direction` and `details`. A responsive adjustment can fall into any of the first three classes, so don't judge by how small it looks.
 
   | Difference                                                                                                                                                                    | What to do                                                                                                                                  |
