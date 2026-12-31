@@ -51,6 +51,38 @@ Everything taken from others (reference screenshots, third-party components) sta
 - `preview.mjs` already compares versions and takes pinned notes, but reads the versions from PIVOT and sends the notes back there. Without the app it needs a folder to read from and a way to hand the notes to the agent.
 - Cursor and Codex document the same `SKILL.md` folders and plugins of their own; Claude on the web takes a zip and may not be able to run the mockup check. None of the three has been tried.
 
+## One core under every project
+
+Decided by the owner on 2026-12-31: one core instead of a kit per family, simple components that take as many attributes as possible, and a copy that carries only the files its project uses. No project is published before it has moved.
+
+| Folder        | Holds                                                                                                           |
+| ------------- | --------------------------------------------------------------------------------------------------------------- |
+| `core/ui`     | One component per file with its own stylesheet: button, field, menu, date picker, table, dialog, drawer, charts |
+| `core/blocks` | The frame in pieces that compose: sidebar, top bar, list card, panes, settings, sign-in                         |
+| `core/lib`    | Text, dates, motion, store, router                                                                              |
+| The project   | `theme.css` (the look), `parts/` (only this trade needs it), `pages/`, `data/` (sample data and business rules) |
+
+Rules:
+
+1. A project imports core; core never imports a project.
+2. Core holds no colours and no business rules. The look comes from `theme.css`.
+3. A small difference is a theme variable. A different kind is a variant, about four at most. A different structure is written in the project's `parts/`.
+4. Something enters core once two projects need it.
+5. After a change in core, every project is rebuilt and its pictures compared before anything is saved.
+6. Every component takes the same few props (`variant`, `size`, `tone`), its element's own attributes, `className` and `style`; reads its own CSS variables, which fall back to the theme's (`--button-radius`); takes content, not switches, for what goes inside; and is right with nothing set.
+
+The mockup decides first and core serves it, so that projects don't start to look alike.
+
+A copy is found by following the imports from the project's entry. It is installed and built in an empty folder and compared with the approved pictures. Its prompt names the other core components and how to get them.
+
+Order, stopping for the owner after each:
+
+1. Core from the Console kit, the file filter, proved on Support. Built on a working copy on 2026-12-31; the owner said to go on.
+2. Stockroom, Café chain, Vet clinic. Built on a working copy on 2026-12-31; the owner said to go on. The same core serves all four consoles; what they needed was added to it: a frame with the places in a bar and one in a rail, menus with pictures, a text size and dialogs that can go to another page.
+3. The two Nook projects, with their data, rules and rooms moved out of the Nook kit. Built on a working copy on 2026-12-31; the owner said to go on. Both now stand on the core alone, and what only a coworking business needs went into each project. The core gained a combobox, radio buttons, a column chart and tips, and a form's refusal goes once its field is put right.
+4. Clearwater CRM, with its menus opening beside their button. Built on a working copy on 2026-12-31; waits for the owner. The core gained what is wrong said under each field, a dialog without buttons, pictures in menus, days that are soft in a calendar, and drafts that are kept.
+5. The new versions replace the saved ones in My designs, only on the owner's yes. Both old kits are kept.
+
 ## The site
 
 It grows from `apps/site`: a short introduction with the install line, then the library. An item's page shows it running, on desktop and phone, with **Copy prompt** and no code. It gets a server, a database and sign-in, which today's static page doesn't have. Its look gets its own design round, in Titanium. The 3D story of today's page goes, unless that round brings a part of it back.

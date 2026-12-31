@@ -579,6 +579,29 @@ async function readStates(page, controls, known, at) {
   return findings;
 }
 
+/**
+ * How far the menu or list a control just opened stands from it, in px; null when it is beside it, fills a phone's width
+ * or isn't there. In the page.
+ */
+function strayed(id) {
+  const el = document.querySelector(`[data-check-id="${id}"]`);
+  if (!el || !/^(menu|listbox|true|tree|grid)$/.test(el.getAttribute("aria-haspopup") ?? "")) return null;
+  if (el.getAttribute("aria-expanded") === "false") return null;
+  const from = el.getBoundingClientRect();
+  const away = [...document.querySelectorAll("[role=menu], [role=listbox], [popover]:popover-open")]
+    .filter((m) => !m.closest("[inert]") && m.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+    .map((m) => m.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.height > 0);
+  if (!from.width || !away.length || away.some((r) => r.width > innerWidth * 0.8)) return null;
+  const gap = (r) =>
+    Math.hypot(
+      Math.max(r.left - from.right, from.left - r.right, 0),
+      Math.max(r.top - from.bottom, from.top - r.bottom, 0),
+    );
+  const nearest = Math.min(...away.map(gap));
+  return nearest > 48 ? Math.round(nearest) : null;
+}
+
 /** The contrast of a filled control's words on its own fill, and what they need; null when it has no fill. In the page. */
 function onFill(id) {
   const el = document.querySelector(`[data-check-id="${id}"]`);
@@ -801,6 +824,17 @@ async function walk(visitors, at, { clicks: most, ms }, { ticking, homes, elsewh
         return;
       }
       here = null;
+      const far = await page.evaluate(strayed, k.id).catch(() => null);
+      if (far)
+        findings.push(
+          finding(
+            k,
+            "stray-menu",
+            "error",
+            `what it opens stands ${far}px away: a menu opens beside its button`,
+            where,
+          ),
+        );
       const seen = after === null || scenes.has(after);
       const fresh = !seen && (await page.evaluate(markControls, 400).catch(() => [])).some(isNew);
       if (!fresh) dull.set(k.kind, (dull.get(k.kind) ?? 0) + 1);

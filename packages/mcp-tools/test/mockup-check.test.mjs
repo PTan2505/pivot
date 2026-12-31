@@ -688,6 +688,25 @@ describe("mockup-check", () => {
     });
   });
 
+  it("sees a menu that opens away from its button", { timeout: 60_000 }, async () => {
+    const html = (place) =>
+      page(
+        `<main style="padding:24px"><button id="b" aria-haspopup="menu" aria-expanded="false" style="position:absolute;left:800px;top:400px">Filter</button>
+         <div id="m" role="menu" hidden style="position:fixed;${place}"><button role="menuitem">Late</button><button role="menuitem">Paid</button></div></main>
+         <script>b.onclick = () => { m.hidden = !m.hidden; b.setAttribute("aria-expanded", String(!m.hidden)); };</script>`,
+      );
+    const stray = (r) => r.findings.filter((f) => f.rule === "stray-menu");
+    await check.withBrowser(async (browser) => {
+      const [lost, beside] = await Promise.all([
+        check.checkFile(browser, write("stray.html", html("left:0;top:6px")), { interactive: true }),
+        check.checkFile(browser, write("beside.html", html("left:800px;top:430px")), { interactive: true }),
+      ]);
+      expect(stray(lost)[0]).toMatchObject({ level: "error" });
+      expect(stray(lost)[0].what).toContain('"Filter"');
+      expect(stray(beside)).toEqual([]);
+    });
+  });
+
   it("sees a list that is drawn again and blinks", { timeout: 60_000 }, async () => {
     const list = (again) =>
       page(

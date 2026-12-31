@@ -615,6 +615,96 @@ describe("a kit several designs share", () => {
     expect(await designs.findMyDesign({ id: a.resource.id })).toBeNull();
   });
 
+  it("joins only the parts a design uses", async () => {
+    const part = (path: string, code: string) => ({ path, role: "support" as const, code });
+    const kit = await designs.saveMyDesign({
+      name: "Wide kit",
+      kind: "kit",
+      files: [
+        {
+          path: "src/kit/Button.tsx",
+          role: "component",
+          code: `import { cx } from "@/kit/text";\nimport "./button.css";\n${BUTTON}`,
+        },
+        part("src/kit/button.css", ".kit-button { color: black; }\n"),
+        part("src/kit/text.ts", "export const cx = String;\n"),
+        part("src/kit/css.d.ts", 'declare module "*.css";\n'),
+        part("src/kit/Chart.tsx", 'import "./chart.css";\nexport const Chart = () => null;\n'),
+        part("src/kit/chart.css", ".chart { color: red; }\n"),
+      ],
+      usage: "Parts.",
+    });
+    const id = kit.resource.id;
+    const made = await designs.saveMyDesign(page("zeta", { kit: id }));
+    const joined = async () =>
+      (await designs.joinKit(designs.myDesignOf((await resources.getResource(made.resource.id))!)!))!;
+    const before = await joined();
+    expect(before.shared!.paths.sort()).toEqual([
+      "src/kit/Button.tsx",
+      "src/kit/button.css",
+      "src/kit/css.d.ts",
+      "src/kit/text.ts",
+    ]);
+    // a part it doesn't use changes nothing for it; one it uses does
+    const change = async (path: string) => {
+      const files = designs.myDesignOf((await resources.getResource(id))!)!.files;
+      const next = files.map((f) => ({
+        path: f.path,
+        role: f.role,
+        code: f.path === path ? `${f.code}\n/* new */\n` : f.code,
+      }));
+      await designs.saveMyDesign({
+        id,
+        name: "Wide kit",
+        kind: "kit",
+        files: next,
+        usage: "Parts.",
+        replaceCode: true,
+      });
+    };
+    await change("src/kit/chart.css");
+    expect((await joined()).codeSha256).toBe(before.codeSha256);
+    await change("src/kit/button.css");
+    expect((await joined()).codeSha256).not.toBe(before.codeSha256);
+    await resources.trashResources([made.resource.id, id]);
+    await resources.purgeResources([made.resource.id, id]);
+  });
+
+  it("keeps the kit's demo page, with its own theme, out of the designs built with it", async () => {
+    const demo = 'import { Button } from "../kit/Button";\nimport "./theme.css";\nexport default () => <Button />;\n';
+    const kit = await designs.saveMyDesign({
+      name: "Shown kit",
+      kind: "kit",
+      files: [
+        { path: "src/kit/Button.tsx", role: "component", code: BUTTON },
+        { path: "src/demo/ShownKit.tsx", role: "demo", code: demo },
+        { path: "src/demo/theme.css", role: "style", code: ":root { --ink: black; }\n" },
+      ],
+      usage: "Shared parts.",
+    });
+    const made = await designs.saveMyDesign(page("epsilon", { kit: kit.resource.id }));
+    const whole = (await designs.withKit(made.resource)).meta.myDesign as MyDesignMeta;
+    expect(whole.shared!.paths).toEqual(["src/kit/Button.tsx"]);
+    expect(whole.files.filter((f) => f.path.startsWith("src/demo/"))).toEqual([]);
+
+    // a demo beside the parts: only that page stays behind
+    await designs.saveMyDesign({
+      id: kit.resource.id,
+      name: "Shown kit",
+      kind: "kit",
+      replaceCode: true,
+      files: [
+        { path: "src/kit/Button.tsx", role: "component", code: `import "./button.css";\n${BUTTON}` },
+        { path: "src/kit/button.css", role: "style", code: ".kit-button { color: black; }\n" },
+        { path: "src/kit/demo.tsx", role: "demo", code: 'export { Button as default } from "./Button";\n' },
+      ],
+      usage: "Shared parts.",
+    });
+    const again = (await designs.withKit(made.resource)).meta.myDesign as MyDesignMeta;
+    expect(again.shared!.paths.sort()).toEqual(["src/kit/Button.tsx", "src/kit/button.css"]);
+    await resources.trashResources([made.resource.id, kit.resource.id]);
+  });
+
   it("refuses a kit that isn't one, a kit in a kit, and a file both hold", async () => {
     const kit = await designs.saveMyDesign({
       name: "Small kit",

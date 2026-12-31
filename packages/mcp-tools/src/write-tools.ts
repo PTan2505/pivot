@@ -1554,7 +1554,7 @@ const saveMyDesignInput = {
   files: z
     .array(myDesignFileInput)
     .min(1)
-    .max(80)
+    .max(200)
     .describe(
       "Every code file the design needs, UTF-8 text: the component, its demo, the CSS and tokens, the helpers it imports. At least one component or demo; 1 MB each, 4 MB in all.",
     ),

@@ -28,7 +28,7 @@ import { getDb } from "./db/client";
 import { designShots } from "./design-shots";
 import { resources } from "./db/schema";
 import { getResource, setResourceFields, setResourceTags } from "./resources";
-import { projectFiles } from "./standalone";
+import { aliasRoot, projectFiles } from "./standalone";
 import {
   MY_DESIGN_FILE_ROLES,
   MY_DESIGN_KINDS,
@@ -40,6 +40,7 @@ import {
   type ResourceDetailDTO,
   type TagKind,
 } from "./types";
+import { usedFiles } from "./used-files";
 import { zipFiles, type ZipEntry } from "./zip";
 
 /** Input PIVOT can't take: a refused file, a secret, too much code. The API answers 400. */
@@ -48,7 +49,7 @@ export class MyDesignError extends Error {}
 export class MyDesignConflictError extends Error {}
 
 export const MY_DESIGN_LIMITS = {
-  files: 80,
+  files: 200,
   fileBytes: 1_000_000,
   totalBytes: 4_000_000,
   deps: 80,
@@ -162,9 +163,46 @@ export const myDesignOf = (r: { meta: Record<string, unknown> | null }) =>
 // ---- a kit several designs share -------------------------------------------------------------------------------
 
 /**
- * A design with its shared kit joined in, for everything that reads, copies or builds it: the kit's files and assets at
- * their paths, its dependencies and tokens where the design doesn't set its own. `codeSha256` covers both, so a preview
- * built before the kit changed is seen as older. Stored designs keep only their own files.
+ * What a kit gives the designs built with it: everything but its own demo page. The demo's folder stays behind too (its
+ * theme, its fonts), unless parts of the kit live in it.
+ */
+function kitParts(k: MyDesignMeta) {
+  const demos = k.files.filter((f) => f.role === "demo").map((f) => f.path);
+  const folders = demos
+    .map((p) => p.slice(0, p.lastIndexOf("/") + 1))
+    .filter((dir) => dir && !k.files.some((f) => f.role === "component" && f.path.startsWith(dir)));
+  const given = (f: { path: string }) => !demos.includes(f.path) && !folders.some((dir) => f.path.startsWith(dir));
+  return { files: k.files.filter(given), assets: k.assets.filter(given) };
+}
+
+/** What the file follower can read. With anything else about (a page in HTML, a Vue file), nothing is left out. */
+const FOLLOWED = /\.([cm]?[jt]sx?|css|scss|less|json|mdx?|txt)$/i;
+
+/** The parts this design draws with, found by following the imports from its own files. Declarations always come. */
+function partsUsed(d: MyDesignMeta, k: MyDesignMeta) {
+  const all = kitParts(k);
+  const code = [...d.files, ...all.files];
+  if (code.some((f) => !FOLLOWED.test(f.path))) return all;
+  const files = new Map([
+    ...[...all.assets, ...d.assets].map((a) => [a.path, ""] as const),
+    ...[...all.files, ...d.files].map((f) => [f.path, f.code] as const),
+  ]);
+  const own = d.files.map((f) => f.path);
+  const types = all.files.map((f) => f.path).filter((p) => p.endsWith(".d.ts"));
+  const root = aliasRoot(code);
+  const used = new Set(usedFiles(files, [...own, ...types], { "@/": root && `${root}/` }).used);
+  const parts = {
+    files: all.files.filter((f) => used.has(f.path)),
+    assets: all.assets.filter((a) => used.has(a.path)),
+  };
+  // it names its kit but no import leads there: the way in is one this can't follow
+  return parts.files.length > types.length ? parts : all;
+}
+
+/**
+ * A design with its shared kit joined in, for everything that reads, copies or builds it: the parts of the kit it uses,
+ * at their paths, and the kit's dependencies and tokens where the design doesn't set its own. `codeSha256` covers both,
+ * so a preview built before one of those parts changed is seen as older. Stored designs keep only their own files.
  */
 export async function joinKit(d: MyDesignMeta): Promise<MyDesignMeta> {
   if (!d.kit) return d;
@@ -173,8 +211,9 @@ export async function joinKit(d: MyDesignMeta): Promise<MyDesignMeta> {
   const k = row ? myDesignOf(row) : null;
   if (!row || !k) return { ...d, shared: { id: d.kit, title: "", paths: [], gone: true } };
   const own = new Set([...d.files.map((f) => f.path), ...d.assets.map((a) => a.path)]);
-  const kitFiles = k.files.filter((f) => !own.has(f.path)).map((f) => ({ ...f, role: "support" as const }));
-  const kitAssets = k.assets.filter((a) => !own.has(a.path));
+  const parts = partsUsed(d, k);
+  const kitFiles = parts.files.filter((f) => !own.has(f.path)).map((f) => ({ ...f, role: "support" as const }));
+  const kitAssets = parts.assets.filter((a) => !own.has(a.path));
   const files = [...d.files, ...kitFiles];
   const codeSha256 = filesSha(files);
   return {
@@ -216,7 +255,8 @@ async function checkKit(kitId: string, kind: string, own: { files: MyDesignFile[
   const row = await liveRow(kitId);
   const k = row && myDesignOf(row);
   if (!k || k.kind !== "kit") throw new MyDesignError("kit must be the id of a saved design of kind kit.");
-  const theirs = new Set([...k.files.map((f) => f.path), ...k.assets.map((a) => a.path)]);
+  const parts = kitParts(k);
+  const theirs = new Set([...parts.files, ...parts.assets].map((f) => f.path));
   const both = [...own.files, ...own.assets].map((f) => f.path).filter((p) => theirs.has(p));
   if (both.length)
     throw new MyDesignError(
