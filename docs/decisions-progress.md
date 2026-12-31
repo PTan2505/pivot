@@ -2,6 +2,12 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Back no longer goes round in a circle (2026-12-31)
+
+- Status: Built on `fix/back-button-loop`. npm: covered by the pending 0.16.0.
+- **Cause:** the full-screen view's Back was a link, so it added the item's page to the history, while the item's own Back went one step back, into the full screen again.
+- **Now:** both go back in the history (`lib/step-back.ts`, from the browser's Navigation API): full screen to the item's page, the item's page to its list, past any items and full screens in between. Opened by a link, the full screen is replaced by the item's page.
+
 ## Public library, step 1: preparing a design (2026-12-30)
 
 - Status: Built on `feat/library-prepare`. pivot-studio 0.16.0, no plugin release. Migration `0019`: one new table, `library_drafts`; nothing existing changes.

@@ -1,10 +1,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { MetalLight } from "@/components/metal-light";
 import { TopBar } from "@/components/top-bar";
-import { trackPage } from "@/lib/last-list";
 
 /** Pages that fill the window on their own, with no top bar: the full-screen mockup view. */
 const BARE = /^\/design\/[^/]+\/mockups\/?$/;
@@ -12,7 +11,6 @@ const BARE = /^\/design\/[^/]+\/mockups\/?$/;
 /** The top bar, except on a bare page. Reads the path, so it sits inside Suspense (it would block prerendering). */
 function Chrome() {
   const pathname = usePathname();
-  useEffect(() => trackPage(pathname), [pathname]);
   return BARE.test(pathname) ? null : <TopBar />;
 }
 

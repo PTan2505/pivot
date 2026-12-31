@@ -110,7 +110,8 @@ import {
   type TagInput,
 } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
-import { cameFrom, lastListWith } from "@/lib/last-list";
+import { lastListWith } from "@/lib/last-list";
+import { stepBackTo } from "@/lib/step-back";
 import { openableUrl } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
@@ -747,16 +748,15 @@ function dayOf(iso: string) {
 
 /** Back to the list it was opened from, and the item before and after in it; its type's list when there is none. */
 function ListNav({ resource, siblings }: { resource: ResourceDTO; siblings: ResourceDTO[] | undefined }) {
-  const router = useRouter();
   const [list] = useState(() => lastListWith(resource.id));
   const ids = list?.ids ?? siblings?.map((r) => r.id) ?? [];
   const href = list?.href ?? `/?type=${resource.type}`;
   const at = ids.indexOf(resource.id);
   const back = (e: MouseEvent) => {
-    // the browser's own Back keeps the place in the list
-    if (e.metaKey || e.ctrlKey || e.shiftKey || !cameFrom(href)) return;
-    e.preventDefault();
-    router.back();
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    // going back keeps the place in the list; the items and full screens opened since then are passed over
+    const isList = (url: URL) => url.pathname + url.search === href;
+    if (stepBackTo(isList, (url) => url.pathname.startsWith("/r/"))) e.preventDefault();
   };
   const step = (by: 1 | -1, label: string, icon: React.ReactNode) => {
     const id = at < 0 ? undefined : ids[at + by];
