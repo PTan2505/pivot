@@ -10,7 +10,7 @@ One interface for everyone, the PIVOT app's own components; the account decides 
 pnpm library:start
 ```
 
-It opens on `http://localhost:4600`, with the designs' previews on `http://127.0.0.1:4600` (another origin, on purpose). Cloudflare's runtime, database and buckets are emulated on this machine; nothing speaks to Cloudflare. Options: `node scripts/start.mjs --state <folder> --port <n> --built` (`--built` skips the build).
+It installs the library's packages when they are missing, builds the site and opens on `http://localhost:4600`, with the designs' previews on `http://127.0.0.1:4600` (another origin, on purpose). Cloudflare's runtime, database and buckets are emulated on this machine; nothing speaks to Cloudflare. Options: `node scripts/start.mjs --state <folder> --port <n> --built` (`--built` skips the build).
 
 - **Sign in** offers three stand-in accounts instead of Google and GitHub: an owner and two users. They exist only here.
 - **Its data and keys** are in `~/.pivot-library-local`, outside the repository, unless you name another folder. `keys.env` there holds `UPLOAD_KEY`, which PIVOT sends drafts with, and `OWNER_SETUP_CODE`, asked for once, when the owner adds the first passkey. Never commit it.
