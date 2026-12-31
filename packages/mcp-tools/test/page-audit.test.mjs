@@ -50,6 +50,17 @@ const PAGES = {
   "/dark": page(`<h1>Orders</h1><div class="card">A card with text</div><p class="dim">Dim text</p>`, {
     css: `.card{background:#fff;padding:24px;height:120px;color:#111}@media(prefers-color-scheme:dark){body{background:#111;color:#eee}.dim{color:#444}}`,
   }),
+  "/said-only": page(
+    `<h1 class="sr-only">Orders</h1><h2>Late</h2><h3 class="clipped">This week</h3><h4>Monday</h4><p>Nothing is late.</p>`,
+    {
+      css: `.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border-width:0}
+        .clipped{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0)}`,
+    },
+  ),
+  "/not-said": page(
+    `<h1 style="display:none">None</h1><h1 style="visibility:hidden">Invisible</h1><h1 hidden>Hidden</h1><div inert><h1>Inert</h1></div>
+     <div aria-hidden="true"><h1>Kept from screen readers</h1></div><h1></h1><h2>Late</h2>`,
+  ),
   "/heavy": page(
     `<h1>Orders</h1><div id="late"></div><p style="height:400px;background:#eee">Rows</p><script src="/big.js"></script><script src="/gone.js"></script><script>
      fetch("/api/save",{method:"POST"}).catch(()=>{});setTimeout(()=>setInterval(()=>fetch("/api/ping"),500),1500);
@@ -121,6 +132,13 @@ describe.concurrent("page-audit", { timeout: 90_000 }, () => {
       "said-differently",
     ]);
     expect(describeReport({ file: "faults", ...r })).toMatch(/keyboard\s+4 must/);
+  });
+
+  it("counts a heading only screen readers get, and none they don't", async () => {
+    const [saidOnly, notSaid] = await Promise.all([run("/said-only"), run("/not-said")]);
+    expect(rules(saidOnly)).not.toContain("no-h1");
+    expect(rules(saidOnly)).not.toContain("heading-skips");
+    expect(rules(notSaid)).toContain("no-h1");
   });
 
   it("knows a field that keeps the keyboard from a dialog that is meant to", async () => {
