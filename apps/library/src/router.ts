@@ -6,7 +6,9 @@ export type Tab = "all" | "Project" | "Component" | "Kit" | "drafts" | "withdraw
 export type Page =
   | { page: "library"; tab: Tab }
   | { page: "item" | "draft"; id: string }
-  | { page: "signin" | "claude" | "connect" | "account" | "numbers" | "users" | "log" | "missing" };
+  | {
+      page: "signin" | "claude" | "connect" | "account" | "numbers" | "users" | "log" | "terms" | "privacy" | "missing";
+    };
 
 const TABS: Record<string, Tab> = {
   projects: "Project",
@@ -19,7 +21,7 @@ export const tabHref = (t: Tab) => {
   const word = Object.entries(TABS).find(([, v]) => v === t)?.[0];
   return word ? `/?show=${word}` : "/";
 };
-const PLAIN = ["signin", "claude", "connect", "account", "numbers", "users", "log"] as const;
+const PLAIN = ["signin", "claude", "connect", "account", "numbers", "users", "log", "terms", "privacy"] as const;
 
 export function read(url: string): Page {
   const { pathname, searchParams } = new URL(url, location.origin);

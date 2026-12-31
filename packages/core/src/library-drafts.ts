@@ -392,7 +392,14 @@ export async function prepareDraft(raw: unknown): Promise<{ draft: LibraryDraftD
     .from(libraryDrafts)
     .where(and(eq(libraryDrafts.designId, design.id), eq(libraryDrafts.status, "preparing")));
   if (working.some((w) => running.has(w.id))) throw new LibraryError(`"${design.title}" is already being prepared.`);
-  const fields = proposeFields({ title: design.title, description: design.description, tags: design.tags, design: d });
+  const proposed = proposeFields({
+    title: design.title,
+    description: design.description,
+    tags: design.tags,
+    design: d,
+  });
+  const last = await lastReady(design.id);
+  const fields = last ? withCorrections(proposed, last) : proposed;
   const [row] = await db
     .insert(libraryDrafts)
     .values({
@@ -401,18 +408,51 @@ export async function prepareDraft(raw: unknown): Promise<{ draft: LibraryDraftD
       designSha: d.codeSha256,
       fields,
       usage: d.usage,
-      report: { steps: [], refused: [], warnings: [], waiting: [] },
+      report: { steps: [], refused: [], warnings: [], waiting: [], proposed },
       storage: writeStore().kind,
     })
     .returning();
   running.add(row.id);
-  const finished = prepare(row, d).finally(() => running.delete(row.id));
+  const finished = prepare(row, d, last).finally(() => running.delete(row.id));
   return { draft: toDTO(row), finished };
 }
 
-async function prepare(row: Row, d: MyDesignMeta): Promise<void> {
+/** The newest finished draft of a design, with what the owner corrected on it. */
+async function lastReady(designId: string): Promise<Row | null> {
   const db = await getDb();
-  const report: LibraryReport = { steps: [], refused: [], warnings: [], waiting: [] };
+  const [row] = await db
+    .select()
+    .from(libraryDrafts)
+    .where(and(eq(libraryDrafts.designId, designId), eq(libraryDrafts.status, "ready")))
+    .orderBy(desc(libraryDrafts.createdAt))
+    .limit(1);
+  return row ?? null;
+}
+
+/** Today's proposal with the owner's corrections put back: preparing again must not undo them. */
+function withCorrections(proposed: LibraryFields, last: Row): LibraryFields {
+  const was = last.report.proposed;
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const empty = (v: unknown) => !v || (Array.isArray(v) && !v.length);
+  const kept = Object.entries(last.fields).filter(([k, v]) => {
+    const name = k as keyof LibraryFields;
+    // a draft from before proposals were kept can't tell what was corrected, so it only fills what is missing
+    return was ? !same(v, was[name]) : empty(proposed[name]);
+  });
+  return { ...proposed, ...Object.fromEntries(kept) };
+}
+
+async function prepare(row: Row, d: MyDesignMeta, last: Row | null): Promise<void> {
+  const db = await getDb();
+  const report: LibraryReport = {
+    steps: [],
+    refused: [],
+    warnings: [],
+    waiting: [],
+    proposed: row.report.proposed,
+  };
+  // the owner's own prompt holds as long as the design it speaks of is the same
+  const own = !!last?.promptEdited && last.designSha === row.designSha;
   let at: LibraryStep = "freeze";
   const save = (set: Partial<typeof libraryDrafts.$inferInsert> = {}) =>
     db
@@ -613,6 +653,11 @@ async function prepare(row: Row, d: MyDesignMeta): Promise<void> {
       report.madeWith = madeWithOf(d.files, { ...pkg.devDependencies, ...pkg.dependencies });
       if (row.fields.kind === "Component")
         parts.set("code.txt", Buffer.from(allFiles(designSource({ id: row.designId, title }, d))));
+      if (own) return [last.prompt, "your prompt kept"];
+      if (last?.promptEdited)
+        report.warnings.push(
+          "The design changed since the prompt you corrected, so this prompt is a new one. Read it again.",
+        );
       return [libraryPrompt(row.fields, d), "fields proposed, prompt drafted"];
     });
 
@@ -669,7 +714,7 @@ async function prepare(row: Row, d: MyDesignMeta): Promise<void> {
       note: `${files.size} files, ${manifest.seal.slice(0, 12)}`,
       ms: Date.now() - from,
     });
-    await save({ status: "ready", prompt, manifest });
+    await save({ status: "ready", prompt, promptEdited: own, manifest });
   } catch (err) {
     if (!(err instanceof Refused)) console.error("[pivot] preparing a library draft failed:", err);
     report.refused = err instanceof Refused ? err.reasons : [err instanceof Error ? err.message : String(err)];

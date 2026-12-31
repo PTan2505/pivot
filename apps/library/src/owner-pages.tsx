@@ -500,6 +500,7 @@ const WHAT: Record<LogWhat, string> = {
   edited: "Edited",
   blocked: "Blocked",
   unblocked: "Unblocked",
+  "backup-failed": "Didn’t run",
 };
 export function LogPage() {
   const got = useOwner<{ log: LogLine[] }>("/api/admin/log");

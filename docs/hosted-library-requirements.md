@@ -253,7 +253,9 @@ Steps 1 to 4 need nothing from outside.
 
 **Step 3 was approved on 2026-12-31:** design session `a0085eb8`, round 3 version 1, "One PIVOT, the account decides".
 
-**Step 4 was built on 2026-12-31, and the owner said to merge it** (SPEC §26, [apps/library/README.md](../apps/library/README.md)): the site, PIVOT's Prepare page with **Send draft**, and the address for Claude Code all run on this computer. Checks 1 to 7 and 10 to 12 pass. Not yet: S6 (the daily backup), checks 8 and 9 for every item, and everything that needs the real address. **Next is step 5;** what it takes from the owner and what is left to build is in [the plan](hosted-library-plan.md), "Step 5: the real address".
+**Step 4 was built on 2026-12-31, and the owner said to merge it** (SPEC §26, [apps/library/README.md](../apps/library/README.md)): the site, PIVOT's Prepare page with **Send draft**, and the address for Claude Code all run on this computer. Checks 1 to 7 and 10 to 12 pass. Not yet: checks 8 and 9 for every item, and everything that needs the real address.
+
+**Step 5's own part was built on 2026-12-31** (S6 included): [the plan](hosted-library-plan.md) lists it, [the guide](hosted-library-guide.md) leads the owner through theirs, and [the review](hosted-library-review.md) holds the open questions and the requirements it added (O1 to O8). **Next is the owner's part.**
 
 ## 12. The owner's answers, and what is left
 

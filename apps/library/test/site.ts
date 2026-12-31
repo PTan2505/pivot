@@ -47,6 +47,7 @@ export async function startSite(bindings: Record<string, string> = {}) {
       bindings: {
         SITE_URL: SITE,
         PREVIEW_URL: PREVIEWS,
+        OPEN: "1",
         OWNER: "local:owner",
         LOCAL: "1",
         UPLOAD_KEY,

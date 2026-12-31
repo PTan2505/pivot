@@ -28,6 +28,11 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   /** What "Copy command" starts with; the personal link follows. */
   TAKE_COMMAND: string;
+  /** "1" lets everyone in. Anything else keeps the library closed: only the owner gets past the sign-in. */
+  OPEN?: string;
+  /** Who runs the library, and an email or https address to write to: on the Terms and Privacy pages. */
+  OPERATOR?: string;
+  CONTACT?: string;
   /** "1" on this computer only: a page stands in for GitHub and Google. */
   LOCAL?: string;
 }
@@ -50,6 +55,8 @@ export class Refused extends Error {
 /** The stand-ins for sign-in work on this computer and nowhere else, whatever the settings say (U4). */
 export const isLocal = (env: Env) =>
   env.LOCAL === "1" && ["localhost", "127.0.0.1"].includes(new URL(env.SITE_URL).hostname);
+
+export const isOpen = (env: Env) => env.OPEN === "1";
 
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 export const sha256 = async (data: string | ArrayBuffer | Uint8Array) =>

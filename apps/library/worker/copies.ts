@@ -6,7 +6,7 @@ import { PROMPT_LINK, PROMPT_SHA } from "@pivot/core/library-fields";
 import { WAYS, type DraftUpload, type Place, type Taken, type Way } from "../shared/api";
 import { HOUR, MINUTE, randomToken, Refused, sha256, type Env } from "./env";
 import { itemBySlug, partKey, versionById, type VersionRow } from "./items";
-import { needUser, type User } from "./sessions";
+import { needUser, roleOf, shutTo, type User } from "./sessions";
 
 export const COPIES_AN_HOUR = 30;
 
@@ -92,7 +92,7 @@ copies.post("/api/copy", async (c) => {
 /** The files, through a personal link. It stops after an hour, and at once when the design is withdrawn or the person blocked. */
 copies.get("/get/:token", async (c) => {
   const row = await c.env.DB.prepare(
-    `SELECT l.version_id, l.copy_id, i.slug, i.withdrawn_at, u.blocked_at FROM links l
+    `SELECT l.version_id, l.copy_id, i.slug, i.withdrawn_at, u.blocked_at, u.provider, u.provider_id FROM links l
      JOIN versions v ON v.id = l.version_id JOIN items i ON i.id = v.item_id JOIN users u ON u.id = l.user_id
      WHERE l.hash = ? AND l.expires_at > ?`,
   )
@@ -103,8 +103,10 @@ copies.get("/get/:token", async (c) => {
       slug: string;
       withdrawn_at: number | null;
       blocked_at: number | null;
+      provider: string;
+      provider_id: string;
     }>();
-  if (!row || row.withdrawn_at || row.blocked_at)
+  if (!row || row.withdrawn_at || row.blocked_at || shutTo(c.env, { role: roleOf(c.env, row) }))
     throw new Refused(410, "This link has stopped. Copy the design again in the library.", { code: "gone" });
   const file = await c.env.FILES.get(partKey(row.version_id, "files.zip"));
   if (!file) throw new Refused(404, "Its files aren't here.");

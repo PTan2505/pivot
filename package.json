@@ -31,6 +31,7 @@
     "site:dev": "pnpm --filter site dev",
     "site:build": "pnpm --filter site build",
     "library:start": "pnpm --filter library start",
+    "library:deploy": "pnpm --filter library run deploy",
     "builder:build": "node packages/core/scripts/build-builder.mjs",
     "builder:setup": "node scripts/builder-setup.mjs",
     "owner:passphrase": "node scripts/owner-passphrase.mjs",

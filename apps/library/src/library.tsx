@@ -13,7 +13,7 @@ import { Locked, useOwner, type Loaded } from "./owner-api";
 import { go, tabHref, type Tab } from "./router";
 import { focus, GUTTER } from "./shell";
 import Link from "./shim/link";
-import { copy, useStore } from "./store";
+import { boot, copy, useStore } from "./store";
 import { INSTALL, nf, picture, plural } from "./words";
 
 export const CARDS = "grid grid-cols-1 gap-(--card-gap) sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
@@ -572,6 +572,7 @@ export function Foot() {
           {x}
         </button>
       ))}
+      {!boot.open && !boot.shut && <span className="ml-auto">Closed: only you see the library</span>}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -583,6 +584,15 @@ export function Foot() {
               <li key={l}>{l}</li>
             ))}
           </ul>
+          {paper !== "Licence" && (
+            <Link
+              href={`/${paper.toLowerCase()}`}
+              onClick={() => setOpen(false)}
+              className={cn("justify-self-start rounded text-[15px] font-medium underline underline-offset-3", focus)}
+            >
+              Read it in full
+            </Link>
+          )}
         </DialogContent>
       </Dialog>
     </footer>

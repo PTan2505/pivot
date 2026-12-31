@@ -1,6 +1,6 @@
 # PIVOT as a public library and a set of skills
 
-Written on 2026-12-27 and set aside while the skills were improved. Taken up again on 2026-12-30: the answers under "Decided" are the owner's, from both days. Changed later on 2026-12-30: the owner asked for accounts, few filters, a prompt per item and copy buttons that count, after 21st.dev. **Status (2026-12-31): approved on 2026-12-30; steps 1 to 4 are done and on `dev`. The site runs on the owner's computer only. Step 5, the real address, waits for the owner's part; nothing is public.** What the library must do in detail is in [hosted-library-requirements.md](hosted-library-requirements.md). It changes decisions #3 (local only), #50 (the landing page) and #53–#54 (skills), and the external search of §18 in [SPEC.md](SPEC.md).
+Written on 2026-12-27 and set aside while the skills were improved. Taken up again on 2026-12-30: the answers under "Decided" are the owner's, from both days. Changed later on 2026-12-30: the owner asked for accounts, few filters, a prompt per item and copy buttons that count, after 21st.dev. **Status (2026-12-31): approved on 2026-12-30; steps 1 to 4 are done and on `dev`. The site runs on the owner's computer only. Everything of step 5 that needs no account of the owner's is built too; what waits for them is in [hosted-library-review.md](hosted-library-review.md). Nothing is public.** What the library must do in detail is in [hosted-library-requirements.md](hosted-library-requirements.md). It changes decisions #3 (local only), #50 (the landing page) and #53–#54 (skills), and the external search of §18 in [SPEC.md](SPEC.md).
 
 ## What it becomes
 
@@ -59,18 +59,19 @@ The same site on Cloudflare, closed to the public. Nobody but the owner creates 
 3. **A sign-in app at GitHub and one at Google,** each with the address `https://<site>/auth/<github or google>/callback`.
 4. **The texts:** LICENSE.md (use it freely, don't resell or share it as itself), terms and privacy. Drafts can be written for them; a lawyer should read the final ones before step 6. The licence goes into PIVOT's settings and the designs, never into this repository.
 
-**To build, in this order:**
+**Built on 2026-12-31,** without any of it being put online:
 
-1. A guide for the owner's part, screen by screen, with the name of every setting.
-2. The settings of the real address beside the local ones in `apps/library/wrangler.jsonc`: `SITE_URL`, `PREVIEW_URL`, `OWNER` (`github:<id>` or `google:<id>`), no `LOCAL`, the ids of the two sign-in apps, and four secrets (`UPLOAD_KEY`, `OWNER_SETUP_CODE`, `GITHUB_CLIENT_SECRET`, `GOOGLE_CLIENT_SECRET`) that the owner sets with `wrangler secret put`.
-3. **A page in PIVOT's settings for the licence text and the private names.** Today they can only be set through `PATCH /api/library/settings`. A site that isn't on this computer refuses a design without LICENSE.md, so all eight are prepared again after it is written.
-4. **The daily backup of the database (S6).** Not built: the nightly job only clears old drafts and sign-ins.
-5. The real terms and privacy text in the footer's dialogs, and an address to write to for a blocked account.
-6. **`pivot-take` on npm.** It is served by the local site today; "Copy command" on the real one needs a public package, which is the owner's to publish.
-7. A way to keep the site closed until step 6 (Cloudflare Access, or the owner's account only).
-8. The site's address in the plugin, once it is open (step 6): until then the plugin names none.
+1. [The guide](hosted-library-guide.md) for the owner's part, screen by screen.
+2. The real address's settings: one file on the owner's computer, `~/.pivot-library/site.env` (from `apps/library/site.env.example`), and `pnpm library:deploy`, which checks them, makes the configuration and asks before it sends anything. `--check` sends nothing. The domain and the account numbers stay out of this public repository.
+3. **Settings › Public library** in PIVOT: the licence text and the private names. All eight designs are prepared again after the final text is saved.
+4. The nightly backup (S6): one SQL file a day in the private bucket, kept 14 days, put back with one command. Tried: a database filled from the file was the same row for row.
+5. Terms and Privacy as pages (`/terms`, `/privacy`) beside the footer's dialogs, and the address to write to for a blocked account. Drafts, for a lawyer to read. A draft licence is on the owner's Desktop, not here.
+6. "Copy command" fetches `pivot-take` from the site itself, so npm isn't needed.
+7. The library is closed unless its settings open it (`OPEN=1`): only the owner gets past the sign-in, and everyone else reads "Not open yet".
 
-**Then check on the real address:** all of [Done when](hosted-library-requirements.md) again, sign-in with real accounts, Claude Code itself (so far its protocol was used by script), Safari and Firefox, a slow phone (a design's main picture shows after 3.0s there; good is 2.5s), and the free plan's 10 ms of computing for each sign-in.
+Left for step 6: the site's address in the plugin. Until the library is open the plugin names none.
+
+**Then check on the real address:** all of [Done when](hosted-library-requirements.md) again, sign-in with real accounts, Claude Code itself (so far its protocol was used by script), Safari and Firefox, a slow phone (2.2 s to a design's main picture here; good is 2.5 s), and the free plan's 10 ms of computing for each sign-in.
 
 ## Left for the owner to decide
 

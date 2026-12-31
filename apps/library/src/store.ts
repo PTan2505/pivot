@@ -24,6 +24,7 @@ export const boot: Boot = JSON.parse(document.getElementById("boot")?.textConten
   me: null,
   items: [],
   previews: "",
+  open: true,
 };
 let s: S = {
   me: boot.me,

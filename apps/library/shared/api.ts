@@ -129,7 +129,15 @@ export interface People {
 }
 
 export type LogWhat =
-  "draft" | "draft-deleted" | "published" | "withdrawn" | "restored" | "edited" | "blocked" | "unblocked";
+  | "draft"
+  | "draft-deleted"
+  | "published"
+  | "withdrawn"
+  | "restored"
+  | "edited"
+  | "blocked"
+  | "unblocked"
+  | "backup-failed";
 export interface LogLine {
   id: number;
   at: number;
@@ -159,11 +167,17 @@ export interface Boot {
   /** A page asked for that isn't there. */
   missing?: { name: string; withdrawn: boolean };
   previews: string;
+  /** Whether everyone may come in. */
+  open: boolean;
+  /** It is closed to the one asking. */
+  shut?: boolean;
+  operator?: string;
+  contact?: string;
 }
 
 export interface ApiError {
   error: string;
-  code?: "signin" | "blocked" | "limit" | "passkey" | "origin" | "gone";
+  code?: "signin" | "blocked" | "limit" | "passkey" | "origin" | "gone" | "closed";
   /** When copying works again, for `limit`. */
   again?: number;
 }

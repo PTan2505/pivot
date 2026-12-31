@@ -248,6 +248,34 @@ describe("a design that may be passed on", () => {
     await expect(lib.updateDraft(d.id, { status: "published" })).rejects.toThrow();
   });
 
+  it("keeps the owner's corrections when it is prepared again, and nothing older than the design", async () => {
+    const r = await design({ facets: [{ kind: "pageType", name: "Dashboard" }] });
+    const a = await prepared(r.id);
+    await lib.updateDraft(a.id, { styles: ["Glass"], colour: "Pink", prompt: "My own prompt" });
+    const b = await prepared(r.id);
+    expect(b.fields).toMatchObject({ name: a.fields.name, type: "Dashboard", styles: ["Glass"], colour: "Pink" });
+    expect([b.prompt, b.promptEdited, b.gaps]).toEqual(["My own prompt", true, []]);
+    expect(b.manifest!.seal).not.toBe(a.manifest!.seal);
+    // a third time, from a draft nobody touched
+    expect((await prepared(r.id)).fields).toEqual(b.fields);
+
+    // the design is renamed and its code changes: a name nobody corrected follows, and the prompt is written anew
+    await resources.updateResource(r.id, { title: "Counter" });
+    const saved = await resources.getResource(r.id);
+    const { kind, usage, files, dependencies, tokens } = saved!.meta.myDesign!;
+    await designs.saveMyDesign({
+      id: r.id,
+      replaceCode: true,
+      ...{ name: "Counter", kind, usage, dependencies, tokens },
+      files: files.map(({ path, role, code }) => ({ path, role, code: code.replace("Orders", "Sales") })),
+    });
+    const c = await prepared(r.id);
+    expect(c.fields).toMatchObject({ name: "Counter", styles: ["Glass"], colour: "Pink" });
+    expect(c.promptEdited).toBe(false);
+    expect(c.prompt).toContain('the design of "Counter"');
+    expect(c.report.warnings.join(" ")).toContain("prompt you corrected");
+  });
+
   it("gives the same zip for the same design, and keeps it when the design changes", async () => {
     const r = await design();
     const [a, b] = [await prepared(r.id), await prepared(r.id)];

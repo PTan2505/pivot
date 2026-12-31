@@ -7,12 +7,22 @@ Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 For whoever goes on with this next, a new session included. What is below was true on 2026-12-31; the plans hold the detail.
 
 - **Branches:** everything is merged into `dev`. `main`, npm (0.15.2) and the released plugin (0.26.0) are older. On `dev` and not released: preparing a design, the public library, one core for the consoles, Back that goes back, and the audit that counts hidden headings (pivot-studio 0.16.0, plugin 0.27.0, migration `0019`). A release waits for the owner to ask.
-- **Next: the public library's step 5,** a real address, closed to the public. It starts with the owner's part ([the plan](hosted-library-plan.md), "Step 5: the real address").
+- **Next: the public library's step 5,** the owner's part: a domain, Cloudflare, two sign-in apps and the final texts ([guide](hosted-library-guide.md)), and their answers in the [review](hosted-library-review.md). What needs none of that is built.
 - **The skills** ([pivot-skills-plan.md](pivot-skills-plan.md)): Phases 1 and 2 are done, and wave 1 of Phase 2b with them (`review`, `animate`, `polish`, `flow`, `console`), plus `design-system` and `audit`. Not started: wave 2 (`landing` with its styles, story scroll first), wave 3 (`shop`, `app`), Phase 3 (corrections become project rules), Phase 4 (references by part), and a shorter `pivot:design`, which is three words under its limit of 10,000.
 - **To run it:** PIVOT with `npm start` on 4321 (the owner's real data: never test against it), a test PIVOT with `node scripts/start.mjs --scratch <folder>`, the library with `pnpm library:start` on 4600. To send designs, the PIVOT that sends needs `LIBRARY_URL` and `LIBRARY_UPLOAD_KEY` ([apps/library/README.md](../apps/library/README.md)). The owner's own PIVOT runs this `dev` since 2026-12-31. It isn't connected to the library yet: those two settings aren't in its `.env`.
 - **On the owner's computer, not in this repository:** the designs themselves (My designs), their backups with the core's sources, demo and test scripts (`~/pivot-backups`), and the local library's data and keys (`~/.pivot-library-local`).
 - **Small things found and not fixed:** the mockup check says "0 errors" for a page that is empty because its script didn't load; its touch-target rule doesn't see a hit area drawn with `::after`; a ticked core checkbox has no hover look; Stockroom's Overview has 150 words where 100 is the aim; the app's Order select is 36px high on phones; `preview.test.mjs` fails now and then around line 804; two messages in `packages/core/src/design.ts` still name `impeccable`; row 45 of the SPEC uses other projects' names as examples.
 - **Open pull requests, older than this work:** 213, 87, 79 and 68. Nobody has decided on them.
+
+## Public library, step 5: what needs no account of the owner's (2026-12-31)
+
+- Status: Built on `feat/library-real-address`. Nothing is online and nothing was deployed. pivot-studio stays 0.16.0 (unreleased, covers the settings page). No migration.
+- **Asked for:** "complete the host plan for pivot, log the requirement and question later for I review". The questions and the requirements it added are in [hosted-library-review.md](hosted-library-review.md).
+- **Built:** closed unless opened, the nightly backup, Terms and Privacy pages, Settings › Public library, `pnpm library:deploy` with its settings file, and [the guide](hosted-library-guide.md).
+- **Found and fixed on the way:** preparing a design again threw away what the owner had corrected on its card and in its prompt, and the final licence makes all eight be prepared again. Corrections are now kept; a corrected prompt is kept while the design's code is the same, and otherwise the report says that a new one was written.
+- **Checked,** on copies in a test PIVOT and a closed library on this computer: the draft licence was saved in Settings, all eight designs were prepared again and sent, published with a (simulated) passkey, and copied as zips, each with that licence inside. A visitor and another account saw only "Not open yet". A night's backup filled an empty database with the same rows. The real address's configuration was packed by wrangler with made-up settings and not sent.
+- **Speed:** the server guessed from the browser's name which picture to ask for early, and guessed wrong for a narrow window that isn't called a phone and for kits on a phone. The window's width decides now. A design's main picture on a slow phone: 3.2 s before in the audit, 2.2 s after; `pivot:audit` finds nothing on that page.
+- **Not checked:** everything on a real address; Safari and Firefox; the free plan's computing limit.
 
 ## `pnpm library:start` installs what is missing (2026-12-31)
 

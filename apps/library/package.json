@@ -11,6 +11,7 @@
   "type": "module",
   "scripts": {
     "start": "node scripts/start.mjs",
+    "deploy": "node scripts/deploy.mjs",
     "dev": "vite",
     "build": "vite build",
     "test": "vitest run",

@@ -16,6 +16,7 @@ import {
 } from "@pivot/core/types";
 import { Working } from "@/components/brand";
 import { BackupSection } from "@/components/backup-section";
+import { PublicLibrarySection } from "@/components/public-library-section";
 import { ConfirmButton } from "@/components/confirm-button";
 import {
   AlertDialog,
@@ -578,6 +579,7 @@ function ExtensionSection({ serverUrl }: { serverUrl?: string }) {
 const SECTIONS = [
   ["storage", "Storage"],
   ["library", "Library"],
+  ["public-library", "Public library"],
   ["capture", "Capture"],
   ["search", "Search"],
   ["extension", "Browser extension"],
@@ -670,6 +672,7 @@ export default function SettingsPage() {
           </section>
 
           <LibrarySection />
+          <PublicLibrarySection />
           <CaptureSection />
           <SearchSection />
 
