@@ -1,0 +1,16 @@
+{
+  "name": "pivot-take",
+  "version": "1.0.0",
+  "description": "Puts a design from PIVOT's library into a folder of its own",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "pivot-take": "take.mjs"
+  },
+  "files": [
+    "take.mjs"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

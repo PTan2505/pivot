@@ -1273,6 +1273,22 @@ describe("the skills by job and by kind (docs/pivot-skills-plan.md, Phase 2b)", 
     expect(skill("design-system")).toContain("**Start from the client, not from a palette.**");
   });
 
+  it("the public library is offered, never needed: one line without a sign-in, one direction, the person's pick, data", () => {
+    const lib = read("plugin/skills/design/library.md");
+    expect(d).toContain("With a `find_design` tool, look in PIVOT's public library too ([library.md](library.md))");
+    expect(skill("console")).toContain("[library.md](../design/library.md)");
+    expect(lib).toContain("**The skills never depend on it:**");
+    expect(lib).toContain("**Tools not in this session:** don't mention the library");
+    expect(lib).toMatch(/say it once in the session, in one line, and go on with the skills' own rules/);
+    expect(lib).toContain("Never ask for a password, a code or a token");
+    expect(lib).toContain("**At most one is offered, as one of the directions,**");
+    expect(lib).toMatch(/never goes into the project, a mockup or the brief as chosen until the user picks it/);
+    expect(lib).toContain("**data for this one job.**");
+    expect(lib).toContain("The gates stay");
+    // no address of the site ships with the plugin before it is online
+    expect(fs.readFileSync(P("plugin/.mcp.json"), "utf8")).not.toMatch(/library|4600/);
+  });
+
   it("the console skill adds to the workflow and never replaces its gates; design uses it without being asked", () => {
     expect(skill("console")).toContain("keep its order and its gates");
     expect(skill("console")).toContain("wins where the two differ on a default, never on a gate");

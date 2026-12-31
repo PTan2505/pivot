@@ -624,6 +624,14 @@ A `surface` panel: title, the invocation as a mono chip that copies on click, So
 
 Text selection is a neutral grey with ink text; the caret is accent-text; the scrollbar is a divider thumb on a transparent track; native controls take ink as `accent-color`. `color-scheme` follows the mode, so native controls and scrollbars switch with it.
 
+### Public library — `apps/library`, and Prepare for the library — `components/library-*.tsx` (added 2026-12-31, design session `a0085eb8`, round 3 version 1)
+
+- **The same interface as the app,** from the same files: header islands, dock, tabs, filters, cards, item page, menus, dialogs and motion. An account's rights add or remove functions; they never change how something looks. A part made only for the site uses the app's tokens and pills.
+- **A visitor's first screen:** one line of what this is and the install command, then the wall of designs. Both go once the person is signed in.
+- **A design:** words ¼ and a stage ¾, as on an item page. **Copy prompt** is the one primary action, joined to a menu of the other ways. The stage shows the picture first and runs the design over it.
+- **Sign-in and Connect:** one plate in the middle of the page, the full logo centred on top, room around it.
+- **Owner's pages:** Numbers draws columns and a pie only, in the soft chart style, and says what a column is. A draft says "Saving", "Saved" or "Not saved yet" under its status.
+
 ### Landing page — `apps/site` (added 2026-12-17, design session `7b3a1f88`; updated 2026-12-24, round 23 version 1 "Round 18 on a soft glow"; palette from design session `27894521`)
 
 The public page is PIVOT designing itself: one 3D model of this page, taken apart, designed and put back together step by step as it scrolls. It wears PIVOT's own Slate & Mint, dark or light, and two other versions for a moment at Versions.

@@ -3,19 +3,9 @@
 // network, forms or other frames. Every area is opened on a desktop and on a phone; the pictures come from the same
 // frame, so what was tried is what is shown.
 
-/** Sent with every preview. The site sends the same one. */
-export const PREVIEW_POLICY = [
-  "default-src 'none'",
-  "script-src 'unsafe-inline'",
-  "style-src 'unsafe-inline'",
-  "img-src data: blob:",
-  "font-src data:",
-  "media-src data: blob:",
-  // a model or sound inlined as a data URL is read with fetch
-  "connect-src data: blob:",
-  "form-action 'none'",
-  "base-uri 'none'",
-].join("; ");
+import { PREVIEW_POLICY } from "./library-fields";
+
+export { PREVIEW_POLICY };
 
 const SITE = "https://library.invalid/";
 const PREVIEW = "https://preview.invalid/";
@@ -48,13 +38,15 @@ const MAX_AREAS = 40;
 const AREAS = `((known) => {
   const seen = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 4 && r.height > 4 && r.right > 0 && r.left < innerWidth && s.visibility !== "hidden" && +s.opacity > 0.1 && !e.closest("[inert]"); };
   const name = (e) => (e.getAttribute("aria-label") || e.innerText || e.title || "").replace(/\\s+/g, " ").trim().slice(0, 60);
+  // no place: the search, an arrow that only folds, and the account (a picture made of the letters its name starts with)
+  const other = (e, n) => { const [first, ...rest] = (e.innerText || "").trim().split(/\\s+/); return /^(search|find)\\b/i.test(n) || (!first && e.hasAttribute("aria-expanded")) || (/^[A-Z]{2,3}$/.test(first) && rest.map((w) => w[0]).join("").startsWith(first)); };
   document.querySelectorAll("[data-pivot-area]").forEach((e) => e.removeAttribute("data-pivot-area"));
   const out = [];
   const from = known ? "a, button, [role=button], [role=menuitem], [role=tab], [role=option]" : "nav a, nav button, aside a, aside button, [role=navigation] a, [role=navigation] button, [role=tablist] [role=tab]";
   for (const e of document.querySelectorAll(from)) {
     if (!seen(e) || e.disabled || e.getAttribute("aria-disabled") === "true") continue;
     const n = name(e);
-    if (!n || out.includes(n) || /\\b(menu|sidebar|fold|collapse)\\b/i.test(n) || (known && !known.includes(n))) continue;
+    if (!n || out.includes(n) || /\\b(menu|sidebar|fold|collapse)\\b/i.test(n) || other(e, n) || (known && !known.includes(n))) continue;
     e.setAttribute("data-pivot-area", String(out.length));
     out.push(n);
   }

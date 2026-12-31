@@ -7,6 +7,8 @@ export const API_VERSION = 4;
 export const API_FEATURES = [
   /** Saved designs prepared for the public library on this computer: `/api/library/drafts*` and `/api/library/settings`. */
   "library.drafts",
+  /** A draft sent to the library's website: `POST /api/library/drafts/[id]/send` and `GET /api/library/standing`. */
+  "library.send",
   "clip",
   /** `/api/clip` answers a repeated `clientRequestId` with the first result. */
   "clip.client-request-id",

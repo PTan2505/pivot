@@ -5,6 +5,7 @@
   "tailwindFunctions": ["cn", "cva", "cx"],
   "overrides": [
     { "files": "apps/web/**", "options": { "tailwindStylesheet": "./apps/web/src/app/globals.css" } },
+    { "files": "apps/library/**", "options": { "tailwindStylesheet": "./apps/library/src/app.css" } },
     { "files": "apps/extension/**", "options": { "tailwindStylesheet": "./apps/extension/src/styles.css" } }
   ]
 }

@@ -1,0 +1,38 @@
+@import "@fontsource/geist/400.css";
+@import "@fontsource/geist/500.css";
+@import "@fontsource/geist/600.css";
+@import "@fontsource/geist-mono/400.css";
+@import "@fontsource/geist-mono/500.css";
+@import "../../web/src/app/globals.css";
+@import "../../../plugin/skills/design/craft/charts.css";
+
+/* the app's parts this site uses, so their classes are in the stylesheet */
+@source "../../web/src/components/ui/*.tsx";
+@source "../../web/src/components/{brand,fold,metal-light,mode-switch,nav-motion,preview-widths,library-draft,library-stage}.ts*";
+
+:root {
+  --font-geist: "Geist", system-ui, sans-serif;
+  --font-geist-mono: "Geist Mono", ui-monospace, monospace;
+  --card-gap: 20px;
+  --card-radius: 18px;
+  --picture-radius: 11px;
+  --intro-size: 30px;
+}
+body {
+  margin: 0;
+}
+.app {
+  min-height: 100dvh;
+}
+.ch {
+  --charts-ink: var(--ink);
+  --charts-soft: var(--ink-muted);
+  --charts-ground: var(--surface);
+  --charts-line: var(--divider);
+  --charts-mark: var(--ink);
+  --charts-rest: color-mix(in srgb, var(--ink) 34%, var(--surface));
+  --charts-1: color-mix(in srgb, var(--ink) 64%, var(--surface));
+  --charts-2: color-mix(in srgb, var(--ink) 44%, var(--surface));
+  --charts-3: color-mix(in srgb, var(--ink) 27%, var(--surface));
+  --charts-4: color-mix(in srgb, var(--ink) 18%, var(--surface));
+}

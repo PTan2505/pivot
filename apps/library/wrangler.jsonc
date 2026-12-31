@@ -1,0 +1,27 @@
+// The site on this computer (`pnpm library:start`). The real address gets its own settings in step 5 of
+// docs/hosted-library-requirements.md: nothing here is deployed.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pivot-library",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "pivot-library", "database_id": "local", "migrations_dir": "migrations" },
+  ],
+  "r2_buckets": [
+    { "binding": "FILES", "bucket_name": "pivot-library-files" },
+    { "binding": "MEDIA", "bucket_name": "pivot-library-media" },
+  ],
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "local" }],
+  "triggers": { "crons": ["17 3 * * *"] },
+  "vars": {
+    "SITE_URL": "http://localhost:4600",
+    "PREVIEW_URL": "http://127.0.0.1:4600",
+    "OWNER": "local:owner",
+    "LOCAL": "1",
+    "TAKE_COMMAND": "npx --yes http://localhost:4600/take.tgz",
+  },
+  "observability": { "enabled": true },
+}
