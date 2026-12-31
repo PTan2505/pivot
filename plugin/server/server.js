@@ -40421,7 +40421,7 @@ var saveMyDesignInput = {
   root: external_exports.string().min(1).max(1e3).describe(
     "The absolute folder every relative path is read from, usually the project's root. PIVOT's MCP server reads the files itself, so their exact bytes are kept."
   ),
-  files: external_exports.array(myDesignFileInput).min(1).max(80).describe(
+  files: external_exports.array(myDesignFileInput).min(1).max(200).describe(
     "Every code file the design needs, UTF-8 text: the component, its demo, the CSS and tokens, the helpers it imports. At least one component or demo; 1 MB each, 4 MB in all."
   ),
   assets: external_exports.array(external_exports.string().min(1).max(300)).max(60).optional().describe(

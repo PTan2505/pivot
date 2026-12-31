@@ -2,6 +2,31 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## One core for the consoles, steps 1 to 4 (2026-12-31)
+
+- Status: Built on a working copy outside the repository, waiting for the owner. Nothing committed or saved to My designs; both old kits stay. The owner said yes to step 5, replacing the seven saved versions; it waits for PIVOT itself to be updated (below).
+- **Moved so far:** Support, Stockroom, Café chain, Vet clinic, both Nook projects and Clearwater CRM. A copy holds the core files its project uses and nothing else, and builds alone in an empty folder.
+- **Lines of a copy, before and after, for the two Nooks:** 10,191 to 10,250 and 10,177 to 9,947. They stay about the same size, because the Nook kit was mostly the coworking business itself, which now sits in each project. Clearwater CRM: 8,155 to 8,454, of which 3,047 are the core.
+- **Checked:** both Nooks used by script as a person would (149 checks each, on the copies), the mockup check with no errors, and seven pages of each beside the old ones. The four earlier projects: 68 pictures at 1440 and 390, none changed by what was added to the core; their own scripts pass.
+- **Clearwater CRM checked:** used by script as a person would, as a manager, as a salesperson and on a phone (195 checks); the mockup check with no errors on the version made from its own copy; every page beside the old one at 1440 and 390, most also at 1180 and 834. Its chart, sidebar mark and dialogs were timed against the old version and move the same.
+- **Found by using it, fixed in the core:** the account menu of a folded sidebar was cut off, in Support and Stockroom too; a field picked from a list kept its error after it was put right.
+- **The six earlier projects after that:** 54 pictures at 1440 and 390 unchanged, and all their scripts pass.
+- **Found on the way:** the mockup check says "0 errors" for a page whose script didn't load, as when a built page is opened without its assets. It should say the page is empty.
+- **Step 5 needs a newer PIVOT:** the core has 99 files and a saved design held 80 at most. The limit is 200 now, and a design joins only the parts of its kit it uses (SPEC §25), so the core is stored once and a copy carries only what it draws with. In a test PIVOT all seven were replaced and built, and what PIVOT hands out is, file for file, the copy that was tested.
+- **Backed up first:** the whole database, and the seven designs and both kits with every file.
+- **Not checked:** motion against the old versions for the six earlier projects, and browsers other than Chromium.
+
+## Public library, step 2: the first nine (2026-12-31)
+
+- Status: Built on `feat/library-first-nine`, waiting for the owner. pivot-studio stays 0.16.0 and the plugin 0.26.1, both still unreleased. No migration. The nine were changed in copies; the owner's own designs are untouched until they say so.
+- **All nine can be prepared** in a test PIVOT, none refused: a description, a name and mark in a file of their own, and a demo page for both kits. A kit's demo page, with its own theme and fonts, stays with the kit and out of the designs built with it (SPEC §25).
+- **Names proposed** for the four that called themselves "PIVOT …": Parley, Stackwell, Oat & Ember and Fernhill.
+- **Nook beside the picture it was drawn from:** "building by building" differs in colour and layout. "Next 30 days" is too close, so a second look was drawn for it. The owner decides.
+- **One prompt tried three times (I4):** Clearwater CRM's, by three fresh agents: a bicycle workshop, a recruiting agency, a food bank. In all three the sample's own CSS files stayed byte for byte the same, 31 of 31 measured values were the sample's, and no page broke or ran over at 1440, 834 and 390. The part each had to invent (a photo strip, a board moved by mouse and keyboard, a week) was tried by hand and works. The other eight prompts are not tried yet.
+- **The prompt says two things more plainly:** a component may be renamed, and no sample name stays. Written after the trials, so no agent has read it yet.
+- **The trials found three faults in Clearwater CRM**, all made when it was rewritten in React: menus and lists opened in the window's corner, the account menu closed the drawer it was opened from, and "…" fell onto a line of its own on a tablet. Fixed in the copy.
+- **The mockup check** has a rule for the first, `stray-menu`: it found the fault in the old CRM and nothing in seven sound designs.
+
 ## Public library, step 1: preparing a design (2026-12-30)
 
 - Status: Built on `feat/library-prepare`. pivot-studio 0.16.0, no plugin release. Migration `0019`: one new table, `library_drafts`; nothing existing changes.

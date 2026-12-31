@@ -247,6 +247,8 @@ Steps 1 to 4 need nothing from outside.
 
 **Step 1 was built on 2026-12-30** (SPEC §26): `node scripts/library-draft.mjs "<name>"` prepares a design in about a minute. Tried on copies of Clearwater CRM and Nook next 30 days in a test PIVOT; its page in PIVOT is designed in step 3. LICENSE.md is the owner's text and goes into PIVOT's settings, not into this repository; a draft made before it exists says that it waits for it.
 
+**Step 2 was built on 2026-12-31 and waits for the owner:** all nine can be prepared, from changed copies. Of the prompts (I4), Clearwater CRM's has been tried by three agents; the other eight have not.
+
 ## 12. The owner's answers, and what is left
 
 | #   | Question                                                 | Answer                                                                                                        |

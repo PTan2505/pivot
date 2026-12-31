@@ -170,6 +170,18 @@ export function accentOf(tokens: { name: string; value: string }[]): string | nu
   return null;
 }
 
+/** A kit has no colours of its own: its demo page's stylesheet says which one it is shown in. The first value counts. */
+function demoTokens(files: { path: string; role: string; code: string }[]) {
+  const demo = files.find((f) => f.role === "demo")?.path;
+  const folder = demo?.slice(0, demo.lastIndexOf("/") + 1);
+  const css = files.filter((f) => folder && f.path.startsWith(folder) && f.path.endsWith(".css"));
+  const seen = new Map<string, string>();
+  for (const f of css)
+    for (const [, name, value] of f.code.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(--[\w-]+)\s*:\s*([^;}]+)/g))
+      if (!seen.has(name)) seen.set(name, value.trim());
+  return [...seen].map(([name, value]) => ({ name, value }));
+}
+
 // ---- the proposal ----------------------------------------------------------------------------------------------------
 
 /** The first sentence of the usage notes as one line, cut at a word when it is long. */
@@ -198,10 +210,10 @@ export function proposeFields(d: {
   title: string;
   description: string;
   tags: { kind: string; name: string }[];
-  design: Pick<MyDesignMeta, "kind" | "usage" | "tokens">;
+  design: Pick<MyDesignMeta, "kind" | "usage" | "tokens"> & { files?: { path: string; role: string; code: string }[] };
 }): LibraryFields {
   const named = (kind: string) => d.tags.filter((t) => t.kind === kind).map((t) => t.name);
-  const accent = accentOf(d.design.tokens);
+  const accent = accentOf(d.design.tokens) ?? accentOf(demoTokens(d.design.files ?? []));
   return {
     name: d.title.trim(),
     description: d.description.trim().replace(/\s+/g, " ").slice(0, DESCRIPTION_MAX) || firstLine(d.design.usage),
@@ -319,11 +331,12 @@ Start from its real files, never from a picture or a description of it.
 
 ${list([
   colours.length > 0 &&
-    `The colours: ${some(colours, 14)}. ${theme?.n ? ` All are in ${code(theme.path)}.` : ""} Use the names, never a new value beside them.`,
+    `The colours: ${some(colours, 14)}.${theme?.n ? ` All are in ${code(theme.path)}.` : ""} Use the names, never a new value beside them.`,
   (fonts.length > 0 || type.length > 0) &&
     `The type: ${[...fonts, ...type.slice(0, 8)].join(", ")}, with the sizes and weights it has now.`,
   `The spacing, corners and layout${space.length ? ` (${some(space, 8)})` : ""}.`,
-  parts.length > 0 && "These components, with every state they have (hover, focus, open, empty, disabled):",
+  parts.length > 0 &&
+    "These components, with every state they have (hover, focus, open, empty, disabled). Rename one when its name is about the sample; how it looks and works stays:",
 ])}
 ${parts.map((p) => `  - ${code(p.path)}: ${some(p.names, 12)}`).join("\n")}
 ${list([
@@ -334,7 +347,7 @@ ${list([
 ## 4. Change freely
 
 ${list([
-  "The features, words, names and numbers. They are all samples.",
+  "The features, words and numbers, and every name of a person, company or product. They are all samples: none of them stays.",
   data && `The data: ${code(data)} holds the sample records.`,
   pages.length > 0 && `Which pages there are. Today: ${some(pages, 14)}.`,
   mark ? `The mark, in ${code(mark)}: put mine there, or a plain one if I have none.` : "The name and mark: use mine.",

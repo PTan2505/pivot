@@ -431,5 +431,19 @@ describe("licences and colours", () => {
       ]),
     ).toBe("#111");
     expect(colourName("var(--x)")).toBeNull();
+    // a kit has none of its own: the page that shows it says which
+    const kit = {
+      kind: "kit" as const,
+      usage: "Parts.",
+      tokens: [],
+      files: [
+        { path: "src/kit/Button.tsx", role: "component", code: "export const Button = () => null;" },
+        { path: "src/kit/kit.css", role: "style", code: ".b { --accent: #2b59d9; }" },
+        { path: "src/demo/Kit.tsx", role: "demo", code: "export default () => null;" },
+        { path: "src/demo/theme.css", role: "style", code: "/* --accent: red */ .app { --accent: #17594a; }" },
+      ],
+    };
+    const { proposeFields } = await import("../src/library-fields");
+    expect(proposeFields({ title: "Kit", description: "", tags: [], design: kit }).colour).toBe("Teal");
   });
 });
