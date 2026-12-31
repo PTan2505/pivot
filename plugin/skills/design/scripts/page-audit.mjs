@@ -209,8 +209,12 @@ function structure() {
     add("zoom-blocked", "error", `zooming in is turned off on phones (${view})`);
   if (!document.querySelector("main,[role=main]"))
     add("no-main", "warning", "no <main>: nobody can jump past the menu to the content");
+  // a heading clipped away for the eye (Tailwind's sr-only) is still read out, so what counts is what is said, not seen
   const heads = [...document.querySelectorAll("h1,h2,h3,h4,h5,h6")].filter(
-    (h) => A.seen(h) && !h.closest("[data-mockup-note]"),
+    (h) =>
+      h.checkVisibility({ visibilityProperty: true }) &&
+      (A.seen(h) || A.said(h)) &&
+      !h.closest("[inert],[aria-hidden=true],[data-mockup-note]"),
   );
   if (!heads.some((h) => h.tagName === "H1")) add("no-h1", "warning", "no main heading (h1) says what this page is");
   heads.forEach((h, i) => {
