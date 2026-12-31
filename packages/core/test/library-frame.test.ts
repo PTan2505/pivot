@@ -23,6 +23,12 @@ describe("the closed frame", () => {
     for (const shot of Object.values(r.shots)) expect(shot.subarray(1, 4).toString()).toBe("PNG");
   });
 
+  it("names places only: not the search, nor who is signed in", async () => {
+    const more = `<aside><button>Find a customer</button><button aria-expanded="true" aria-label="Pages under Orders"><svg width="12" height="12"></svg></button><button title="Ada"><span>AM</span> <span>Ada Moreau</span></button><button>UK stores</button></aside>`;
+    const r = await tryPreview(page("", more), "a");
+    expect(r.desktop.areas).toEqual(["Overview", "Orders", "People", "UK stores"]);
+  });
+
   it("catches what an area does only when it is opened", async () => {
     const [error, network, form, storage] = await Promise.all([
       tryPreview(page('if (name === "People") throw new Error("no people");'), "a"),

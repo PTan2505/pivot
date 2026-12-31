@@ -7,6 +7,8 @@ allowBuilds:
   esbuild: true
   unrs-resolver: false
   lefthook: false
+  # its script only links the binary pnpm already installed
+  workerd: false
 
 minimumReleaseAgeExclude:
   - "@vitejs/plugin-react@6.4.0"

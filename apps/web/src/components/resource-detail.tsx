@@ -19,6 +19,7 @@ import {
   RotateCcw,
   Trash2,
   X,
+  LibraryBig,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -111,6 +112,7 @@ import {
 } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
 import { lastListWith } from "@/lib/last-list";
+import { LibraryFold } from "@/components/library-prepare";
 import { stepBackTo } from "@/lib/step-back";
 import { openableUrl } from "@/lib/url";
 import { cn } from "@/lib/utils";
@@ -716,7 +718,7 @@ function Editor({ resource }: { resource: ResourceDetailDTO }) {
           )}
         </div>
 
-        <Aside draft={draft} change={change} component={component} design={design} />
+        <Aside id={resource.id} draft={draft} change={change} component={component} design={design} />
       </div>
 
       <Details
@@ -925,6 +927,13 @@ function HeaderActions({
               <a href={`/api/my-designs/${resource.id}/zip`} download>
                 <Download /> Download zip
               </a>
+            </DropdownMenuItem>
+          )}
+          {design && !resource.deletedAt && (
+            <DropdownMenuItem asChild>
+              <Link href={`/r/${resource.id}/prepare`}>
+                <LibraryBig /> Prepare for the library
+              </Link>
             </DropdownMenuItem>
           )}
           {code && (
@@ -1187,11 +1196,13 @@ const when = (iso: string) => new Date(iso).toLocaleString();
 
 /** Beside the picture, under the title: its tags and notes, then a line when a code scan found something. */
 function Aside({
+  id,
   draft,
   change,
   component,
   design,
 }: {
+  id: string;
   draft: Draft;
   change: (patch: Partial<Draft>) => void;
   component: ComponentMeta | null;
@@ -1233,6 +1244,7 @@ function Aside({
         </div>
       )}
       {component && <PreviewCheckRow c={component} />}
+      {design && <LibraryFold id={id} />}
     </aside>
   );
 }

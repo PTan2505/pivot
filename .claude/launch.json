@@ -28,6 +28,13 @@
       "runtimeArgs": ["--filter", "site", "preview"],
       "port": 4501,
       "url": "http://127.0.0.1:4501"
+    },
+    {
+      "name": "pivot-library",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["library:start"],
+      "port": 4600,
+      "url": "http://localhost:4600"
     }
   ]
 }

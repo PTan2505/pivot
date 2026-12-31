@@ -53,8 +53,8 @@ jobs:
               run: "pnpm --filter @pivot/core exec vitest run --exclude test/capture-flow.test.ts --exclude test/motion-track.test.ts --exclude test/record-page.test.ts --exclude test/capture-scroll.test.ts --exclude test/capture.test.ts",
             }
           - {
-              name: "plugin, extension, cli",
-              run: "pnpm --filter @pivot/mcp-tools --filter extension --filter pivot-studio test",
+              name: "plugin, extension, library, cli",
+              run: "pnpm --filter @pivot/mcp-tools --filter extension --filter library --filter pivot-studio test",
             }
     steps:
       - uses: actions/checkout@v4

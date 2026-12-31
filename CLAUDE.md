@@ -64,6 +64,7 @@ pnpm format            # Prettier, whole repo (pnpm format:check to verify)
 pnpm check             # format:check + lint + typecheck + test
 pnpm db:generate       # after editing packages/core/src/db/schema.ts — commit the new migration
 pnpm ext:build         # build the extension into apps/extension/dist
+pnpm library:start     # the public library's website on http://localhost:4600, emulated here (apps/library/README.md)
 pnpm mcp:build         # build the MCP server into apps/mcp/dist and plugin/server/server.js; commit the latter (a test
                        # fails when it is stale). Setup: README "Design with Claude Code", apps/mcp/README.md
 pnpm plugin:validate   # Claude Code's validator on plugin/ and .claude-plugin/marketplace.json

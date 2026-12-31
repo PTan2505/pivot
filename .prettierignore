@@ -24,3 +24,5 @@ builder/package-lock.json
 **/.impeccable/hook.cache.json
 **/.impeccable/hook.pending.json
 **/.impeccable/config.local.json
+apps/library/.wrangler
+apps/library/dist

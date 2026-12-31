@@ -249,6 +249,10 @@ Steps 1 to 4 need nothing from outside.
 
 **Step 2 was built on 2026-12-31 and waits for the owner:** all nine can be prepared, from changed copies. Of the prompts (I4), Clearwater CRM's has been tried by three agents; the other eight have not.
 
+**Step 3 was approved on 2026-12-31:** design session `a0085eb8`, round 3 version 1, "One PIVOT, the account decides".
+
+**Step 4 was built on 2026-12-31 and waits for the owner to try both sides** (SPEC §26, [apps/library/README.md](../apps/library/README.md)): the site, PIVOT's Prepare page with **Send draft**, and the address for Claude Code all run on this computer. Checks 1 to 7 and 10 to 12 pass. Still the owner's: the licence, terms and privacy text (the site shows a summary that says so), and the domain.
+
 ## 12. The owner's answers, and what is left
 
 | #   | Question                                                 | Answer                                                                                                        |

@@ -44,7 +44,7 @@ The flow is **understand (the user answers the options) → search → inspect �
 
 **A screen that exists and only needs a better finish, motion, flow or technical check** has its own short skills, with no session: `pivot:review` (what's wrong), `pivot:polish`, `pivot:animate`, `pivot:flow`, `pivot:audit`. A project's whole design system is `pivot:design-system`'s.
 
-**Small, explicit fixes skip the flow.** When the request already says what to change and there is nothing to explore (fix a misaligned icon, raise a contrast, rename a label, tighten one gap, match a button to its neighbours), don't search the library, write a brief or open a design session: make the fix in the project's design system and verify it. Use the full flow when the request leaves the design open: a new screen or component, a restyle, a layout or hierarchy change, "make this better", or when the user asks for references. If it's unclear which one a request is, ask.
+**Small, explicit fixes skip the flow.** When the request already says what to change and there is nothing to explore (fix a misaligned icon, raise a contrast, rename a label, tighten one gap, match a button to its neighbours), don't search the library, write a brief or open a design session: make the fix in the project's design system and verify it. Use the full flow when the request leaves the design open: a new screen or component, a restyle, a layout or hierarchy change, "make this better", or when the user asks for references. Unclear which: ask.
 
 **Design documents live in PIVOT, never in the target project.** Briefs, decisions and session notes are not written into the project's repository, not even as a fallback. Only the implementation (source code and the files the project itself needs) goes there. If PIVOT can't store them yet (see §6), say so. The project's own `DESIGN.md` is one of the files the project needs, not a session document: when it has none, you draft one and write it only on the user's yes ([design-md.md](design-md.md)).
 
@@ -148,7 +148,7 @@ Then **open the design session** (full flow only): `save_design_brief` with `mil
 
 ## 2. Search
 
-0. **The owner's own designs first.** Before the other searches, `search_references` with `types: ["my_design"]` and the surface's words ("pricing", "3d logo", "hero"). A saved design that fits is the strongest candidate there is: the owner already built and liked it, with its exact code kept. Propose it by `resourceId` with "Yours" at the start of `why` (§4).
+0. **The owner's own designs first.** Before the other searches, `search_references` with `types: ["my_design"]` and the surface's words ("pricing", "3d logo", "hero"). One that fits is the strongest candidate there is: already built and liked, its exact code kept. Propose it by `resourceId` with "Yours" at the start of `why` (§4). With a `find_design` tool, look in PIVOT's public library too ([library.md](library.md)).
 1. Call `list_facets` once per task, before your first general library search. Reuse its result for the rest of the task, including after a resume.
    - Looking up a reference the user named (by its title, `source` or `collection`) may come first.
    - Map the request onto facet **names that exist**: a sign-in screen is `pageType: Auth`, a plan comparison is `uiPattern: Pricing table`, a dark product is `visualStyle: Dark`.

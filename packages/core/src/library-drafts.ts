@@ -17,7 +17,7 @@ import { getAsset, readAssetBytes } from "./assets";
 import { MAX_PAGE_BYTES, MAX_PAGE_MB } from "./build-page";
 import { findSecretLine, refusedFileReason } from "./code-files";
 import { dataDir } from "./config";
-import { slugOf } from "./copy-code";
+import { allFiles, designSource, slugOf } from "./copy-code";
 import { getDb } from "./db/client";
 import { appSettings, designCandidates, designSnapshots, libraryDrafts, resources } from "./db/schema";
 import {
@@ -30,8 +30,11 @@ import {
   LIBRARY_TYPES,
   LibraryError,
   libraryPrompt,
+  madeWithOf,
   markFile,
   proposeFields,
+  sealText,
+  swatchesOf,
   type LibraryFields,
   type LibraryManifest,
   type LibraryPart,
@@ -460,6 +463,7 @@ async function prepare(row: Row, d: MyDesignMeta): Promise<void> {
         report.warnings.push(
           `It was drawn with ${report.references.map((r) => `"${r.title}"`).join(", ")} in view. Compare them before you publish.`,
         );
+      if (d.shared) report.kit = { id: d.shared.id, name: d.shared.title };
       if (d.shared) report.waiting.push(`Its kit, "${d.shared.title}", has to be published first.`);
       return [files, `${files.size} files${d.shared ? `, with "${d.shared.title}"` : ""}`];
     });
@@ -604,6 +608,11 @@ async function prepare(row: Row, d: MyDesignMeta): Promise<void> {
         report.warnings.push(
           `Make sure these pictures and recordings are yours: ${images.slice(0, 6).join(", ")}${images.length > 6 ? ` and ${images.length - 6} more` : ""}.`,
         );
+      const pkg = JSON.parse(files.get("package.json")!.toString("utf8")) as Pkg;
+      report.swatches = swatchesOf(d.tokens);
+      report.madeWith = madeWithOf(d.files, { ...pkg.devDependencies, ...pkg.dependencies });
+      if (row.fields.kind === "Component")
+        parts.set("code.txt", Buffer.from(allFiles(designSource({ id: row.designId, title }, d))));
       return [libraryPrompt(row.fields, d), "fields proposed, prompt drafted"];
     });
 
@@ -686,9 +695,7 @@ function auditLine(out: string): string | null {
 }
 
 function sealed(m: Omit<LibraryManifest, "seal">, fields: LibraryFields, prompt: string): LibraryManifest {
-  const { name, description, kind, type, colour, styles } = fields;
-  const card = [name, description, kind, type, colour, styles];
-  return { files: m.files, parts: m.parts, seal: sha(JSON.stringify([m.files, m.parts, card, prompt])) };
+  return { files: m.files, parts: m.parts, seal: sha(sealText(m, fields, prompt)) };
 }
 
 // ---- reading and correcting ----------------------------------------------------------------------------------------------------------

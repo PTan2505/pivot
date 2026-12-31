@@ -2,17 +2,22 @@
 // what goes into the zip, the seal, and that the design itself is never changed. npm, the build and the browser are
 // stood in for here; library-frame.test.ts opens the real closed frame.
 import fs from "node:fs/promises";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import os from "node:os";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import zlib from "node:zlib";
 import sharp from "sharp";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { sealText } from "../src/library-fields";
 import type { FrameReport } from "../src/library-frame";
 import type { MyDesignMeta } from "../src/types";
 import { unzip } from "./unzip";
 
 let tmp: string;
 let lib: typeof import("../src/library-drafts");
+let send: typeof import("../src/library-send");
 let designs: typeof import("../src/my-designs");
 let resources: typeof import("../src/resources");
 let components: typeof import("../src/components");
@@ -27,6 +32,7 @@ beforeAll(async () => {
   delete process.env.DATABASE_URL;
   for (const k of ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"]) delete process.env[k];
   lib = await import("../src/library-drafts");
+  send = await import("../src/library-send");
   designs = await import("../src/my-designs");
   resources = await import("../src/resources");
   components = await import("../src/components");
@@ -370,6 +376,102 @@ describe("a design that may not", () => {
     const taken = await design({}, [{ path: "src/orbit.tsx", role: "support", code: `${code}\n` }]);
     expect(await why(taken.id)).toContain('src/orbit.tsx is the same as the saved component "Orbit"');
     await expect(lib.prepareDraft({ name: "Orbit" })).rejects.toThrow("Only a design saved in My designs");
+  });
+});
+
+describe("sending a draft", () => {
+  let site: http.Server;
+  let got: { url: string; key?: string; body: Buffer; type: string }[];
+  let answer: { status: number; body: unknown };
+  const sha = (d: Buffer | string) => createHash("sha256").update(d).digest("hex");
+
+  beforeEach(async () => {
+    got = [];
+    answer = { status: 201, body: { id: "draft-1", url: "http://library/drafts/draft-1" } };
+    site = http.createServer(async (req, res) => {
+      const chunks: Buffer[] = [];
+      for await (const c of req) chunks.push(c as Buffer);
+      got.push({
+        url: `${req.method} ${req.url}`,
+        key: req.headers.authorization,
+        type: req.headers["content-type"] ?? "",
+        body: Buffer.concat(chunks),
+      });
+      res.writeHead(answer.status, { "content-type": "application/json" }).end(JSON.stringify(answer.body));
+    });
+    await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+    process.env.LIBRARY_URL = `http://127.0.0.1:${(site.address() as AddressInfo).port}/`;
+    process.env.LIBRARY_UPLOAD_KEY = "a-key";
+  });
+  afterEach(async () => {
+    delete process.env.LIBRARY_URL;
+    delete process.env.LIBRARY_UPLOAD_KEY;
+    await fs.rm(path.join(tmp, "data/pivot-scratch.json"), { force: true });
+    await new Promise((r) => site.close(r));
+  });
+
+  it("sends the sealed files and named fields, and nothing private (check 4)", async () => {
+    await lib.saveLibrarySettings({ licence: "Use it, don't sell it.", privateNames: ["Orders", "Acme"] });
+    const r = await design({ source: { project: "Shop samples", folder: "/Users/someone/work/desk", sessionIds: [] } });
+    const d = await prepared(r.id);
+    expect(d.report.warnings.join()).toContain('"Orders" is on your private list');
+    expect(await send.sendDraft(d.id)).toEqual({ id: "draft-1", url: "http://library/drafts/draft-1" });
+
+    expect(got.map((g) => [g.url, g.key])).toEqual([["POST /api/drafts", "Bearer a-key"]]);
+    const form = await new Response(new Uint8Array(got[0].body), {
+      headers: { "content-type": got[0].type },
+    }).formData();
+    const sent = JSON.parse(String(form.get("draft")));
+    expect(Object.keys(sent).sort()).toEqual(["fields", "kit", "manifest", "prompt", "report", "slug", "source"]);
+    expect(Object.keys(sent.report).sort()).toEqual(["areas", "check", "madeWith", "steps", "swatches"]);
+    expect(sent.manifest.seal).toBe(sha(sealText(sent.manifest, sent.fields, sent.prompt)));
+    const words = [JSON.stringify(sent)];
+    for (const p of sent.manifest.parts) {
+      const data = Buffer.from(await (form.get(p.name) as File).arrayBuffer());
+      expect(sha(data)).toBe(p.sha256);
+      words.push(
+        p.name === "files.zip"
+          ? [...unzip(data).values()].map((b) => b.toString("utf8")).join()
+          : data.toString("utf8"),
+      );
+    }
+    const everything = words.join("\n");
+    for (const s of ["/Users/", "Shop samples", "private list", "Acme", r.id, d.id, tmp, "a-key"])
+      expect(everything).not.toContain(s);
+  });
+
+  it("knows a design by the same name every time, and asks how it stands there", async () => {
+    answer = { status: 200, body: { published: null, draft: null, withdrawn: false, url: null } };
+    expect(await send.libraryStanding("some-design")).toMatchObject({ withdrawn: false });
+    expect(got[0].url).toBe(`GET /api/drafts/${send.sourceOf("some-design")}`);
+    expect(send.sourceOf("some-design")).not.toContain("some-design");
+  });
+
+  it("doesn't send without a library, a finished draft, or to a site it mustn't reach", async () => {
+    await lib.saveLibrarySettings({ licence: "" });
+    const d = await prepared((await design()).id);
+    const empty = await prepared((await design({ facets: [] })).id);
+    await expect(send.sendDraft(empty.id)).rejects.toThrow(/Still to fill in: /);
+    await expect(send.sendDraft("00000000-0000-4000-8000-000000000000")).rejects.toThrow(/Prepare the design again/);
+    process.env.LIBRARY_URL = "http://library.example";
+    await expect(send.sendDraft(d.id)).rejects.toThrow("https://");
+    process.env.LIBRARY_URL = "https://library.example";
+    await expect(send.sendDraft(d.id)).rejects.toThrow(/licence isn't inside/);
+    await fs.writeFile(path.join(tmp, "data/pivot-scratch.json"), "{}");
+    await expect(send.sendDraft(d.id)).rejects.toThrow(/scratch PIVOT only sends to a library on this computer/);
+    delete process.env.LIBRARY_URL;
+    expect(send.librarySite()).toEqual({ url: null, ready: false });
+    await expect(send.sendDraft(d.id)).rejects.toThrow(/No library is set/);
+    expect(got).toEqual([]);
+  });
+
+  it("keeps the draft and says why when the library refuses or doesn't answer", async () => {
+    const d = await prepared((await design()).id);
+    answer = { status: 403, body: { error: "The library doesn't know this upload key." } };
+    await expect(send.sendDraft(d.id)).rejects.toThrow("The library doesn't know this upload key.");
+    process.env.LIBRARY_URL = "http://127.0.0.1:9";
+    await expect(send.sendDraft(d.id)).rejects.toThrow(/didn't answer/);
+    expect((await lib.getDraft(d.id))?.status).toBe("ready");
   });
 });
 

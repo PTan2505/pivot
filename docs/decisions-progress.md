@@ -2,6 +2,20 @@
 
 Tracks [decisions-plan.md](decisions-plan.md). Newest first.
 
+## Public library, step 4: the site, on this computer (2026-12-31)
+
+- Status: Built on `feat/library-site`, waiting for the owner to try. Nothing is online. pivot-studio stays 0.16.0 (unreleased, covers it), the plugin goes from the unreleased 0.26.1 to 0.27.0. No migration in PIVOT's database.
+- **Built:** `apps/library` (the pages, the server, the `pivot-take` command, the address for Claude Code), PIVOT's **Prepare for the library** page with **Send draft**, and `library.md` for the design skills. SPEC §26 says what each does.
+- **One interface:** the pages use the app's own components in place. What a visitor, a user and the owner see differs only by what the account may do, and the server checks it again.
+- **Tried in a real browser** as a visitor, a user and the owner, at 1440, 834 and 390, light and dark, and by keyboard alone: look, filter, search, sign in from a copy, all four ways to copy, the command in an empty folder up to a passing build, publish with a passkey, a second version, withdraw and put back, numbers, users, block, log, delete an account, and Claude Code's sign-in with both tools.
+- **Compared with the approved version:** the same movements with the same durations and curves, measured frame by frame.
+- **Tests:** 28 in Cloudflare's own runtime for the server and the command, 4 for sending from PIVOT, one for the skills' wording.
+- **`pivot:audit`:** nothing that stops anyone, on nine pages. Left: on a slow phone the main picture of a design shows after 3.0s (good is 2.5s).
+- **A fresh reviewer** found eight things, all fixed. The three that mattered: "Block" was offered on the owner's own row, a design's list of pages held its search box and a person's name, and two connections looked the same.
+- **Found by using it:** the site refused every real draft, because it trimmed the prompt before checking its seal; the tests had trimmed it too and hid this.
+- **Differs from the approved version:** Connect shows the app's name but no matching code or computer name, which the sign-in standard doesn't pass on; after Connect the browser goes on to Claude Code's own page; "Copy command" on a component makes a folder of its own; Numbers counts weeks back from today; publishing with open errors asks for one tick more; a blocked account sees no "Write to us" yet. Three small dialogs are new: adding the passkey, opening the owner's side with it, and "ready to copy" when the browser wants a press.
+- **Not checked:** Safari and Firefox, a real screen reader, Claude Code itself against the site (its protocol was used by script), and Cloudflare's own servers.
+
 ## The page audit counts headings only screen readers get (2026-12-31)
 
 - Status: Built on `fix/audit-sr-only-headings`. Plugin: covered by the pending 0.26.1. No npm release, no migration.

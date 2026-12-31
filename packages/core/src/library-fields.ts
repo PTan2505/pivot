@@ -49,6 +49,20 @@ export interface LibraryFields {
 
 export const DESCRIPTION_MAX = 160;
 
+/** Sent with every preview. The site sends the same one. */
+export const PREVIEW_POLICY = [
+  "default-src 'none'",
+  "script-src 'unsafe-inline'",
+  "style-src 'unsafe-inline'",
+  "img-src data: blob:",
+  "font-src data:",
+  "media-src data: blob:",
+  // a model or sound inlined as a data URL is read with fetch
+  "connect-src data: blob:",
+  "form-action 'none'",
+  "base-uri 'none'",
+].join("; ");
+
 // ---- what a draft records ----------------------------------------------------------------------------------------------
 
 export const LIBRARY_STEPS = [
@@ -80,6 +94,11 @@ export interface LibraryReport {
   areas?: { desktop: string[]; phone: string[] };
   /** The mockup check's findings, counted. */
   check?: { errors: number; warnings: number; open: string[] };
+  /** The kit it is built with. */
+  kit?: { id: string; name: string };
+  /** For the item's page: its main colours, and what it is made with. */
+  swatches?: string[];
+  madeWith?: string[];
   /** References its design session used, for the owner to compare with. */
   references?: { id: string | null; title: string; url: string | null }[];
 }
@@ -93,6 +112,17 @@ export interface LibraryManifest {
   seal: string;
 }
 
+/** What the seal is taken over: the files, the draft's own files, the card and the prompt. The site checks the same. */
+export function sealText(
+  m: Omit<LibraryManifest, "seal">,
+  f: Pick<LibraryFields, "name" | "description" | "kind" | "type" | "colour" | "styles">,
+  prompt: string,
+): string {
+  const files = m.files.map((x) => ({ path: x.path, sha256: x.sha256, bytes: x.bytes }));
+  const parts = m.parts.map((x) => ({ name: x.name, type: x.type, sha256: x.sha256, bytes: x.bytes }));
+  return JSON.stringify([files, parts, [f.name, f.description, f.kind, f.type, f.colour, f.styles], prompt]);
+}
+
 export const LIBRARY_PARTS = {
   "files.zip": "application/zip",
   "preview.html": "text/html; charset=utf-8",
@@ -100,6 +130,8 @@ export const LIBRARY_PARTS = {
   "desktop.webp": "image/webp",
   "tablet.webp": "image/webp",
   "phone.webp": "image/webp",
+  // a component only: its code, for "Copy code"
+  "code.txt": "text/plain; charset=utf-8",
 } as const;
 export type LibraryPart = keyof typeof LIBRARY_PARTS;
 
@@ -242,6 +274,54 @@ export function fieldGaps(f: LibraryFields, prompt: string, usage: string): stri
     ...(usage.trim() ? [] : ["usage notes"]),
   ];
 }
+
+const hexOf = (rgb: Rgb) => `#${rgb.map((n) => Math.round(n).toString(16).padStart(2, "0")).join("")}`;
+const apart = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/** Up to four colours that stand for a design: its accent, its darkest, its lightest, then what is furthest from those. */
+export function swatchesOf(tokens: { name: string; value: string }[]): string[] {
+  const accent = accentOf(tokens);
+  const all = tokens.map((t) => parseColour(t.value.trim())).filter((c): c is Rgb => !!c);
+  if (!all.length) return [];
+  const light = ([r, g, b]: Rgb) => r * 0.3 + g * 0.59 + b * 0.11;
+  const sorted = [...all].sort((a, b) => light(a) - light(b));
+  const out: Rgb[] = [];
+  const add = (c: Rgb | null) => {
+    if (c && out.every((o) => apart(o, c) > 28)) out.push(c);
+  };
+  add(accent ? parseColour(accent) : null);
+  add(sorted[0]);
+  add(sorted.at(-1)!);
+  while (out.length < 4) {
+    const next = all.map((c) => ({ c, d: Math.min(...out.map((o) => apart(o, c))) })).sort((a, b) => b.d - a.d)[0];
+    if (!next || next.d <= 28) break;
+    out.push(next.c);
+  }
+  return out.map(hexOf);
+}
+
+/** What it is made with, in the words an item's page uses. */
+export function madeWithOf(files: { path: string }[], packages: Record<string, string>): string[] {
+  const has = (re: RegExp) => files.some((f) => re.test(f.path));
+  const major = (v: string) => v.match(/\d+/)?.[0] ?? "";
+  const names: [string, string][] = [
+    ["react", "React"],
+    ["three", "three.js"],
+    ["gsap", "GSAP"],
+    ["motion", "Motion"],
+    ["tailwindcss", "Tailwind CSS"],
+  ];
+  return [
+    ...names.filter(([p]) => packages[p]).map(([p, n]) => (p === "three" ? n : `${n} ${major(packages[p])}`.trim())),
+    ...(has(/\.tsx?$/) ? ["TypeScript"] : []),
+    ...(!packages.tailwindcss && has(/\.css$/) ? ["plain CSS"] : []),
+  ];
+}
+
+/** The areas a preview's menu names, without counts beside them and without the person who is signed in. */
+export const areaNames = (areas: string[]) => [
+  ...new Set(areas.map((a) => a.replace(/\s+\d[\d,.]*\+?$/, "").trim()).filter((a) => a && !a.includes(", "))),
+];
 
 // ---- the prompt ------------------------------------------------------------------------------------------------------
 
